@@ -3,6 +3,9 @@
 Drift a small car through the whole island of Montreal, at dusk, in the snow. It runs in the browser:
 **[play it](https://montreal-drift.pages.dev)** (keyboard or gamepad).
 
+Montreal Drift is heavily inspired by **[Toronto Drift](https://torontodrift.gg)**: the idea, the snowy dusk and the way the car drives.
+Go and play it. Our code, models and art are our own, and the people behind Toronto Drift are not involved in this project.
+
 The streets, the outlines and nearly all the heights are real. Most of the buildings are still plain blocks. We want the
 island to feel like the actual Montreal, in our own art style, and that takes people who know their street.
 
