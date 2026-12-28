@@ -1,0 +1,53 @@
+# How the car drives
+
+One car on an empty snowy lot (`npm run dev`, then `/index.html`), tuned against
+[Toronto Drift](https://torontodrift.gg).
+
+```
+npm install
+npm run dev     # http://localhost:5173
+npm test
+```
+
+Keyboard: W drive, S brake/reverse, A/D steer, Space + turn to drift, R restart, T show/hide sliders, wheel zoom.
+Gamepad: RT drive, LT brake/reverse, left stick steer, A or RB drift, Y restart.
+
+## Where the default numbers come from
+
+On 2026-12-27 Toronto Drift's starting coupe was driven with scripted key presses in Chrome at 60 fps.
+Only what the screen shows was measured: the speed readout and how far the minimap turned.
+None of its code or assets was read for this or copied.
+
+| | Toronto Drift |
+|---|---|
+| Launch | about 52 km/h gained per second up to 61 km/h, then 17 fading to 10 at 148 km/h |
+| Brake / coast | about 150 / 36 km/h lost per second |
+| Space with no steering | about 120 km/h lost per second |
+| Reverse | tops out at 58 km/h |
+| Grip turn | about 4.3 °/s per km/h up to 25 km/h, 105 °/s peak, 87 °/s at 110 km/h |
+| Drift turn | builds to about 157 °/s in roughly a second |
+| Long full-throttle drift | settles at 34 km/h |
+| Leaving a drift | the path swings about 30 to 40° further round, then straightens |
+| Straight wheel, Space still held | same swing, and brakes to a stop in under a second |
+| Camera | about 92° tall view, 8.2 m behind the car (7.7 at 100 km/h), 3.15 m up; same height of view in any window shape |
+| Road speed on screen | matches one metre per metre: 100 km/h shown covers 100 km/h of road |
+| Switching sides mid-drift | speed holds for half a second, about 88° the other way after one second |
+
+`test/physics.test.js` checks the car against these.
+
+Estimated by eye from screenshots: slide angle (50°), swing-out and recovery times, camera lag.
+Guessed: top speed (it was still accelerating at 148), the gamepad drift
+and restart buttons, minimum speed to drift. Not measured: analog stick response.
+
+## How it works
+
+- `src/physics.js` is plain maths with no rendering or clock. It runs 120 times a second whatever the frame
+  rate, so 30 and 60 fps drive identically. Drawing blends between the last two steps.
+- `src/params.js` holds every handling number, with its slider range.
+- `src/loop.js`, `input.js`, `panel.js`, `world.js`, `main.js`: step timer, controls, sliders, scene, glue.
+
+The minimap turns with the view, so the measured turn rates may already include some of Toronto Drift's
+camera lag. If cornering feels late, lower "Camera lag" first.
+
+The wide view is what makes speed feel right. At 60° with the camera further back the car looked the same
+size, but the road moved past 1.8 times slower.

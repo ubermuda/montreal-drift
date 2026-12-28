@@ -1,0 +1,8 @@
+node_modules
+dist
+.DS_Store
+
+data
+
+# Most of the map: see "The whole island" in tools/map/README.md
+public/city/outer

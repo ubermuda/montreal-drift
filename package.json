@@ -1,0 +1,23 @@
+{
+  "name": "montreal-drift",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test",
+    "new": "node tools/new-building.mjs",
+    "check": "node tools/check.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  },
+  "license": "SEE LICENSE IN README.md",
+  "engines": {
+    "node": ">=22.12"
+  }
+}

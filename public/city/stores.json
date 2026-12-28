@@ -1,0 +1,10 @@
+[
+ {"brand": "atchoum", "faces": [{"x": -155.99, "z": 191.85, "turn": 2.5388, "width": 6.0, "top": 12.1}]},
+ {"brand": "moudugenou", "faces": [{"x": -124.46, "z": 111.72, "turn": 5.6858, "width": 16.87, "top": 26.0, "end": "left"}, {"x": -139.14, "z": 120.03, "turn": 4.1307, "width": 12, "top": 26.0, "end": "right"}]},
+ {"brand": "cafefrette", "faces": [{"x": -94.4, "z": 145.37, "turn": 4.1064, "width": 11, "top": 10.1}]},
+ {"brand": "cinesieste", "faces": [{"x": -73.83, "z": 40.04, "turn": 5.6931, "width": 17, "top": 38.1, "end": "left"}]},
+ {"brand": "tricottard", "faces": [{"x": -58.96, "z": 18.42, "turn": 5.6716, "width": 30, "top": 38.1}]},
+ {"brand": "grosbobo", "faces": [{"x": -60.78, "z": 53.48, "turn": 2.538, "width": 8.52, "top": 24.8, "end": "right"}, {"x": -57.78, "z": 60.84, "turn": 4.1169, "width": 13, "top": 24.8, "end": "left"}]},
+ {"brand": "essouffles", "faces": [{"x": -10.65, "z": -19.78, "turn": 2.5473, "width": 14, "top": 18.2, "end": "right"}, {"x": -10.41, "z": -10.94, "turn": 4.1118, "width": 10, "top": 18.2, "end": "left"}]},
+ {"brand": "piedsgauches", "faces": [{"x": 0.16, "z": -35.65, "turn": 2.538, "width": 11, "top": 19.3}]}
+]

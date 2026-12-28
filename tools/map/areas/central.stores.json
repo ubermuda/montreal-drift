@@ -1,0 +1,10 @@
+[
+  { "brand": "atchoum", "at": [45.499494, -73.573193], "faces": [{ "street": "Rue Sainte-Catherine Ouest", "width": 14 }] },
+  { "brand": "moudugenou", "at": [45.500277, -73.572874], "faces": [{ "street": "Rue Sainte-Catherine Ouest", "width": 17, "end": "left" }, { "street": "Rue Peel", "width": 12, "end": "right" }] },
+  { "brand": "cafefrette", "at": [45.499965, -73.572433], "faces": [{ "street": "Rue Peel", "width": 11 }] },
+  { "brand": "cinesieste", "at": [45.500871, -73.572274], "faces": [{ "street": "Rue Sainte-Catherine Ouest", "width": 17, "end": "left" }] },
+  { "brand": "tricottard", "at": [45.501087, -73.572044], "faces": [{ "street": "Rue Sainte-Catherine Ouest", "width": 30 }] },
+  { "brand": "grosbobo", "at": [45.500745, -73.571992], "faces": [{ "street": "Rue Sainte-Catherine Ouest", "width": 14, "end": "right" }, { "street": "Rue Metcalfe", "width": 13, "end": "left" }] },
+  { "brand": "essouffles", "at": [45.501376, -73.571366], "faces": [{ "street": "Rue Sainte-Catherine Ouest", "width": 14, "end": "right" }, { "street": "Rue Mansfield", "width": 10, "end": "left" }] },
+  { "brand": "piedsgauches", "at": [45.501547, -73.5712], "faces": [{ "street": "Rue Sainte-Catherine Ouest", "width": 11 }] }
+]

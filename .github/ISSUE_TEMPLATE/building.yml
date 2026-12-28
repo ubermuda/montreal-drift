@@ -1,0 +1,17 @@
+name: Claim a building
+description: Say which building you are modelling, so that nobody else starts on it
+title: "Building: "
+labels: [building]
+body:
+  - type: input
+    id: address
+    attributes: { label: Which building?, description: Its address, or its name on OpenStreetMap, placeholder: "2146 place Dublin" }
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes: { label: What makes it recognisable?, description: Roof, colours, a tower, a sign. Optional }
+  - type: checkboxes
+    id: mine
+    attributes:
+      label: Will you model it?
+      options: [{ label: "Yes, I'm on it. (Leave this empty if you only want to suggest it.)" }]

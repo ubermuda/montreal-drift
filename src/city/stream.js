@@ -1,0 +1,66 @@
+// Keeps the part of the map around the car in memory: fetches what comes near, builds it one piece at a time, drops what is
+// far behind. Used for the tiles (city.js) and for the streets that traffic drives on. No drawing and no clock in here.
+
+const AT_ONCE = 6; // downloads
+const AHEAD = 300; // metres: what lies in the direction of travel goes first
+
+/**
+ * cells: Map of "column_row" -> anything with the middle of that square as x, z in metres.
+ * load(cell, signal) -> promise of its data, or null where there turns out to be nothing.
+ * build(cell, data) -> what drop(built) needs later. fetch, near, far: metres from the car within which a square is
+ * downloaded, built, and beyond which it is dropped again.
+ */
+export function createStream({ cells, size, load, build, drop, ...reach }) {
+  let { fetch, near, far } = reach;
+  const coming = new Map(); const waiting = new Map(); const built = new Map(); const later = new Map(); // by key: AbortController, data, result, tries
+  let list = []; let hereX = Infinity; let hereZ = 0; let x = 0; let z = 0; let turn = 0;
+  const away = (c) => Math.hypot(c.x - x, c.z - z);
+  const around = (r, visit) => {
+    const i0 = Math.floor((x - r) / size); const i1 = Math.floor((x + r) / size); const j0 = Math.floor((-z - r) / size); const j1 = Math.floor((-z + r) / size);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const key = `${i}_${j}`; const c = cells.get(key); if (c) visit(key, c); }
+  };
+
+  function start(key, c) {
+    const stop = new AbortController(); coming.set(key, stop);
+    load(c, stop.signal).then((data) => { if (stop.signal.aborted) return; coming.delete(key); later.delete(key); if (data) waiting.set(key, data); else cells.delete(key); hereX = Infinity; }, () => {
+      if (stop.signal.aborted) return;
+      coming.delete(key); const tries = (later.get(key)?.tries ?? 0) + 1; later.set(key, { tries, at: turn + Math.min(600, 30 * 2 ** tries) }); // the connection failed: again in a moment
+    });
+  }
+  function look() {
+    const dx = x - hereX; const dz = z - hereZ; const moved = Math.hypot(dx, dz); const lead = moved > 1 && moved < AHEAD ? AHEAD / moved : 0;
+    hereX = x; hereZ = z; const ax = x + dx * lead || x; const az = z + dz * lead || z;
+    list = []; around(fetch, (key, c) => { if (!built.has(key) && away(c) < fetch) list.push({ key, c, d: Math.hypot(c.x - ax, c.z - az) }); }); list.sort((a, b) => a.d - b.d);
+    for (const [key, stop] of coming) if (away(cells.get(key)) > fetch + size) { stop.abort(); coming.delete(key); }
+    for (const key of waiting.keys()) if (away(cells.get(key)) > fetch + size) waiting.delete(key);
+  }
+  const make = ({ key, c }) => { const data = waiting.get(key); waiting.delete(key); built.set(key, { c, result: build(c, data) }); };
+
+  return {
+    built,
+    /** Other distances from now on: { fetch, near, far }. */
+    resize(to) { if (to.near === near) return; ({ fetch, near, far } = to); hereX = Infinity; },
+    /** Call every frame. Builds or drops at most one square. */
+    update(px, pz) {
+      x = px; z = pz; turn++;
+      if (Math.hypot(x - hereX, z - hereZ) > size / 5 || turn % 30 === 0) look();
+      for (const o of list) { if (coming.size >= AT_ONCE) break; if (!coming.has(o.key) && !waiting.has(o.key) && !built.has(o.key) && cells.has(o.key) && !(later.get(o.key)?.at > turn)) start(o.key, o.c); }
+      const next = list.find((o) => waiting.has(o.key) && away(o.c) < near); if (next) { make(next); return; }
+      for (const [key, { c, result }] of built) if (away(c) > far) { built.delete(key); drop(result); return; }
+    },
+    /** Is everything within r metres of this place built? */
+    ready(px, pz, r) { const keepX = x; const keepZ = z; x = px; z = pz; let ok = true; around(r, (key) => { ok &&= built.has(key); }); x = keepX; z = keepZ; return ok; },
+    /** How many squares are wanted around the car right now. */
+    wanted() { let n = 0; around(near, (key, c) => { if (away(c) < near) n++; }); return n; },
+  };
+}
+
+/** Feeds the streets around the car to the traffic. names: the squares there are, from map.json. */
+export function streamRoads(traffic, url, names = [], scale = 1) {
+  const cells = new Map(names.map((name) => { const [i, j] = name.split('_').map(Number); return [name, { name, x: (i + 0.5) * 1000 * scale, z: -(j + 0.5) * 1000 * scale }]; }));
+  return createStream({
+    cells, size: 1000 * scale, fetch: 2200, near: 1700, far: 2800,
+    load: async ({ name }, signal) => { const r = await window.fetch(`${url}roads/${name}.json`, { signal }); return r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : null; },
+    build: ({ name }, data) => { traffic.add(name, data); return name; }, drop: (name) => traffic.drop(name),
+  });
+}

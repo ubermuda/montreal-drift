@@ -1,0 +1,173 @@
+// Turns the map tiles around the car into a few meshes each, and forgets those far behind (stream.js decides which).
+import * as THREE from 'three';
+import { PARAMS } from '../params.js';
+import { readTile, isTile, UNIT, PROP } from './format.js';
+import { createModels, propMaterial, LAMP, LAMP_HEAD, CAR, PAINTS } from './models.js';
+import { splitBanks, bankMaterial } from './banks.js';
+import { createHalos, haloMaterial, poolMaterial } from './glow.js';
+import { createSurface } from './surface.js';
+import { createSolids } from './solid.js';
+import { createStream } from './stream.js';
+import { createWreckage } from './wrecks.js';
+import { tumble } from './npc.js';
+import { createLandmarks } from './landmarks.js';
+import { createStores } from './stores.js';
+import { createBuildings } from './buildings.js';
+import { hidePlain } from './plain.js';
+
+const FARTHEST = PARAMS.view[4]; // metres: the most the slider allows
+const ONLINE = import.meta.env.VITE_TILES; // a copy of the map to take tiles from that are not here: see .env.development
+const ICE = 6; // surface kind, see surface.js
+
+/** Red warning lights on the roofs of tall buildings: a few corners each, well apart. */
+function beacons(verts) {
+  const tops = new Map();
+  for (let i = 0; i < verts.length; i += 4) {
+    const y = verts[i + 1] / UNIT; const tag = verts[i + 3]; if (tag >> 8 < 16 || y < 62) continue;
+    const v = { x: verts[i] / UNIT, y, z: verts[i + 2] / UNIT }; const seen = tops.get(tag); if (!seen || y > seen[0].y + 1) tops.set(tag, [v]);
+    else if (y > seen[0].y - 1 && seen.length < 4 && seen.every((o) => Math.hypot(o.x - v.x, o.z - v.z) > 14)) seen.push(v);
+  }
+  return [...tops.values()].flat().map((v) => ({ ...v, y: v.y + 0.6, size: 2.2, hex: 0xff2a3c }));
+}
+
+/** Frozen river past the last tiles, as far as you can ever see. The car stops where the tiles do. One draw call. */
+function createShore(cells, tile, material) {
+  const past = new Set(); let edge = [...cells.keys()];
+  for (let n = Math.ceil(FARTHEST / tile); n > 0; n--) { // one ring of squares at a time
+    const next = [];
+    for (const key of edge) { const [i, j] = key.split('_').map(Number); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = `${i + a}_${j + b}`; if (!cells.has(k) && !past.has(k)) { past.add(k); next.push(k); } } }
+    edge = next;
+  }
+  const at = []; const s = tile * UNIT;
+  for (const key of past) { const [i, j] = key.split('_').map(Number); const [x, z] = [i * s, -j * s]; at.push(x, 0, z, x + s, 0, z, x + s, 0, z - s, x, 0, z, x + s, 0, z - s, x, 0, z - s); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); geo.setAttribute('tag', new THREE.Float32BufferAttribute(new Float32Array(at.length / 3).fill(ICE << 8), 1));
+  const mesh = new THREE.Mesh(geo, material); mesh.scale.setScalar(1 / UNIT); mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
+}
+
+/** Metres around the car: where tiles are downloaded, built and dropped, if you can see this far. */
+const around = (see) => { const near = Math.max(1000, see + 300); return { fetch: Math.max(2000, near + 600), near, far: near + 400 }; };
+
+/** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
+export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, plain = false } = {}) {
+  const map = await (await fetch(`${url}map.json`)).json();
+  const spawn = { x: map.spawn.x * scale, z: map.spawn.z * scale, heading: map.spawn.heading };
+  const start = { ...spawn, ...from };
+  const span = (k, side) => Math[side < 0 ? 'min' : 'max'](...map.tiles.map((t) => t[k] + (side * map.tileSize) / 2));
+  const bounds = { x0: span('x', -1), z0: span('z', -1), x1: span('x', 1), z1: span('z', 1) }; // metres, before any stretching
+  const drawnMap = onMap?.(bounds, map); // draws each tile on the minimap as it arrives
+  const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
+  const showLandmarks = createLandmarks(root, map.landmarks, scale); createStores(root, url); const buildings = createBuildings(root, scale, plain);
+  const models = createModels(); const surface = createSurface(); const props = propMaterial(); const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
+  const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+  const solids = createSolids(scale); const stats = { loaded: 0, total: 0, slowest: 0 };
+
+  const drawWreck = createWreckage(root, props, scale);
+  let signals = []; // traffic lights: { x, z, turn, post }, post.broken once knocked down
+  const drawn = new Map(); // where each parked car, cone, lamp and tree sits among the copies
+  const axis = new THREE.Vector3(); const facing = new THREE.Quaternion(); const UP = new THREE.Vector3(0, 1, 0);
+  const place = new THREE.Object3D(); const colour = new THREE.Color();
+  function build(info, buffer) {
+    const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
+    const geo = new THREE.BufferGeometry();
+    const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
+    const [whole, banks] = splitBanks(tile, heads); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
+    const raw = new THREE.InterleavedBuffer(tile.verts, 4);
+    // The fourth number is two bytes, surface kind and seed. Kinds stay under 128 so it is never negative.
+    geo.setAttribute('position', new THREE.InterleavedBufferAttribute(raw, 3, 0)).setAttribute('tag', new THREE.InterleavedBufferAttribute(raw, 1, 3));
+    geo.setIndex(new THREE.BufferAttribute(index, 1)); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, surface); mesh.scale.setScalar(1 / UNIT); mesh.receiveShadow = true; group.add(mesh);
+    if (banks) { const b = new THREE.Mesh(banks, snowbank); b.receiveShadow = true; group.add(b); }
+    const shining = [...heads, ...beacons(tile.verts)]; const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
+    const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
+    for (const p of tile.props) if (p.type === PROP.SIGNAL) signals.push({ solid, post: posts.get(p), x: (info.x + p.x) * scale, z: (info.z + p.z) * scale, turn: p.turn });
+    models.forEach((model, type) => {
+      const mine = tile.props.filter((p) => p.type === type); if (!mine.length) return;
+      const many = new THREE.InstancedMesh(model, props, mine.length); many.receiveShadow = false; const where = { many, x: info.x, z: info.z };
+      mine.forEach((p, i) => {
+        place.position.set(p.x, 0, p.z); place.rotation.y = p.turn; place.scale.setScalar(p.scale); place.updateMatrix(); many.setMatrixAt(i, place.matrix);
+        if (type === PROP.CONE) drawn.set(loose[i], { many, i, x: info.x, z: info.z });
+        const post = posts.get(p); if (post) drawn.set(post, { where, i });
+        if (type !== CAR) return;
+        many.setColorAt(i, colour.setHex(PAINTS[p.variant % PAINTS.length])); drawn.set(parked[i], { many, i, x: info.x, z: info.z });
+      });
+      many.computeBoundingSphere(); if (type === CAR || type === PROP.CONE) many.boundingSphere.radius += 40; group.add(many); // room to be shoved around
+      if (type === LAMP) {
+        const glow = new THREE.InstancedMesh(pool, pools, mine.length);
+        heads.forEach((p, i) => {
+          place.position.set(p.x, 0.04, p.z); place.rotation.y = 0; place.scale.set(10, 1, 10);
+          place.updateMatrix(); glow.setMatrixAt(i, place.matrix);
+        });
+        glow.computeBoundingSphere(); group.add(glow); where.halo = halo; where.glow = glow;
+      }
+    });
+    // Tiles never move, and shoved cars and cones only change their copy's own matrix, so skip working out its position every frame.
+    group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
+    root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
+    stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
+    return { group, solid, info, own: [geo, banks], x: info.x * scale, z: info.z * scale };
+  }
+  function drop({ group, solid, info, own }) {
+    root.remove(group); for (const g of own) g?.dispose(); group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); // the shapes of the copies are shared, so those stay
+    for (const o of [...solid.parked, ...solid.loose]) drawn.delete(o); for (const p of solid.posts.values()) { drawn.delete(p); drawWreck.forget(p); }
+    signals = signals.filter((s) => s.solid !== solid); solids.removeTile(solid); drawnMap?.removeTile(info.x, info.z); stats.loaded--;
+  }
+
+  const size = map.tileSize * scale; const nameOf = (x, z) => `${Math.floor(x / size)}_${Math.floor(-z / size)}`;
+  const cells = new Map(map.tiles.map((t) => [nameOf(t.x * scale, t.z * scale), { info: t, x: t.x * scale, z: t.z * scale }]));
+  root.add(createShore(cells, map.tileSize, surface));
+  const stream = createStream({
+    cells, size, ...around(0), build: (c, buffer) => build(c.info, buffer), drop,
+    load: async ({ info }, signal) => {
+      let r = await fetch(url + info.file, { signal }); let buffer = await r.arrayBuffer(); if (isTile(buffer)) return buffer;
+      if (ONLINE) { r = await fetch(ONLINE + info.file, { signal }); buffer = await r.arrayBuffer(); if (isTile(buffer)) return buffer; }
+      if (r.status >= 500) throw new Error(`${info.file}: ${r.status}`); // try again
+      console.warn(`${info.file} is not there: the map ends here`); return null;
+    },
+  });
+  const pause = () => new Promise((done) => { setTimeout(done, 4); });
+  const fill = async (x, z, r) => { while (!stream.ready(x, z, r)) { stream.update(x, z); await pause(); } };
+  await fill(start.x, start.z, size / 2); // enough to drive on
+  let filled; const rest = new Promise((done) => { filled = done; });
+
+  const reach = size * 0.75;
+  return {
+    map, spawn, solids, stats, rest, buildings, get signals() { return signals; },
+    /** For measuring: load everything within r metres of a place, wherever the car is. */
+    fill,
+    /** Is there enough of the city around this place to drive on? */
+    ready: (x, z, r = size) => stream.ready(x, z, r),
+    /** Keeps the car on the map: the nearest allowed place to (x, z) for something that was at (px, pz). */
+    keep(x, z, px, pz) {
+      const i = Math.floor(px / size); const j = Math.floor(-pz / size); const there = (a, b) => cells.has(`${a}_${b}`);
+      const nx = Math.min(there(i + 1, j) ? Infinity : (i + 1) * size - 3, Math.max(there(i - 1, j) ? -Infinity : i * size + 3, x));
+      const nz = Math.min(there(i, j - 1) ? Infinity : -j * size - 3, Math.max(there(i, j + 1) ? -Infinity : -(j + 1) * size + 3, z));
+      return cells.has(nameOf(nx, nz)) ? [nx, nz] : [px, pz];
+    },
+    /** Call every frame: brings in the tiles ahead, drops those behind, and hides the ones that the fog hides anyway. */
+    update(x, z, see, carX = x, carZ = z) {
+      stream.resize(around(see)); stream.update(carX, carZ); stats.total = stream.wanted(); if (filled && stream.ready(carX, carZ, Math.min(see, 480))) { filled(); filled = null; }
+      for (const { result: t } of stream.built.values()) t.group.visible = Math.hypot(t.x - x, t.z - z) < see + reach; showLandmarks(x, z, see, performance.now() / 1000); buildings.update(x, z, see, around(see).near);
+    },
+    /** Redraw everything that was hit; alpha blends between the last two physics steps. */
+    moveLoose(alpha, time) {
+      for (const p of solids.hurt) {
+        if (!p.stale) continue;
+        const { where, i } = drawn.get(p); const still = !solids.moving(p); drawWreck(p, { ...where, i }, still ? 1 : alpha, time); p.stale = !still; if (p.damage === 0) solids.hurt.delete(p);
+      }
+      for (const c of solids.cars) {
+        if (!c.stale) continue;
+        const { many, i, x, z } = drawn.get(c); const still = !solids.moving(c); const a = still ? 1 : alpha; c.stale = !still;
+        place.position.set((c.px + (c.x - c.px) * a) / scale - x, 0, (c.pz + (c.z - c.pz) * a) / scale - z);
+        place.rotation.y = c.pyaw + (c.yaw - c.pyaw) * a + Math.PI / 2; if (c.py || c.y) tumble(place, c, a, 1 / scale); place.scale.setScalar(1); place.updateMatrix(); place.rotation.set(0, 0, 0); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
+      }
+      for (const o of solids.cones) {
+        if (!o.stale) continue;
+        const { many, i, x, z } = drawn.get(o); const still = !solids.moving(o); const a = still ? 1 : alpha; o.stale = !still;
+        place.position.set((o.px + (o.x - o.px) * a) / scale - x, (o.py + (o.y - o.py) * a) / scale, (o.pz + (o.z - o.pz) * a) / scale - z);
+        place.quaternion.setFromAxisAngle(axis.set(o.dirZ, 0, -o.dirX), o.ptilt + (o.tilt - o.ptilt) * a).multiply(facing.setFromAxisAngle(UP, o.turn));
+        place.scale.setScalar(1); place.updateMatrix(); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
+      }
+      place.rotation.set(0, 0, 0); // tiles still loading turn it about y only
+    },
+  };
+}

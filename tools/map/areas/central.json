@@ -1,0 +1,110 @@
+{
+  "name": "Central Montreal",
+  "centre": [
+    45.50125,
+    -73.57125
+  ],
+  "epsg": 2950,
+  "tile": 250,
+  "from": [-1750, -1500],
+  "tiles": [23, 20],
+  "spawn": "Boulevard René-Lévesque Ouest",
+  "festive": [
+    "Rue Sainte-Catherine Ouest",
+    "Avenue McGill College",
+    "Rue Peel"
+  ],
+  "labels": {
+    "Mont Royal": [
+      45.5075,
+      -73.588
+    ],
+    "Plateau": [
+      45.5215,
+      -73.579
+    ],
+    "Milton-Parc": [
+      45.5108,
+      -73.5745
+    ],
+    "Centre-ville": [
+      45.5012,
+      -73.5725
+    ],
+    "Quartier latin": [
+      45.5155,
+      -73.563
+    ],
+    "Quartier chinois": [
+      45.5078,
+      -73.5605
+    ],
+    "Vieux-Montréal": [
+      45.5048,
+      -73.5563
+    ],
+    "Vieux-Port": [
+      45.5058,
+      -73.5505
+    ],
+    "Griffintown": [
+      45.496,
+      -73.5595
+    ],
+    "Île Sainte-Hélène": [45.5175, -73.5338],
+    "Île Notre-Dame": [45.5085, -73.5262],
+    "Cité du Havre": [45.4995, -73.5445],
+    "Pointe-Saint-Charles": [45.4835, -73.5630],
+    "Le Village": [
+      45.5195,
+      -73.556
+    ]
+  },
+  "tracks": ["Circuit Gilles-Villeneuve", "Circuit-Gilles-Villeneuve"],
+  "paths": [
+    "Chemin Olmsted"
+  ],
+  "landmarks": {
+    "marche": { "building": 87389029, "facing": 161 },
+    "chapel": { "building": 87389036, "facing": 163 },
+    "basilica": { "building": 4320792, "facing": 153 },
+    "cityhall": { "building": 20919180, "facing": -30 },
+    "villemarie": { "building": 108457145, "facing": -35, "keep": true },
+    "cross": { "at": [45.5088387, -73.5879016], "facing": 20, "size": [9, 9] },
+    "clock": { "at": [45.512236, -73.545716], "facing": 168, "replaces": 161206731,
+      "outline": [[-3.6, -3.6], [3.6, -3.6], [3.6, -1], [19.9, -1], [19.9, -2.1], [24.1, -2.1], [24.1, 2.1], [19.9, 2.1], [19.9, 1], [3.6, 1], [3.6, 3.6], [-3.6, 3.6]] },
+    "sunlife": { "building": 19898460, "facing": 235 },
+    "bell": { "building": 19911284, "facing": 145 },
+    "cathedral": { "building": 21335240, "facing": 145 },
+    "windsor": { "building": 2998015, "facing": 55 },
+    "pelletier": { "building": 19891257, "facing": -35 },
+    "theatre": { "building": 19910837, "facing": 235 },
+    "gauchetiere": { "building": 114875721, "facing": 55, "heights": 0 },
+    "rene1250": { "building": 19911116, "facing": 145, "heights": 199 },
+    "bourse": { "building": 19896201, "facing": 145, "heights": 190 },
+    "cibc": { "building": 19910886, "facing": 145, "heights": 184 },
+    "champlain": { "building": 21335844, "facing": 145, "heights": 0 },
+    "canadiens1": { "building": 95427586, "facing": 145, "heights": 167 },
+    "canadiens2": { "building": 664694207, "facing": 145, "heights": 168 },
+    "canadiens3": { "building": 664694208, "facing": 145, "heights": 168 },
+    "nationale": { "building": 626926140, "facing": 145, "heights": 0 },
+    "victoria": { "building": 1491860466, "facing": 145, "heights": 200 },
+    "skyla": { "building": 1408802040, "facing": 145, "heights": 200 },
+    "maestriaA": { "building": 1376911224, "facing": 145, "heights": 184.7 },
+    "maestriaB": { "building": 1376911223, "facing": 145, "heights": 202 },
+    "phillips": { "building": 1021148543, "facing": 145, "heights": 198 },
+    "manuvie": { "building": 19911399, "facing": 55, "heights": 0 },
+    "deloitte": { "building": 225615171, "facing": 145, "heights": 133 },
+    "kpmg": { "building": 19906743, "facing": 145, "heights": 0 },
+    "mcgill1501": { "building": 19897701, "facing": 55, "heights": 158 },
+    "hydro": { "building": 48808783, "facing": -35, "heights": 0 },
+    "desjardins": { "building": 116711271, "facing": -35, "heights": 0 },
+    "avenue": { "building": 331868182, "facing": 145, "heights": 184 },
+    "placedarmes": { "building": 102127876, "facing": 145, "heights": 133 },
+    "royale": { "building": 38911498, "facing": 145, "heights": 0 },
+    "radiocanada": { "building": 113751464, "facing": 145, "heights": 0 },
+    "chum": { "building": 128541888, "with": [739787937, 970699367, 970699368, 970699370, 341067579, 101976299, 46866820], "facing": 145, "heights": 0, "solids": [[[-40, 43.5], [-33, 43.5], [-33, 50.5], [-40, 50.5]]] },
+    "ring": { "at": [45.5014131, -73.5700011], "facing": 145 },
+    "habitat": { "building": 440195613, "facing": -4 }
+  }
+}

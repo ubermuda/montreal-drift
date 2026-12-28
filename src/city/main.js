@@ -1,0 +1,177 @@
+// The city page. The car, its controls and its numbers come straight from the handling prototype.
+// Drawn at one dot per CSS pixel and enlarged without smoothing: the chunky pixels are part of the look (?dots=2 for sharp).
+// Address options: ?scale=1.2 widens the city, ?models shows the model line-up, ?x=&z=&heading= picks a start, ?fire relights the car whenever it goes out.
+import * as THREE from 'three';
+import { createCar, copyCar, step, STEP } from '../physics.js';
+import { createLoop } from '../loop.js';
+import { defaults } from '../params.js';
+import { createInput } from '../input.js';
+import { createPanel } from '../panel.js';
+import { createCar3D, createTracks, createSpray, createChunks } from './car.js';
+import { pixelText } from './pixeltext.js';
+import { createSky } from './sky.js';
+import { loadCity } from './city.js';
+import { streamRoads } from './stream.js';
+import { createTraffic } from './traffic.js';
+import { drawTraffic } from './npc.js';
+import { createHeat } from './heat.js';
+import { createGeysers } from './geyser.js';
+import { createFire } from './fire.js';
+import { createMeter } from './meter.js';
+import { createMinimap } from './minimap.js';
+import { createGps } from './gps.js';
+import { createModels, propMaterial, NAMES } from './models.js';
+import { BUILDINGS } from './registry.js';
+
+const $ = (id) => document.getElementById(id);
+const query = new URLSearchParams(location.search);
+const num = (k, fallback) => { const v = Number(query.get(k)); return query.has(k) && Number.isFinite(v) ? v : fallback; };
+const params = defaults(); const settings = { cap: 0 };
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
+const scene = new THREE.Scene(); const { update: updateSky, setView } = createSky(scene);
+const camera = new THREE.PerspectiveCamera(params.camFov, 1, 0.3, 1200);
+const resize = () => {
+  renderer.setPixelRatio(num('dots', 1)); renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  // In a narrow window, centre the car in the space the sliders leave free.
+  const shift = !$('panel').hidden && innerWidth >= 480 && innerWidth < 1100 ? 151 : 0;
+  camera.setViewOffset(innerWidth, innerHeight, shift, 0, innerWidth, innerHeight);
+};
+addEventListener('resize', resize); resize();
+const render = () => { renderer.info.reset(); renderer.render(scene, camera); };
+
+if (query.has('models')) showModels(); else drive();
+
+/** Every model in a row, for checking shapes. */
+function showModels() {
+  for (const id of ['hud', 'map', 'keys', 'toggle', 'panel']) $(id).hidden = true;
+  resize();
+  const material = propMaterial(); let x = -15;
+  createModels().forEach((g, i) => { const m = new THREE.Mesh(g, material); m.position.x = x; m.rotation.y = -0.9; scene.add(m); x += 3.9; console.info(NAMES[i], g.attributes.position.count / 3, 'triangles'); });
+  camera.position.set(0, 4, 19); camera.lookAt(0, 2.6, 0);
+  renderer.setAnimationLoop((t) => { updateSky(t / 1000, camera, { x: 0, z: 0 }, renderer.getPixelRatio()); render(); });
+}
+
+async function drive() {
+  const began = performance.now();
+  const scale = Math.min(3, Math.max(0.5, num('scale', 1))); let minimap;
+  const city = await loadCity(scene, { url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
+  const ready = performance.now() - began;
+  const traffic = createTraffic(null, city.solids, { scale }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
+  const showTraffic = drawTraffic(scene, traffic, city, scale);
+  const body = createCar3D(); scene.add(body.group);
+  const tracks = createTracks(scene); const spray = createSpray(scene); const chunks = createChunks(scene);
+  const geysers = createGeysers(scene); const heat = createHeat(); heat.always = query.has('fire'); const fire = createFire(scene, body); const meter = createMeter($('heat'));
+  const showSpeed = pixelText($('speed'), 5); const showStreet = pixelText($('street'), 2); pixelText($('unit'), 2)('km/h');
+  $('credit').textContent = `Map data ${city.map.attribution}`;
+
+  let arriving = true; // put down somewhere new: traffic appears once its streets are here
+  let jolt = 0; let joltX = 0; let joltZ = 0;
+  const car = createCar(); const prev = createCar(); const loop = createLoop(STEP);
+  const home = { x: num('x', city.spawn.x), z: num('z', city.spawn.z), heading: num('heading', city.spawn.heading) };
+  const restart = () => {
+    for (const s of [car, prev]) copyCar(s, { ...createCar(), ...home, travel: home.heading, camYaw: home.heading });
+    city.solids.reset(); traffic.reset(car, params.traffic); heat.reset(); fire.clear(); meter.clear(); tracks.lift(); loop.reset(); jolt = 0; arriving = true;
+  };
+  // Once: camera values saved for the old narrow view would spoil the new wide one. Set them aside, keep all other tuning.
+  try {
+    const saved = JSON.parse(localStorage.getItem('drift-tuning-v1')); const old = {};
+    if (!localStorage.getItem('drift-wide-camera')) {
+      for (const k of ['camDist', 'camHeight', 'camPull', 'camFov']) if (saved && k in saved) { old[k] = saved[k]; delete saved[k]; }
+      if (Object.keys(old).length) { localStorage.setItem('drift-old-camera', JSON.stringify(old)); localStorage.setItem('drift-tuning-v1', JSON.stringify(saved)); }
+      localStorage.setItem('drift-wide-camera', '1');
+    }
+  } catch { /* storage blocked */ }
+  // The same sliders as the handling page. Values are remembered separately for each page address.
+  const panel = createPanel($('panel'), params, settings);
+  const togglePanel = () => {
+    const open = $('panel').hidden; $('panel').hidden = !open;
+    $('toggle').textContent = open ? 'Hide sliders (T)' : 'Show sliders (T)';
+    $('toggle').setAttribute('aria-expanded', String(open)); $('toggle').blur(); resize();
+  };
+  $('toggle').onclick = togglePanel; // the sliders start hidden
+  const input = createInput({ onDevice() {}, onPress: (code) => { if (code === 'KeyR') restart(); if (code === 'KeyT') togglePanel(); if (code === 'KeyM') minimap.toggle(); if (code === 'Escape') minimap.close(); } });
+  $('view').addEventListener('wheel', (e) => { e.preventDefault(); params.camDist = Math.min(20, Math.max(4, params.camDist + e.deltaY * 0.01)); panel.refresh('camDist'); }, { passive: false });
+  restart();
+  city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
+  const gps = createGps({ scene, scale, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
+
+  let controls = input.read();
+  const tick = () => {
+    copyCar(prev, car); heat.boost(car, controls, STEP, params); step(car, controls, params); traffic.step(car, STEP, params.traffic, params.worldScale); city.solids.move(car, prev, STEP, params.worldScale, heat.burning); heat.step(car, traffic.cars, city.solids.blow(), STEP, params);
+    const [x, z] = city.keep(car.x, car.z, prev.x, prev.z);
+    if (x !== car.x || z !== car.z) { car.x = x; car.z = z; car.speed *= 0.97; }
+    const aim = car.heading + car.slide * params.camSlide;
+    // Knocked round by a crash, the view follows more slowly so it does not whip about.
+    const lag = params.camLag + Math.min(1, Math.abs(car.spin) / 2) * 0.3;
+    car.camYaw = lag > 0 ? aim + (car.camYaw - aim) * Math.exp(-STEP / lag) : aim;
+  };
+
+  const now = {}; let spin = 0; let puff = 0; let puffs = 0; let named = 0;
+  /** Snow thrown up where the car hit something, a shake through the body, and the load off a tree. */
+  function crash(hit) {
+    const hard = Math.min(1, hit.power / 18); const yaw = car.heading + car.slide;
+    for (let n = 2 + Math.round(hard * 16); n > 0; n--) chunks.emit(hit.x, hit.z, hit.nx * (1 + hard * 4), hit.nz * (1 + hard * 4), 0.5);
+    for (let n = 2 + Math.round(hard * 14); n > 0; n--) spray.emit(hit.x, hit.z, hit.nx * (1 + hard * 3), hit.nz * (1 + hard * 3), 0.5 + hard * 0.9);
+    if (hit.kind === 'tree' && hit.power > 3) for (let n = 0; n < 8 + hard * (hit.snapped ? 44 : 24); n++) { const a = Math.random() * 7; const r = Math.random() * 1.8; chunks.emit(hit.x + Math.cos(a) * r, hit.z + Math.sin(a) * r, 0, 0, 2.6 + Math.random() * 1.6); }
+    if (hit.power > 1.5 && hard * (hit.burnt ? 0.45 : 1) > jolt) { jolt = hard * (hit.burnt ? 0.45 : 1); joltX = hit.nx * Math.sin(yaw) + hit.nz * Math.cos(yaw); joltZ = hit.nx * Math.cos(yaw) - hit.nz * Math.sin(yaw); }
+  }
+
+  /** A lamp or tree lands: snow jumps up all along it. */
+  function thud(f) {
+    for (let n = 0; n < 26; n++) {
+      const d = (0.2 + 0.8 * Math.random()) * f.tall; const x = f.x + f.dirX * d; const z = f.z + f.dirZ * d; const side = (n % 2 ? 1 : -1) * (0.6 + Math.random() * 1.6);
+      spray.emit(x, z, -f.dirZ * side, f.dirX * side, 0.9 + Math.random() * 0.7); if (n % 2) chunks.emit(x, z, -f.dirZ * side, f.dirX * side, 0.3);
+    }
+  }
+
+  function draw(alpha, dt, time) {
+    const hit = city.solids.takeHit(); if (hit) crash(hit); for (const f of city.solids.takeFalls()) thud(f); for (const e of heat.takeEvents()) meter.tell(e); tracks.tick(time); city.moveLoose(alpha, time); showTraffic(alpha, time, car.x, car.z); jolt *= Math.exp(-dt * 7);
+    for (const k in car) now[k] = prev[k] + (car[k] - prev[k]) * alpha;
+    const yaw = now.heading + now.slide; const ms = (now.speed / 3.6) * params.worldScale;
+    body.group.position.set(now.x, 0, now.z); body.group.rotation.y = yaw; spin -= (ms / 0.31) * dt;
+    body.lean.rotation.z = -now.steer * Math.min(1, Math.abs(now.speed) / 60) * 0.045 + joltZ * jolt * 0.16; body.lean.rotation.x = -joltX * jolt * 0.13;
+    body.wheels.forEach((w, i) => { w.rotation.x = spin; w.rotation.y = i < 2 ? Math.max(-0.6, Math.min(0.6, now.steer * 0.4 * (1 - now.engage) - now.slide)) : 0; });
+    body.brake((controls.brake && car.speed > 0) || controls.drift);
+    const fx = -Math.sin(yaw); const fz = -Math.cos(yaw); const tx = -Math.sin(now.travel); const tz = -Math.cos(now.travel);
+    const work = Math.min(1, Math.abs(now.slide) * 1.4 + (controls.throttle && now.speed < 60 ? 0.35 : 0));
+    puff += dt * Math.min(1, Math.abs(ms) / 6) * (36 + work * 130); const count = Math.min(12, Math.floor(puff)); puff -= Math.floor(puff);
+    [-0.8, 0.8].forEach((side, i) => {
+      const x = now.x - fx * 1.3 + Math.cos(yaw) * side; const z = now.z - fz * 1.3 - Math.sin(yaw) * side;
+      if (Math.abs(ms) > 0.3) tracks.add(i, x, z, -tz, tx, 0.42 + work * 0.35, heat.burning);
+      for (let n = 0; n < count; n++) if ((puffs + n) % 2 === i) spray.emit(x, z, tx * ms * 0.35, tz * ms * 0.35, 0.4 + work * 0.9);
+      if (Math.random() < dt * Math.min(1, Math.abs(ms) / 12) * (5 + work * 45)) chunks.emit(x, z, tx * ms * 0.45, tz * ms * 0.45);
+    });
+    fire.update(dt, time, heat.burning, heat.level, now.x, now.z, yaw, tx * ms, tz * ms, heat.nitro); meter.update(heat.shown(params), heat.burning, time, heat.nitro);
+    geysers.update(dt, time, city.solids.hurt, now.x, now.z, spray.emit);
+    puffs += count; spray.update(dt); chunks.update(dt); spray.mat.uniforms.h.value = (renderer.domElement.height * 0.5) / Math.tan((camera.fov * Math.PI) / 360);
+    const dist = params.camDist + params.camPull * Math.min(1.8, Math.abs(now.speed) / 100);
+    camera.position.set(now.x + Math.sin(now.camYaw) * dist, params.camHeight, now.z + Math.cos(now.camYaw) * dist); camera.rotation.set(-0.06, now.camYaw, 0, 'YXZ');
+    const wide = params.camFov + 9 * fire.jet; if (camera.fov !== wide) { camera.fov = wide; camera.updateProjectionMatrix(); }
+    setView(params.view, camera); city.update(camera.position.x, camera.position.z, params.view, car.x, car.z); updateSky(time, camera, now, renderer.getPixelRatio()); render();
+    gps.update(now.x, now.z, yaw, dt, time);
+    minimap.update(now.x, now.z, yaw);
+    showSpeed(String(Math.round(Math.abs(now.speed))));
+    if (time - named > 0.25) { named = time; const name = city.solids.street(now.x, now.z); showStreet(name ?? ' '); minimap.street(name); }
+  }
+
+  let last = performance.now(); let due = last; let times = []; let shown = last;
+  const frame = (t) => {
+    if (settings.cap) {
+      const gap = 1000 / settings.cap; if (t < due - 2) return; // 2 ms of slack for display timing
+      due = Math.max(due + gap, t - gap);
+    } else due = t;
+    const dt = Math.max(0, (t - last) / 1000); last = t; if (dt > 0) times.push(dt * 1000);
+    roads.update(car.x, car.z); const here = city.ready(car.x, car.z); if (arriving && here && roads.ready(car.x, car.z, 400)) { arriving = false; traffic.reset(car, params.traffic); }
+    const run = gps.typing || !here ? 0 : dt; // the city waits while an address is typed, and for the map on a slow connection
+    controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
+    if (t - shown > 500 && times.length) {
+      const { calls, triangles } = renderer.info.render;
+      $('perf').textContent = `${Math.round((times.length * 1000) / times.reduce((a, b) => a + b, 0))} fps  worst frame ${Math.max(...times).toFixed(0)} ms\n${calls} draws  ${(triangles / 1000).toFixed(0)}k triangles  ${city.stats.loaded}/${city.stats.total} tiles`;
+      times = []; shown = t;
+    }
+  };
+  renderer.setAnimationLoop(frame);
+  if (query.has('measure')) window.__city = { fire, heat, traffic, params, car, prev, city, renderer, scene, camera, render, frame, ready, draw: (time) => draw(1, 0, time), stop: () => renderer.setAnimationLoop(null) };
+}

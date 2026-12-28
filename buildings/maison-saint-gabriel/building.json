@@ -1,0 +1,17 @@
+{
+  "name": "Maison Saint-Gabriel",
+  "address": "2146 place Dublin",
+  "author": "claude-force-one",
+  "sources": [
+    "Canadian Register of Historic Places, no. 12094: https://historicplaces.ca/en/rep-reg/place-lieu.aspx?id=12094",
+    "Looked at, not copied: photos in https://commons.wikimedia.org/wiki/Category:Maison_Saint-Gabriel",
+    "Guessed: the size of the wings, where the windows are, and which long side is the front"
+  ],
+  "x": 1175.83,
+  "z": 2744.69,
+  "turn": 2.4551,
+  "height": 10.1,
+  "outlines": [
+    [[-6.44,-21.13],[-6.82,21.13],[6.82,21.09],[6.82,-20.65]]
+  ]
+}

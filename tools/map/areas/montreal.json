@@ -1,0 +1,23 @@
+{
+  "name": "Montreal",
+  "land": ["relation/3430571", "way/146912093"],
+  "shore": 200,
+  "block": 16,
+  "detailed": "central",
+  "landmarks": {
+    "maisonneuve": { "at": [45.5537974, -73.540507], "facing": -24.5, "size": [26.8, 48.8], "replaces": [996280196, 13367689] },
+    "stadium": { "building": 108505523, "at": [45.5577486, -73.5516242], "facing": 281.5 },
+    "olympictower": { "building": 20213158, "at": [45.5577486, -73.5516242], "facing": 281.5 },
+    "viau": { "building": 46866465, "at": [45.5598346, -73.5361231], "facing": -24.576, "with": [1316199393], "heights": 0 }
+  },
+  "labels": {
+    "Outremont": [45.5180, -73.6080], "Mile End": [45.5245, -73.5985], "Rosemont": [45.5480, -73.5830], "Petite Italie": [45.5350, -73.6140],
+    "Villeray": [45.5450, -73.6240], "Parc-Extension": [45.5290, -73.6310], "Côte-des-Neiges": [45.4960, -73.6250], "Notre-Dame-de-Grâce": [45.4730, -73.6150],
+    "Westmount": [45.4850, -73.5960], "Saint-Henri": [45.4770, -73.5860], "Verdun": [45.4570, -73.5700], "Île-des-Sœurs": [45.4600, -73.5460], "LaSalle": [45.4300, -73.6300],
+    "Lachine": [45.4420, -73.6900], "Hochelaga": [45.5430, -73.5420], "Mercier": [45.5850, -73.5300], "Saint-Léonard": [45.5880, -73.5960], "Anjou": [45.6100, -73.5560],
+    "Saint-Michel": [45.5640, -73.6120], "Ahuntsic": [45.5540, -73.6620], "Cartierville": [45.5330, -73.7150], "Montréal-Nord": [45.6030, -73.6300], "Mont-Royal": [45.5160, -73.6430],
+    "Saint-Laurent": [45.5050, -73.6900], "Côte-Saint-Luc": [45.4690, -73.6650], "Dorval": [45.4450, -73.7500], "Pointe-Claire": [45.4480, -73.8150], "Dollard-des-Ormeaux": [45.4900, -73.8200],
+    "Kirkland": [45.4500, -73.8660], "Beaconsfield": [45.4330, -73.8650], "Pierrefonds": [45.4900, -73.8700], "Senneville": [45.4270, -73.9540], "Sainte-Anne-de-Bellevue": [45.4060, -73.9450],
+    "Rivière-des-Prairies": [45.6500, -73.5750], "Pointe-aux-Trembles": [45.6450, -73.5000]
+  }
+}
