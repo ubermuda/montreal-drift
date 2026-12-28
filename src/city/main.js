@@ -64,7 +64,7 @@ async function drive() {
   const tracks = createTracks(scene); const spray = createSpray(scene); const chunks = createChunks(scene);
   const geysers = createGeysers(scene); const heat = createHeat(); heat.always = query.has('fire'); const fire = createFire(scene, body); const meter = createMeter($('heat'));
   const showSpeed = pixelText($('speed'), 5); const showStreet = pixelText($('street'), 2); pixelText($('unit'), 2)('km/h');
-  $('credit').textContent = `Map data ${city.map.attribution}`;
+  $('credit').append(` · Map data ${city.map.attribution}`);
 
   let arriving = true; // put down somewhere new: traffic appears once its streets are here
   let jolt = 0; let joltX = 0; let joltZ = 0;
