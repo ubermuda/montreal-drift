@@ -25,6 +25,10 @@ shows your model in its real street and changes as you save. **[CONTRIBUTING.md]
 You don't have to write the model yourself. Open this folder in Claude Code or another coding assistant and say
 "model the building at 2146 place Dublin". [AGENTS.md](AGENTS.md) tells it how.
 
+## Browse the models
+
+With `npm run dev` running, open `/gallery.html` on the local server. Search landmarks and custom buildings by name or address, switch between exterior and street views, and follow **Open in 3D** to the selected entrance. New folders in `buildings/` appear automatically.
+
 ## What is where
 
 | | |

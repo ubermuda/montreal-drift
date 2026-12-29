@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Model gallery · Montréal Drift</title>
+<link rel="stylesheet" href="/src/city/gallery.css">
+<link rel="stylesheet" href="/src/city/choose.css">
+</head>
+<body>
+<header><strong>MONTRÉAL DRIFT</strong><h1>City models</h1>
+<p>Explore landmarks, buildings and station entrances. Switch views here or open a model in 3D to look around.</p></header>
+<nav aria-label="Filter models">
+  <input type="search" aria-label="Search models" placeholder="Find a name or address">
+  <div id="kind"></div>
+  <div id="area"></div>
+  <output>Loading…</output>
+</nav>
+<main></main>
+<p id="empty" hidden>No matching models. <button>Clear filters</button></p>
+<template>
+  <article>
+    <div class="picture"><img alt=""><span>Rendering…</span></div>
+    <div class="info"><small></small><h2></h2><div class="views"></div><div class="actions"><a target="_blank" rel="noopener">Open in 3D ↗</a><a class="drive" target="_blank" rel="noopener">Drive there</a></div></div>
+  </article>
+</template>
+<footer>Studio views use flat ground and a sample wall for integrated entrances. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
+<script type="module" src="/src/city/gallery.js"></script>
+</body>
+</html>
