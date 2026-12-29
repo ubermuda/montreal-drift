@@ -1,0 +1,17 @@
+{
+  "name": "Marché Jean-Talon",
+  "address": "7070 avenue Henri-Julien",
+  "author": "claude-force-one",
+  "sources": [
+    "Jean-talon Market - Montreal (https://www.imtl.org/montreal/building/Le-Marche-Jean-talon.php)",
+    "Winter enclosure, awnings and clerestory heights estimated."
+  ],
+  "x": -3381.16,
+  "z": -3918.04,
+  "turn": 0.9983,
+  "height": 6.7,
+  "foundation": true,
+  "outlines": [
+    [[13.88,52.39],[13.87,4.26],[6.01,4.24],[6,-3.97],[14.29,-3.94],[14.29,-52.31],[-14.29,-52.39],[-14.27,52.31]]
+  ]
+}
