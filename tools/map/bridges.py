@@ -13,8 +13,9 @@ from collections import defaultdict
 from pathlib import Path
 
 from pyproj import Transformer
-from shapely import STRtree, box, line_merge, union_all
-from shapely.geometry import LineString, MultiLineString
+from shapely import (STRtree, box, line_merge, union_all, constrained_delaunay_triangles,
+                     delaunay_triangles, orient_polygons, prepare)
+from shapely.geometry import LineString, MultiLineString, MultiPoint, Point, Polygon
 from import_osm import STREETS, LANE, ask, number, origin
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -158,6 +159,10 @@ def heights(groups):
                 + sample(1 if a > b else 811)*abs(a-b))
 
     for group in groups:
+        # Keep stacked flyovers separate. Only dissolve adjoining roads when
+        # the entire connected group is on one OSM layer.
+        layers = {n[4] for path in group['paths'] for n in path['nodes']}
+        joined = len(group['paths']) > 1 and len(layers) == 1
         targets, links = {}, defaultdict(set)
         for path in group['paths']:
             last = None
@@ -171,6 +176,15 @@ def heights(groups):
                     links[p].add(last)
                     links[last].add(p)
                 last = p
+
+        if joined:
+            # Parallel lanes on the same pavement also constrain one another.
+            # Along-road distances alone can give adjacent lanes different crowns.
+            points = list(targets)
+            tree = STRtree([Point(p) for p in points])
+            for p in points:
+                for j in tree.query(Point(p), predicate='dwithin', distance=24):
+                    links[p].add(points[j])
 
         # Limit the grade across layer changes and shared ramps, independent
         # of way order. Never cut through a hillside to achieve this limit.
@@ -188,6 +202,76 @@ def heights(groups):
         for path in group['paths']:
             for node in path['nodes']:
                 node[4] = round(targets[tuple(node[:2])], 3)
+
+        if joined:
+            group['surface'] = pavement(group['paths'])
+
+
+def pavement(paths):
+    """One continuous mesh for branching decks. Include profile samples inside
+    the outline so both the renderer and tyres can use the same triangles."""
+    strips, ends, segments, samples = [], [], [], {}
+    for path in paths:
+        nodes = path['nodes']
+        for x, z, _, _, y in nodes:
+            samples[x, z] = y
+        for a, b in zip(nodes, nodes[1:]):
+            length = math.dist(a[:2], b[:2])
+            dx, dz = (b[0]-a[0])/length, (b[1]-a[1])/length
+            def point(n, side):
+                offset = side * (n[3]/2 + 0.55)
+                # Leave a small overlap with the approach after simplification.
+                extra = 0 if n[2] else (-0.25 if n is a else 0.25)
+                return n[0] - dz*offset + extra*dx, n[1] + dx*offset + extra*dz
+            strips.append(Polygon([point(a,-1), point(a,1), point(b,1), point(b,-1)]))
+            segments.append((LineString([a[:2], b[:2]]), a[4], b[4]))
+            for n in (a, b):
+                if not n[2]:
+                    ends.append(LineString([point(n,-1), point(n,1)]))
+                else:
+                    strips.append(Point(n[:2]).buffer(n[3]/2 + 0.55, quad_segs=4))
+    # Close narrow slits between overlapping carriageways. Keep larger islands.
+    deck = union_all(strips).buffer(1.5).buffer(-1.5).simplify(0.15).segmentize(7)
+    deck = orient_polygons(deck, exterior_cw=True)
+    openings = union_all(ends).buffer(1.5)
+    prepare(deck)
+    points = list(samples)
+    rails = []
+    for poly in getattr(deck, 'geoms', [deck]):
+        for ring in (poly.exterior, *poly.interiors):
+            pts = list(ring.coords)
+            points.extend(pts[:-1])
+            for a, b in zip(pts, pts[1:]):
+                # Clip rather than discard a whole edge where a ramp meets ground.
+                visible = LineString([a, b]).difference(openings)
+                for edge in getattr(visible, 'geoms', [visible]):
+                    if edge.length > 0.05:
+                        rails.append((edge.coords[0], edge.coords[-1]))
+
+    # Preserve interior samples. Fill concave boundary pockets separately.
+    triangles = [t for t in delaunay_triangles(MultiPoint(points)).geoms if deck.covers(t)]
+    rest = deck.difference(union_all(triangles))
+    triangles.extend(constrained_delaunay_triangles(rest).geoms)
+    assert abs(sum(t.area for t in triangles) - deck.area) < 0.01
+    tree = STRtree([s[0] for s in segments])
+    indices, vertices = {}, []
+
+    def vertex(p):
+        if p not in indices:
+            if p in samples:
+                y = samples[p]
+            else:
+                q = Point(p)
+                line, y0, y1 = segments[tree.nearest(q)]
+                y = y0 + (y1-y0)*line.project(q, normalized=True)
+            indices[p] = len(vertices)
+            vertices.append([round(p[0], 3), round(p[1], 3), round(y, 3)])
+        return indices[p]
+
+    faces = [vertex(p) for t in triangles for p in list(t.exterior.coords)[:3]]
+    boundary = [vertex(p) for edge in rails for p in edge]
+    return dict(vertices=vertices, faces=faces, rails=boundary)
+
 
 def match(groups):
     # Traffic roads are clipped at junctions and often join several OSM ways.

@@ -80,3 +80,42 @@ test('Concorde, Victoria and the eastern Jacques-Cartier span carry traffic over
     }
   }
 });
+
+test('Pierre-Dupuy has one drivable surface between the Concorde carriageways', () => {
+  const id = bridge.spawn(3089, -777, -1.78);
+  const surface = bridge.surfaces.get(id);
+  assert.ok(surface);
+  // Sweep across the old internal guardrails, then along the fork.
+  for (let x = 3090; x <= 3260; x++) {
+    const mid = -769 + (x - 3100) * 0.207;
+    let last;
+    for (let z = mid - 6; z <= mid + 6; z += 0.25) {
+      const car = { x, z, speed: 60 };
+      bridge.follow(car, { deck: id });
+      assert.deepEqual(car, { x, z, speed: 60, deck: id });
+      const y = surface.height(x, z);
+      assert.ok(Number.isFinite(y));
+      assert.equal(bridge.height(id)(x, z), y);
+      if (last !== undefined) assert.ok(Math.abs(y - last) < 0.15);
+      last = y;
+    }
+  }
+  const car = { x: 3100, z: -782, speed: 60 };
+  bridge.follow(car, { deck: id });
+  assert.ok(car.z > -782 && car.speed < 60, 'the outside rail still holds the car');
+});
+
+test('merged decks have no gaps or guardrails across their approach centrelines', () => {
+  for (const lines of bridge.paths) for (const { id, a, b } of lines) {
+    const surface = bridge.surfaces.get(id);
+    if (!surface) continue;
+    for (let k = 0; k <= 20; k++) {
+      const x = a.x + (b.x - a.x) * k / 20, z = a.z + (b.z - a.z) * k / 20;
+      assert.ok(Number.isFinite(surface.height(x, z)), 'missing pavement');
+      const car = { x, z, speed: 40 };
+      bridge.follow(car, { deck: id });
+      assert.equal(car.deck, id);
+      assert.equal(car.speed, 40, 'rail across the road');
+    }
+  }
+});

@@ -275,7 +275,7 @@ It ships with the game. Run the following from the repository root after
 changing the road network or the terrain grid.
 
 ```sh
-uv run --with shapely --with pyproj python -B tools/map/bridges.py /tmp/bridges.json
+uv run --with 'shapely>=2.1' --with pyproj python -B tools/map/bridges.py /tmp/bridges.json
 ```
 
 The argument names the Overpass response cache. A missing file triggers a fresh
@@ -301,3 +301,11 @@ checks and Heat use the selected deck. These numbers are local to one build.
 
 Try `/city.html?x=2502.83&z=-522.76&heading=-1.088` on Pont de la Concorde
 or `/city.html?x=1933&z=-2365&heading=0.52` on Viger below Jacques-Cartier.
+
+Where several paths share one OSM layer in a connected group, the generator
+unions their outlines and triangulates the pavement with the profile samples.
+Only the exposed perimeter gets rails, with gaps for the approaches. The
+renderer and vehicle contact checks in `pavement.js` use the same triangles
+and rail edges. Mixed-layer groups retain individual strips to preserve
+grade separation. Try the merge on Avenue Pierre-Dupuy at
+`/city.html?x=3089&z=-777&heading=-1.78`.

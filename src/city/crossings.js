@@ -2,6 +2,7 @@
 // OSM bridge group gets its own deck number, including all its branch ramps.
 import * as THREE from 'three';
 import { createBridge, drawBridge } from './bridge.js';
+import { pavement } from './pavement.js';
 import { UNIT } from './format.js';
 
 const CELL = 64;
@@ -33,7 +34,7 @@ function sections(nodes, id) {
 
 export function createCrossings(ground, scale, data) {
   const custom = createBridge(ground, scale);
-  const cells = new Map(), byRoad = new Map(), paths = [];
+  const cells = new Map(), byRoad = new Map(), paths = [], surfaces = new Map();
   function register(id, roads) {
     for (const n of roads) {
       if (!byRoad.has(n)) byRoad.set(n, new Set());
@@ -44,6 +45,7 @@ export function createCrossings(ground, scale, data) {
   data.groups.forEach((group, i) => {
     const id = i + 2;
     register(id, group.roads);
+    if (group.surface) surfaces.set(id, pavement(group.surface));
     for (const path of group.paths) {
       const lines = sections(path.nodes, id);
       paths.push(lines);
@@ -81,6 +83,7 @@ export function createCrossings(ground, scale, data) {
       least = distance;
       best = outside ? null : { id: line.id, y: a.y + t * (b.y - a.y), side, half, dx, dz };
     }
+    if (best) best.y = surfaces.get(best.id)?.height(x, z) ?? best.y;
     return best;
   }
 
@@ -135,6 +138,11 @@ export function createCrossings(ground, scale, data) {
     car.deck = 0;
     if (!p || (!id && p.y - ground(x, z) > 0.8)) return;
     car.deck = p.id;
+    const surface = surfaces.get(p.id);
+    if (surface) {
+      surface.constrain(car, scale);
+      return;
+    }
     const out = Math.abs(p.side) - (p.half - 1.1 / scale);
     if (out > 0) {
       car.x += p.dz * Math.sign(p.side) * out * scale;
@@ -158,7 +166,7 @@ export function createCrossings(ground, scale, data) {
           && nearest(cx + x, cz + z, 5)) data[i + 3] = 6 << 8;
     }
   }
-  return { custom, paths, height, raised, separated, trafficDeck, spawn, follow, onDeck, road, street,
+  return { custom, paths, surfaces, height, raised, separated, trafficDeck, spawn, follow, onDeck, road, street,
     terrain: custom.terrain, restoreIce, addPiers: custom.addPiers };
 }
 
@@ -168,11 +176,32 @@ export function drawCrossings(root, crossings) {
   const batches = new Map();
   const road = new THREE.Color(0x8e8abe), edge = new THREE.Color(0x544c69), snow = new THREE.Color(0xc8c5e5);
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  function batch(x, z) {
+    const k = key(Math.floor(x / 1000), Math.floor(z / 1000));
+    if (!batches.has(k)) batches.set(k, { vertices: [], colors: [] });
+    return batches.get(k);
+  }
+  for (const { triangles, edges } of crossings.surfaces.values()) {
+    function face(points, color) {
+      const { vertices, colors } = batch(...points[0]);
+      for (const [x, z, y] of points) { vertices.push(x, y + 0.035, z); colors.push(color.r, color.g, color.b); }
+    }
+    const offset = ([x, z, y], h) => [x, z, y + h];
+    for (const triangle of triangles) {
+      face(triangle, road);
+      face(triangle.map((p) => offset(p, -0.75)), edge);
+    }
+    for (const [a, b] of edges) {
+      for (const [low, high, color] of [[-0.75, 0.7, edge], [0.7, 0.82, snow]]) {
+        const p = offset(a, low), q = offset(b, low), r = offset(b, high), s = offset(a, high);
+        face([p, q, r, p, r, s], color);
+      }
+    }
+  }
   for (const lines of crossings.paths) {
+    if (crossings.surfaces.has(lines[0]?.id)) continue;
     for (const { a, b } of lines) {
-      const k = key(Math.floor(a.x / 1000), Math.floor(a.z / 1000));
-      if (!batches.has(k)) batches.set(k, { vertices: [], colors: [] });
-      const { vertices, colors } = batches.get(k);
+      const { vertices, colors } = batch(a.x, a.z);
       const point = (p, s, up) => [p.x + s * p.ox, p.y + 0.035 + up, p.z + s * p.oz];
       function strip(left, bottom, right, top, color) {
         const v = [point(a, left, bottom), point(a, right, top), point(b, right, top), point(b, left, bottom)];
