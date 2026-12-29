@@ -1,0 +1,17 @@
+{
+  "name": "Pointe-à-Callière",
+  "address": "350 place Royale",
+  "author": "claude-force-one",
+  "foundation": true,
+  "sources": [
+    "Provencher_Roy | Pointe-à-Callière – L'Éperon – Pavillon d'accueil (https://provencherroy.ca/projets/pointe-a-calliere-pavillon-daccueil)",
+    "Estimated lookout position, glazing and roof terraces on the triangular footprint."
+  ],
+  "x": 1327.64,
+  "z": -149,
+  "turn": 0.0628,
+  "height": 30.7,
+  "outlines": [
+    [[18.07,-28.15],[15.45,-27.68],[14.18,-26.93],[12.95,-24.78],[12.86,-22.13],[13.34,-20.81],[11.87,-16.43],[11.31,-16.48],[11.51,-19.1],[7.25,-20.35],[-21.22,16.76],[-20.97,17.08],[21.22,28.15],[21.22,-26.33],[20.53,-27.12]]
+  ]
+}
