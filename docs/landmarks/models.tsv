@@ -1,0 +1,260 @@
+Status	Name	Kind	Address	X	Z	Preview slug
+In game	1 Square Phillips	Landmarks		314	-334	landmark-phillips
+In game	1000 De La Gauchetière	Landmarks		386	336	landmark-gauchetiere
+In game	1250 René-Lévesque	Landmarks		56	450	landmark-rene1250
+In game	1501 McGill College	Landmarks		-4	-140	landmark-mcgill1501
+In game	500 Place d'Armes	Landmarks		1066	-342	landmark-placedarmes
+In game	Ancienne tour de Radio-Canada	Landmarks		1591	-1876	landmark-radiocanada
+In game	Basilique Notre-Dame	Landmarks		1193	-350	landmark-basilica
+In game	Biodôme de Montréal	Buildings	4777 avenue Pierre-De Coubertin	1686	-6492	biodome-de-montreal
+In game	Biosphère	Buildings	160 chemin du Tour-de-l’Isle	3113	-1425	biosphere
+In game	Biscuiterie Viau	Landmarks		2748	-6509	landmark-viau
+In game	Casino de Montréal	Buildings	1 avenue du Casino	3546	-423	casino-de-montreal
+In game	Cathédrale Christ Church	Buildings	635 rue Sainte-Catherine Ouest	88	-274	cathedrale-christ-church
+In game	Cathédrale Marie-Reine-du-Monde	Landmarks		224	222	landmark-cathedral
+In game	Centre Bell	Landmarks		152	577	landmark-bell
+In game	Chalet du Mont-Royal	Buildings	1196 voie Camillien-Houde	-1270	-300	chalet-du-mont-royal
+In game	Chapelle Notre-Dame-de-Bon-Secours	Landmarks		1578	-953	landmark-chapel
+In game	Château Champlain	Landmarks		302	411	landmark-champlain
+In game	Château Ramezay	Buildings	280 rue Notre-Dame Est	1415	-832	chateau-ramezay
+In game	CHUM	Landmarks		1125	-1129	landmark-chum
+In game	Complexe Desjardins	Landmarks		533	-689	landmark-desjardins
+In game	Croix du Mont-Royal	Landmarks		-1300	-845	landmark-cross
+In game	Écomusée du Fier Monde	Buildings	2050 rue Atateken	586	-2106	ecomusee-du-fier-monde
+In game	Édifice Aldred	Buildings	507 place d’Armes	1136	-443	edifice-aldred
+In game	Édifice de la Banque de Montréal	Buildings	119 rue Saint-Jacques	1032	-402	edifice-de-la-banque-de-montreal
+In game	Édifice Sun Life	Landmarks		83	117	landmark-sunlife
+In game	Esplanade de la Place des Arts	Landmarks		374	-780	place-des-arts
+In game	Gare Dalhousie	Buildings	417 rue Berri	1555	-1157	gare-dalhousie
+In game	Gare Windsor	Landmarks		233	483	landmark-windsor
+In game	Gare-hôtel Viger	Buildings	700 rue Saint-Antoine Est	1452	-1229	gare-hotel-viger
+In game	Grande Bibliothèque	Buildings	475 boulevard De Maisonneuve Est	697	-1575	grande-bibliotheque
+In game	Habitat 67	Landmarks		2158	152	landmark-habitat
+In game	Hôtel de Ville	Landmarks		1338	-840	landmark-cityhall
+In game	Hydro-Québec	Landmarks		678	-780	landmark-hydro
+In game	L'Anneau	Landmarks		98	-18	landmark-ring
+In game	L'Avenue	Landmarks		36	535	landmark-avenue
+In game	Maestria	Landmarks		416	-566	landmark-maestriaA
+In game	Maestria B	Landmarks		470	-584	landmark-maestriaB
+In game	Maison Manuvie	Landmarks		-154	-48	landmark-manuvie
+In game	Maison Saint-Gabriel	Buildings	2146 place Dublin	1176	2745	maison-saint-gabriel
+In game	Marché Bonsecours	Landmarks		1543	-854	landmark-marche
+In game	Marché Jean-Talon	Buildings	7070 avenue Henri-Julien	-3381	-3918	marche-jean-talon
+In game	Marché Maisonneuve	Landmarks		2406	-5838	landmark-maisonneuve
+In game	Monument-National	Buildings	1182 boulevard Saint-Laurent	689	-853	monument-national
+In game	Musée Redpath	Buildings	859 rue Sherbrooke Ouest	-491	-359	musee-redpath
+In game	Palais des congrès de Montréal	Buildings	1001 place Jean-Paul-Riopelle	872	-400	palais-des-congres-de-montreal
+In game	Place Banque Nationale	Landmarks		763	236	landmark-nationale
+In game	Place Ville Marie	Landmarks		205	-37	landmark-villemarie
+In game	Planétarium de Montréal	Buildings	4801 avenue Pierre-De Coubertin	1628	-6590	planetarium-de-montreal
+In game	Pointe-à-Callière	Buildings	350 place Royale	1328	-149	pointe-a-calliere
+In game	REM · Anse-à-l'Orme	REM	20 000 chemin Sainte-Marie, Sainte-Anne-de-Bellevue, H9X 3Y3	-26519	7665	rem-anse-a-lorme
+In game	REM · Bois-Franc	REM	2700, boulevard Marcel-Laurin, Montréal	-11034	-2327	rem-bois-franc
+In game	REM · Canora	REM	7301, chemin de Dunkirk, Montréal	-4923	-1409	rem-canora
+In game	REM · Côte-de-Liesse · 1	REM	260, rue Deslauriers, Montréal	-7069	-2304	rem-cote-de-liesse
+In game	REM · Côte-de-Liesse · 2	REM	260, rue Deslauriers, Montréal	-7041	-2291	rem-cote-de-liesse-2
+In game	REM · Côte-de-Liesse · 3	REM	260, rue Deslauriers, Montréal	-7130	-2327	rem-cote-de-liesse-3
+In game	REM · Des Sources	REM	2900 boulevard des Sources, Pointe-Claire, H9R 4N2	-17199	2648	rem-des-sources
+In game	REM · Du Ruisseau	REM	3555, boulevard Henri-Bourassa Ouest, Montréal	-9288	-3091	rem-du-ruisseau
+In game	REM · Édouard-Montpetit	REM	80, avenue Vincent d'Indy, Outremont	-3191	-1020	rem-edouard-montpetit
+In game	REM · Fairview-Pointe-Claire	REM	7001, autoroute Transcanadienne, Pointe-Claire, H9R 5J1	-20658	4536	rem-fairview-pointe-claire
+In game	REM · Gare Centrale · De La Gauchetière	REM	895 rue De La Gauchetière Ouest, Montréal	396	156	rem-gare-centrale
+In game	REM · Gare Centrale · Gare Centrale	REM	895 rue De La Gauchetière Ouest, Montréal	330	83	rem-gare-centrale-2
+In game	REM · Île-des-Sœurs	REM	900, boulevard René-Lévesque, Verdun (Île-des-Sœurs)	2528	3438	rem-ile-des-soeurs
+In game	REM · Kirkland · 1	REM	3010 rue Jean-Yves, Kirkland, H9J 2R6	-24654	6719	rem-kirkland
+In game	REM · Kirkland · 2	REM	3010 rue Jean-Yves, Kirkland, H9J 2R6	-24584	6697	rem-kirkland-2
+In game	REM · McGill · De Maisonneuve	REM	1789, avenue McGill College, Montréal	-115	-204	rem-mcgill
+In game	REM · McGill · McGill College	REM	1789, avenue McGill College, Montréal	-123	-88	rem-mcgill-2
+In game	REM · Montpellier	REM	461, boulevard de la Côte-Vertu, Montréal	-7885	-2630	rem-montpellier
+In game	REM · Pierrefonds-Roxboro	REM	11 100, boulevard Gouin Ouest, Montréal	-18806	-987	rem-pierrefonds-roxboro
+In game	REM · Sunnybrooke	REM	9680, boulevard Gouin Ouest, Montréal	-16756	-324	rem-sunnybrooke
+In game	REM · Ville-de-Mont-Royal	REM	1300, chemin Canora, Mont-Royal	-5677	-1720	rem-ville-de-mont-royal
+In game	Salle Wilfrid-Pelletier	Landmarks		316	-831	landmark-pelletier
+In game	Skyla	Landmarks		625	383	landmark-skyla
+In game	Stade olympique	Landmarks		1538	-6278	landmark-stadium
+In game	Station Acadie	Métro	6900 Boulevard de l'Acadie	-4094	-2468	station-acadie
+In game	Station Acadie · Beaumont	Métro	999 Av. Beaumont / 6900, boul. de l'Acadie	-4052	-2512	station-acadie-2
+In game	Station Angrignon	Métro	3500, boul. des Trinitaires	-2564	6094	station-angrignon
+In game	Station Assomption	Métro	3075, boul. De L'Assomption	1920	-7564	station-assomption
+In game	Station Atwater · 1	Métro	3015, boul. de Maisonneuve Ouest / 1500, avenue Atwater / 2322, rue Sainte-Catherine Ouest	-1228	1375	station-atwater
+In game	Station Atwater · 2	Métro	3015, boul. de Maisonneuve Ouest / 1500, avenue Atwater / 2322, rue Sainte-Catherine Ouest	-1006	1320	station-atwater-2
+In game	Station Atwater · 3	Métro	3015, boul. de Maisonneuve Ouest / 1500, avenue Atwater / 2322, rue Sainte-Catherine Ouest	-1101	1291	station-atwater-3
+In game	Station Atwater · 4	Métro	3015, boul. de Maisonneuve Ouest / 1500, avenue Atwater / 2322, rue Sainte-Catherine Ouest	-1181	1269	station-atwater-4
+In game	Station Beaubien	Métro	6530 Avenue De Chateaubriand	-2608	-3796	station-beaubien
+In game	Station Beaudry	Métro	1255, rue Sainte-Catherine Est	1200	-1971	station-beaudry
+In game	Station Berri-UQAM · 1	Métro	1500, rue Berri / 505, rue Sainte-Catherine Est / 850, boul. De Maisonneuve Est / 1470, rue Saint-Denis / 475, boul. De Maisonneuve Est / 1400, rue Berri / 1621, rue Berri	889	-1691	station-berri-uqam
+In game	Station Berri-UQAM · 2	Métro	1500, rue Berri / 505, rue Sainte-Catherine Est / 850, boul. De Maisonneuve Est / 1470, rue Saint-Denis / 475, boul. De Maisonneuve Est / 1400, rue Berri / 1621, rue Berri	742	-1436	station-berri-uqam-2
+In game	Station Berri-UQAM · 3	Métro	1500, rue Berri / 505, rue Sainte-Catherine Est / 850, boul. De Maisonneuve Est / 1470, rue Saint-Denis / 475, boul. De Maisonneuve Est / 1400, rue Berri / 1621, rue Berri	746	-1612	station-berri-uqam-3
+In game	Station Berri-UQAM · 4	Métro	1500, rue Berri / 505, rue Sainte-Catherine Est / 850, boul. De Maisonneuve Est / 1470, rue Saint-Denis / 475, boul. De Maisonneuve Est / 1400, rue Berri / 1621, rue Berri	841	-1410	station-berri-uqam-4
+In game	Station Berri-UQAM · 5	Métro	1500, rue Berri / 505, rue Sainte-Catherine Est / 850, boul. De Maisonneuve Est / 1470, rue Saint-Denis / 475, boul. De Maisonneuve Est / 1400, rue Berri / 1621, rue Berri	812	-1528	station-berri-uqam-5
+In game	Station Berri-UQAM · 6	Métro	1500, rue Berri / 505, rue Sainte-Catherine Est / 850, boul. De Maisonneuve Est / 1470, rue Saint-Denis / 475, boul. De Maisonneuve Est / 1400, rue Berri / 1621, rue Berri	749	-1569	station-berri-uqam-6
+In game	Station Berri-UQAM · 7	Métro	1500, rue Berri / 505, rue Sainte-Catherine Est / 850, boul. De Maisonneuve Est / 1470, rue Saint-Denis / 475, boul. De Maisonneuve Est / 1400, rue Berri / 1621, rue Berri	895	-1519	station-berri-uqam-7
+In game	Station Berri-UQAM · 8	Métro	1500, rue Berri / 505, rue Sainte-Catherine Est / 850, boul. De Maisonneuve Est / 1470, rue Saint-Denis / 475, boul. De Maisonneuve Est / 1400, rue Berri / 1621, rue Berri	997	-1406	station-berri-uqam-8
+In game	Station Bonaventure · 1000 de La Gauchetière	Métro	955, rue de la Cathédrale / 1166, avenue des-Canadiens-de-Montréal / 1000 rue De La Gauchetière / 1250 René-Lévesque Ouest	4	419	station-bonaventure-6
+In game	Station Bonaventure · 1250 René-Lévesque	Métro	955, rue de la Cathédrale / 1166, avenue des-Canadiens-de-Montréal / 1000 rue De La Gauchetière / 1250 René-Lévesque Ouest	295	392	station-bonaventure-5
+In game	Station Bonaventure · Château Champlain	Métro	955, rue de la Cathédrale / 1166, avenue des-Canadiens-de-Montréal / 1000 rue De La Gauchetière / 1250 René-Lévesque Ouest	499	286	station-bonaventure-4
+In game	Station Bonaventure · De la Cathédrale	Métro	955, rue de la Cathédrale / 1166, avenue des-Canadiens-de-Montréal / 1000 rue De La Gauchetière / 1250 René-Lévesque Ouest	338	355	station-bonaventure-2
+In game	Station Bonaventure · Place Bonaventure	Métro	955, rue de la Cathédrale / 1166, avenue des-Canadiens-de-Montréal / 1000 rue De La Gauchetière / 1250 René-Lévesque Ouest	348	312	station-bonaventure-3
+In game	Station Bonaventure · Windsor	Métro	955, rue de la Cathédrale / 1166, avenue des-Canadiens-de-Montréal / 1000 rue De La Gauchetière / 1250 René-Lévesque Ouest	181	429	station-bonaventure
+In game	Station Cadillac · 1	Métro	5995, rue Sherbrooke Est / 3315, rue De Cadillac	1960	-8408	station-cadillac
+In game	Station Cadillac · 2	Métro	5995, rue Sherbrooke Est / 3315, rue De Cadillac	1888	-8395	station-cadillac-2
+In game	Station Champ-de-Mars	Métro	940 Rue Sanguinet	1154	-982	station-champ-de-mars
+In game	Station Charlevoix	Métro	2600, rue Centre	147	2567	station-charlevoix
+In game	Station Côte-des-Neiges · 1	Métro	5316, chemin de la Côte-des-Neiges ch. de la Côte-des-Neiges / 5351, chemin de la Côte-des-Neiges	-4041	476	station-cote-des-neiges
+In game	Station Côte-des-Neiges · 2	Métro	5316, chemin de la Côte-des-Neiges ch. de la Côte-des-Neiges / 5351, chemin de la Côte-des-Neiges	-4012	549	station-cote-des-neiges-2
+In game	Station Côte-Sainte-Catherine	Métro	4780, chemin de la Côte-Ste-Catherine	-4805	977	station-cote-sainte-catherine
+In game	Station Côte-Vertu · 1	Métro	1515 ch. de la Côte-Vertu / 1500, ch. de la Côte-Vertu / 1525, rue Edouard-Laurin	-8756	-1458	station-cote-vertu
+In game	Station Côte-Vertu · 2	Métro	1515 ch. de la Côte-Vertu / 1500, ch. de la Côte-Vertu / 1525, rue Edouard-Laurin	-8722	-1411	station-cote-vertu-2
+In game	Station Côte-Vertu · 3	Métro	1515 ch. de la Côte-Vertu / 1500, ch. de la Côte-Vertu / 1525, rue Edouard-Laurin	-8695	-1381	station-cote-vertu-3
+In game	Station Crémazie · 1	Métro	505, boul. Crémazie Est / 490, boul. Crémazie Est	-5263	-4985	station-cremazie
+In game	Station Crémazie · 2	Métro	505, boul. Crémazie Est / 490, boul. Crémazie Est	-5304	-5000	station-cremazie-2
+In game	Station Crémazie · 3	Métro	505, boul. Crémazie Est / 490, boul. Crémazie Est	-5213	-4946	station-cremazie-3
+In game	Station D'Iberville · 1	Métro	7151, rue D'Iberville / 2400, rue Jean-Talon Est	-2410	-5851	station-d-iberville
+In game	Station D'Iberville · 2	Métro	7151, rue D'Iberville / 2400, rue Jean-Talon Est	-2440	-5718	station-d-iberville-2
+In game	Station De Castelnau · 1	Métro	7300, boul. St-Laurent	-3803	-3773	station-de-castelnau
+In game	Station De Castelnau · 2	Métro	7300, boul. St-Laurent	-3793	-3824	station-de-castelnau-2
+In game	Station De l'Église · De l’Église	Métro	250, rue. Galt / 133, rue de l'Église	429	4263	station-de-l-eglise-2
+In game	Station De l'Église · Galt	Métro	250, rue. Galt / 133, rue de l'Église	294	4389	station-de-l-eglise
+In game	Station De la Savane	Métro	8261, boul. Décarie	-7060	89	station-de-la-savane
+In game	Station Du Collège · 1	Métro	450, rue Ouimet / 1490, rue Du Collège	-8080	-923	station-du-college
+In game	Station Du Collège · 2	Métro	450, rue Ouimet / 1490, rue Du Collège	-7946	-812	station-du-college-2
+In game	Station Du Collège · 3	Métro	450, rue Ouimet / 1490, rue Du Collège	-7916	-846	station-du-college-3
+In game	Station Édouard-Montpetit · 1	Métro	2040, boul. Édouard-Montpetit / 5450 av. Vincent-d'Indy	-3244	-944	station-edouard-montpetit
+In game	Station Édouard-Montpetit · 2	Métro	2040, boul. Édouard-Montpetit / 5450 av. Vincent-d'Indy	-3224	-989	station-edouard-montpetit-2
+In game	Station Fabre · 1	Métro	1737, rue Jean-Talon Est / 1480, rue Jean-Talon Est	-2875	-5026	station-fabre
+In game	Station Fabre · 2	Métro	1737, rue Jean-Talon Est / 1480, rue Jean-Talon Est	-2825	-5185	station-fabre-2
+In game	Station Frontenac	Métro	2570, rue Ontario Est	1496	-3541	station-frontenac
+In game	Station Georges-Vanier	Métro	2040, rue Saint-Antoine Ouest	-412	1372	station-georges-vanier
+In game	Station Guy-Concordia · 1	Métro	1801 boul. De Maisonneuve Ouest / 1445, rue Guy	-601	614	station-guy-concordia
+In game	Station Guy-Concordia · 2	Métro	1801 boul. De Maisonneuve Ouest / 1445, rue Guy	-745	748	station-guy-concordia-2
+In game	Station Henri-Bourassa · 1	Métro	10670, rue Berri / 590, boul. Henri-Bourassa Est / 575, boul. Henri-Bourassa Est	-7576	-5884	station-henri-bourassa
+In game	Station Henri-Bourassa · 2	Métro	10670, rue Berri / 590, boul. Henri-Bourassa Est / 575, boul. Henri-Bourassa Est	-7567	-6054	station-henri-bourassa-2
+In game	Station Henri-Bourassa · 3	Métro	10670, rue Berri / 590, boul. Henri-Bourassa Est / 575, boul. Henri-Bourassa Est	-7476	-6089	station-henri-bourassa-3
+In game	Station Henri-Bourassa · 4	Métro	10670, rue Berri / 590, boul. Henri-Bourassa Est / 575, boul. Henri-Bourassa Est	-7500	-6106	station-henri-bourassa-4
+In game	Station Honoré-Beaugrand · 1	Métro	4755, rue Honoré-Beaugrand / 7955, rue Sherbrooke Est / 7950, rue Sherbrooke Est	2745	-10637	station-honore-beaugrand
+In game	Station Honoré-Beaugrand · 2	Métro	4755, rue Honoré-Beaugrand / 7955, rue Sherbrooke Est / 7950, rue Sherbrooke Est	2832	-10625	station-honore-beaugrand-2
+In game	Station Honoré-Beaugrand · 3	Métro	4755, rue Honoré-Beaugrand / 7955, rue Sherbrooke Est / 7950, rue Sherbrooke Est	2881	-10612	station-honore-beaugrand-3
+In game	Station Jarry · 1	Métro	504, rue Jarry Est	-4461	-4680	station-jarry
+In game	Station Jarry · 2	Métro	504, rue Jarry Est	-4450	-4664	station-jarry-2
+In game	Station Jarry · 3	Métro	504, rue Jarry Est	-4454	-4695	station-jarry-3
+In game	Station Jarry · 4	Métro	504, rue Jarry Est	-4437	-4699	station-jarry-4
+In game	Station Jean-Drapeau	Métro	170, Île Sainte-Hélène	2979	-1242	station-jean-drapeau
+In game	Station Jean-Talon · 1	Métro	522, rue Jean-Talon Est / 7100, rue Berri / 430, rue Jean-Talon Est / 780, rue Jean-Talon Est	-3264	-4342	station-jean-talon
+In game	Station Jean-Talon · 2	Métro	522, rue Jean-Talon Est / 7100, rue Berri / 430, rue Jean-Talon Est / 780, rue Jean-Talon Est	-3319	-4163	station-jean-talon-2
+In game	Station Jean-Talon · 3	Métro	522, rue Jean-Talon Est / 7100, rue Berri / 430, rue Jean-Talon Est / 780, rue Jean-Talon Est	-3361	-4187	station-jean-talon-3
+In game	Station Jean-Talon · 4	Métro	522, rue Jean-Talon Est / 7100, rue Berri / 430, rue Jean-Talon Est / 780, rue Jean-Talon Est	-3357	-4172	station-jean-talon-4
+In game	Station Jean-Talon · 5	Métro	522, rue Jean-Talon Est / 7100, rue Berri / 430, rue Jean-Talon Est / 780, rue Jean-Talon Est	-3294	-4227	station-jean-talon-5
+In game	Station Jolicoeur	Métro	6200, rue Drake	-843	4947	station-jolicoeur
+In game	Station Joliette · 1	Métro	3575, rue Hochelaga / 3580, rue Hochelaga	1532	-5088	station-joliette
+In game	Station Joliette · 2	Métro	3575, rue Hochelaga / 3580, rue Hochelaga	1586	-5080	station-joliette-2
+In game	Station Langelier · 1	Métro	6595, rue Sherbrooke Est / 3355, boul. Langelier / 6590, rue Sherbrooke Est	2243	-9070	station-langelier
+In game	Station Langelier · 2	Métro	6595, rue Sherbrooke Est / 3355, boul. Langelier / 6590, rue Sherbrooke Est	2158	-9045	station-langelier-2
+In game	Station Langelier · 3	Métro	6595, rue Sherbrooke Est / 3355, boul. Langelier / 6590, rue Sherbrooke Est	2220	-9027	station-langelier-3
+In game	Station LaSalle	Métro	301, avenue Caisse	397	3383	station-lasalle
+In game	Station Laurier	Métro	475 Avenue Laurier Est	-1376	-2967	station-laurier
+In game	Station Laurier · Gilford	Métro	495, rue Gilford / 475 avenue. Laurier est	-1180	-2869	station-laurier-2
+In game	Station Lionel-Groulx	Métro	620, av. Atwater	-667	2047	station-lionel-groulx
+In game	Station Longueuil-Université de Sherbrooke · 1	Métro	90, place Charles-Le Moyne	3853	-2659	station-longueuil-universite-de-sherbrooke
+In game	Station Longueuil-Université de Sherbrooke · 2	Métro	90, place Charles-Le Moyne	3911	-2597	station-longueuil-universite-de-sherbrooke-2
+In game	Station Longueuil-Université de Sherbrooke · 3	Métro	90, place Charles-Le Moyne	3846	-2601	station-longueuil-universite-de-sherbrooke-3
+In game	Station Longueuil-Université de Sherbrooke · 4	Métro	90, place Charles-Le Moyne	3803	-2625	station-longueuil-universite-de-sherbrooke-4
+In game	Station Longueuil-Université de Sherbrooke · 5	Métro	90, place Charles-Le Moyne	3824	-2659	station-longueuil-universite-de-sherbrooke-5
+In game	Station Longueuil-Université de Sherbrooke · 6	Métro	90, place Charles-Le Moyne	3898	-2629	station-longueuil-universite-de-sherbrooke-6
+In game	Station Lucien-L'Allier · 1	Métro	955, rue Lucien-L'Allier	38	693	station-lucien-l-allier
+In game	Station Lucien-L'Allier · 2	Métro	955, rue Lucien-L'Allier	102	632	station-lucien-l-allier-2
+In game	Station Lucien-L'Allier · 3	Métro	955, rue Lucien-L'Allier	23	693	station-lucien-l-allier-3
+In game	Station Lucien-L'Allier · 4	Métro	955, rue Lucien-L'Allier	166	671	station-lucien-l-allier-4
+In game	Station McGill · 1	Métro	2021, av. Union / 2055, boulevard Robert-Bourassa / 1445, avenue Union / 640, boul. de Maisonneuve Ouest / 811, boul. de Maisonneuve Ouest / 705 de Maisonneuve Ouest / 690, boulevard De Maisonneuve Ouest	-73	-220	station-mcgill
+In game	Station McGill · 2	Métro	2021, av. Union / 2055, boulevard Robert-Bourassa / 1445, avenue Union / 640, boul. de Maisonneuve Ouest / 811, boul. de Maisonneuve Ouest / 705 de Maisonneuve Ouest / 690, boulevard De Maisonneuve Ouest	-5	-404	station-mcgill-2
+In game	Station McGill · 3	Métro	2021, av. Union / 2055, boulevard Robert-Bourassa / 1445, avenue Union / 640, boul. de Maisonneuve Ouest / 811, boul. de Maisonneuve Ouest / 705 de Maisonneuve Ouest / 690, boulevard De Maisonneuve Ouest	41	-374	station-mcgill-3
+In game	Station McGill · 4	Métro	2021, av. Union / 2055, boulevard Robert-Bourassa / 1445, avenue Union / 640, boul. de Maisonneuve Ouest / 811, boul. de Maisonneuve Ouest / 705 de Maisonneuve Ouest / 690, boulevard De Maisonneuve Ouest	4	-332	station-mcgill-4
+In game	Station McGill · 5	Métro	2021, av. Union / 2055, boulevard Robert-Bourassa / 1445, avenue Union / 640, boul. de Maisonneuve Ouest / 811, boul. de Maisonneuve Ouest / 705 de Maisonneuve Ouest / 690, boulevard De Maisonneuve Ouest	-56	-343	station-mcgill-5
+In game	Station McGill · 6	Métro	2021, av. Union / 2055, boulevard Robert-Bourassa / 1445, avenue Union / 640, boul. de Maisonneuve Ouest / 811, boul. de Maisonneuve Ouest / 705 de Maisonneuve Ouest / 690, boulevard De Maisonneuve Ouest	-39	-269	station-mcgill-6
+In game	Station Monk · 1	Métro	6805, boul. Monk / 6750, boul. Monk	-1742	5592	station-monk
+In game	Station Monk · 2	Métro	6805, boul. Monk / 6750, boul. Monk	-1714	5541	station-monk-2
+In game	Station Mont-Royal	Métro	470 Avenue du Mont-Royal Est	-811	-2594	station-mont-royal
+In game	Station Namur	Métro	7405, boul. Décarie	-6386	687	station-namur
+In game	Station Outremont	Métro	1400, avenue Van Horne	-3408	-2097	station-outremont
+In game	Station Papineau	Métro	1425, rue Cartier	1495	-2495	station-papineau
+In game	Station Parc	Métro	7245, rue Hutchison	-4099	-3258	station-parc
+In game	Station Peel · 1	Métro	1115, boul. De Maisonneuve Ouest / 1008, boul. De Maisonneuve Ouest / 1011, boul. De Maisonneuve Ouest / 1465, rue Stanley	-279	139	station-peel
+In game	Station Peel · 2	Métro	1115, boul. De Maisonneuve Ouest / 1008, boul. De Maisonneuve Ouest / 1011, boul. De Maisonneuve Ouest / 1465, rue Stanley	-248	40	station-peel-2
+In game	Station Peel · 3	Métro	1115, boul. De Maisonneuve Ouest / 1008, boul. De Maisonneuve Ouest / 1011, boul. De Maisonneuve Ouest / 1465, rue Stanley	-297	46	station-peel-3
+In game	Station Peel · 4	Métro	1115, boul. De Maisonneuve Ouest / 1008, boul. De Maisonneuve Ouest / 1011, boul. De Maisonneuve Ouest / 1465, rue Stanley	-233	-34	station-peel-4
+In game	Station Pie-IX · 1	Métro	2705, boul. Pie-IX / 2700, boul. Pie-IX	1515	-5865	station-pie-ix
+In game	Station Pie-IX · 2	Métro	2705, boul. Pie-IX / 2700, boul. Pie-IX	1502	-5807	station-pie-ix-2
+In game	Station Place-d'Armes · 1	Métro	960, rue St-Urbain / 200, av. Viger Ouest H2Z 1X7	810	-508	station-place-d-armes
+In game	Station Place-d'Armes · 2	Métro	960, rue St-Urbain / 200, av. Viger Ouest H2Z 1X7	901	-537	station-place-d-armes-2
+In game	Station Place-des-Arts · 1	Métro	1555, rue Jeanne-Mance / 155, avenue du Président-Kennedy / 1520, rue De Bleury / 2020, rue De Bleury	240	-888	station-place-des-arts
+In game	Station Place-des-Arts · 2	Métro	1555, rue Jeanne-Mance / 155, avenue du Président-Kennedy / 1520, rue De Bleury / 2020, rue De Bleury	146	-674	station-place-des-arts-2
+In game	Station Place-des-Arts · 3	Métro	1555, rue Jeanne-Mance / 155, avenue du Président-Kennedy / 1520, rue De Bleury / 2020, rue De Bleury	255	-766	station-place-des-arts-3
+In game	Station Place-des-Arts · 4	Métro	1555, rue Jeanne-Mance / 155, avenue du Président-Kennedy / 1520, rue De Bleury / 2020, rue De Bleury	197	-643	station-place-des-arts-4
+In game	Station Place-Saint-Henri · Place Saint-Henri	Métro	555, rue Saint-Ferdinand	-1118	2635	station-place-saint-henri-2
+In game	Station Place-Saint-Henri · Saint-Ferdinand	Métro	555, rue Saint-Ferdinand	-1196	2682	station-place-saint-henri
+In game	Station Place-Saint-Henri · Saint-Jacques	Métro	555, rue Saint-Ferdinand	-1181	2632	station-place-saint-henri-3
+In game	Station Plamondon · 1	Métro	4811, av. Plamondon / 6250, av. Victoria	-5494	606	station-plamondon
+In game	Station Plamondon · 2	Métro	4811, av. Plamondon / 6250, av. Victoria	-5458	627	station-plamondon-2
+In game	Station Plamondon · 3	Métro	4811, av. Plamondon / 6250, av. Victoria	-5215	765	station-plamondon-3
+In game	Station Préfontaine	Métro	3100 Rue Hochelaga	1335	-4492	station-prefontaine
+In game	Station Préfontaine · Ascenseur	Métro	3100, rue Hochelaga / 3105, rue Hochelaga	1346	-4483	station-prefontaine-3
+In game	Station Préfontaine · Hochelaga Nord	Métro	3100, rue Hochelaga / 3105, rue Hochelaga	1285	-4493	station-prefontaine-2
+In game	Station Radisson · 1	Métro	7155, rue Sherbrooke Est / 7250, rue Sherbrooke Est / 7195, rue Sherbrooke Est	2452	-9829	station-radisson
+In game	Station Radisson · 2	Métro	7155, rue Sherbrooke Est / 7250, rue Sherbrooke Est / 7195, rue Sherbrooke Est	2535	-9813	station-radisson-2
+In game	Station Radisson · 3	Métro	7155, rue Sherbrooke Est / 7250, rue Sherbrooke Est / 7195, rue Sherbrooke Est	2478	-9783	station-radisson-3
+In game	Station Rosemont	Métro	420 Boulevard Rosemont	-2058	-3332	station-rosemont
+In game	Station Saint-Laurent	Métro	10, boul. de Maisonneuve Est	503	-1065	station-saint-laurent
+In game	Station Saint-Michel · 1	Métro	7320 Shaughnessy / 3223 Shaughnessy	-2232	-6520	station-saint-michel
+In game	Station Saint-Michel · 2	Métro	7320 Shaughnessy / 3223 Shaughnessy	-2237	-6444	station-saint-michel-2
+In game	Station Sauvé · 1	Métro	9800, rue Berri / 9790, rue Berri	-6610	-5492	station-sauve
+In game	Station Sauvé · 2	Métro	9800, rue Berri / 9790, rue Berri	-6657	-5501	station-sauve-2
+In game	Station Sherbrooke · 1	Métro	3580, rue Berri / 3585, rue Berri	241	-1882	station-sherbrooke
+In game	Station Sherbrooke · 2	Métro	3580, rue Berri / 3585, rue Berri	204	-1903	station-sherbrooke-2
+In game	Station Sherbrooke · 3	Métro	3580, rue Berri / 3585, rue Berri	238	-1897	station-sherbrooke-3
+In game	Station Sherbrooke · 4	Métro	3580, rue Berri / 3585, rue Berri	218	-1964	station-sherbrooke-4
+In game	Station Sherbrooke · 5	Métro	3580, rue Berri / 3585, rue Berri	315	-1943	station-sherbrooke-5
+In game	Station Snowdon	Métro	5111, chemin Queen-Mary	-4452	1733	station-snowdon
+In game	Station Square-Victoria–OACI · Banque Nationale	Métro	601, rue Saint-Antoine Ouest / 605, rue Saint-Jacques Ouest / 601, av. Viger Ouest / 605, rue Belmont	589	-37	station-square-victoria-oaci-4
+In game	Station Square-Victoria–OACI · Belmont	Métro	601, rue Saint-Antoine Ouest / 605, rue Saint-Jacques Ouest / 601, av. Viger Ouest / 605, rue Belmont	476	-120	station-square-victoria-oaci-5
+In game	Station Square-Victoria–OACI · Cité internationale	Métro	601, rue Saint-Antoine Ouest / 605, rue Saint-Jacques Ouest / 601, av. Viger Ouest / 605, rue Belmont	764	-177	station-square-victoria-oaci-3
+In game	Station Square-Victoria–OACI · Commerce mondial	Métro	601, rue Saint-Antoine Ouest / 605, rue Saint-Jacques Ouest / 601, av. Viger Ouest / 605, rue Belmont	869	-57	station-square-victoria-oaci-6
+In game	Station Square-Victoria–OACI · Guimard	Métro	601, rue Saint-Antoine Ouest / 605, rue Saint-Jacques Ouest / 601, av. Viger Ouest / 605, rue Belmont	712	-55	station-square-victoria-oaci-2
+In game	Station Square-Victoria–OACI · Place Victoria	Métro	601, rue Saint-Antoine Ouest / 605, rue Saint-Jacques Ouest / 601, av. Viger Ouest / 605, rue Belmont	745	100	station-square-victoria-oaci-7
+In game	Station Square-Victoria–OACI · Saint-Jacques	Métro	601, rue Saint-Antoine Ouest / 605, rue Saint-Jacques Ouest / 601, av. Viger Ouest / 605, rue Belmont	811	7	station-square-victoria-oaci
+In game	Station Square-Victoria–OACI · Square Victoria	Métro	601, rue Saint-Antoine Ouest / 605, rue Saint-Jacques Ouest / 601, av. Viger Ouest / 605, rue Belmont	544	52	station-square-victoria-oaci-8
+In game	Station Université-de-Montréal · 1	Métro	2830, boul. Édouard-Montpetit / 5400, av. Louis-Colin / 2810, boul. Édouard-Monpetit	-3590	-260	station-universite-de-montreal
+In game	Station Université-de-Montréal · 2	Métro	2830, boul. Édouard-Montpetit / 5400, av. Louis-Colin / 2810, boul. Édouard-Monpetit	-3638	-243	station-universite-de-montreal-2
+In game	Station Université-de-Montréal · 3	Métro	2830, boul. Édouard-Montpetit / 5400, av. Louis-Colin / 2810, boul. Édouard-Monpetit	-3680	-167	station-universite-de-montreal-3
+In game	Station Vendôme · 1	Métro	5160, boul. de Maisonneuve Ouest / 5140, boul. de Maisonneuve Ouest	-2548	3037	station-vendome
+In game	Station Vendôme · 2	Métro	5160, boul. de Maisonneuve Ouest / 5140, boul. de Maisonneuve Ouest	-2507	3007	station-vendome-2
+In game	Station Vendôme · 3	Métro	5160, boul. de Maisonneuve Ouest / 5140, boul. de Maisonneuve Ouest	-2494	3125	station-vendome-3
+In game	Station Vendôme · 4	Métro	5160, boul. de Maisonneuve Ouest / 5140, boul. de Maisonneuve Ouest	-2522	3088	station-vendome-4
+In game	Station Verdun · 1	Métro	4525, rue de Verdun / 4520, rue de Verdun	-59	4670	station-verdun
+In game	Station Verdun · 2	Métro	4525, rue de Verdun / 4520, rue de Verdun	-28	4685	station-verdun-2
+In game	Station Viau	Métro	4855 Avenue Pierre-De Coubertin	1880	-6657	station-viau
+In game	Station Villa-Maria	Métro	4331, boul. Décarie	-3795	2405	station-villa-maria
+In game	Théâtre Maisonneuve	Landmarks		442	-814	landmark-theatre
+In game	Tour CIBC	Landmarks		14	295	landmark-cibc
+In game	Tour de l'Horloge	Landmarks		1996	-1219	landmark-clock
+In game	Tour de la Banque Royale	Landmarks		948	-112	landmark-royale
+In game	Tour de la Bourse	Landmarks		727	88	landmark-bourse
+In game	Tour de Lévis	Buildings	Mont Boullé, île Sainte-Hélène	2946	-1755	tour-de-levis
+In game	Tour de Montréal	Landmarks		1538	-6278	landmark-olympictower
+In game	Tour Deloitte	Landmarks		254	536	landmark-deloitte
+In game	Tour des Canadiens	Landmarks		86	600	landmark-canadiens1
+In game	Tour des Canadiens 2	Landmarks		278	606	landmark-canadiens2
+In game	Tour des Canadiens 3	Landmarks		212	682	landmark-canadiens3
+In game	Tour KPMG	Landmarks		22	-325	landmark-kpmg
+In game	Victoria sur le Parc	Landmarks		802	145	landmark-victoria
+In game	Vieux palais de justice de Montréal	Buildings	155 rue Notre-Dame Est	1272	-747	vieux-palais-de-justice-de-montreal
+Preview only	REM · Brossard	REM	8200, boulevard de Rome, Brossard	10991	7031	rem-brossard
+Preview only	REM · Deux-Montagnes	REM	400, boulevard Deux-Montagnes, Deux-Montagnes	-26631	-5014	rem-deux-montagnes
+Preview only	REM · Du Quartier	REM	2100, rue de l'Éclipse, Brossard	10774	6046	rem-du-quartier
+Preview only	REM · Grand-Moulin	REM	46, rue de la Gare, Deux-Montagnes	-24720	-4068	rem-grand-moulin
+Preview only	REM · Île-Bigras	REM	705, chemin du Bois, Laval	-21991	-2115	rem-ile-bigras
+Preview only	REM · Panama	REM	7075, rue Philippines, Brossard	7868	4034	rem-panama
+Preview only	REM · Sainte-Dorothée	REM	1 411, chemin du Bord-de-l’Eau, Laval	-22751	-2531	rem-sainte-dorothee
+Preview only	Station Cartier · 1	Métro	5, boulevard Cartier Ouest / 30, boulevard Cartier Est	-8670	-6536	station-cartier
+Preview only	Station Cartier · 2	Métro	5, boulevard Cartier Ouest / 30, boulevard Cartier Est	-8593	-6705	station-cartier-2
+Preview only	Station De la Concorde	Métro	1200, boulevard de la Concorde Ouest / 1250, avenue Léo-Lacombe	-10780	-6631	station-de-la-concorde
+Preview only	Station Montmorency · 1	Métro	555, rue Lucien-Paiement / 1800, rue Jacques-Tétreault	-11711	-6327	station-montmorency
+Preview only	Station Montmorency · 2	Métro	555, rue Lucien-Paiement / 1800, rue Jacques-Tétreault	-11736	-6378	station-montmorency-2

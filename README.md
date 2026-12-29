@@ -11,6 +11,8 @@ island to feel like the actual Montreal, in our own art style, and that takes pe
 
 ## Add your building
 
+[Pick a Montréal landmark](docs/landmarks/README.md) to model. Start with a verified map query, check existing models, or claim a building in your neighbourhood.
+
 You need [Node](https://nodejs.org) 22 or newer. There is no big download: the map comes in as you look at it.
 
 ```
