@@ -1,5 +1,9 @@
 // Turns the map tiles around the car into a few meshes each, and forgets those far behind (stream.js decides which).
 import * as THREE from 'three';
+import gridUrl from './montreal.bin?url';
+import { terrain, drape, liftGeometry, align } from './elevation.js';
+import { createCrossings, drawCrossings } from './crossings.js';
+import bridgesUrl from './bridges.json?url';
 import { PARAMS } from '../params.js';
 import { readTile, isTile, UNIT, PROP } from './format.js';
 import { createModels, propMaterial, LAMP, LAMP_HEAD, CAR, PAINTS } from './models.js';
@@ -51,23 +55,32 @@ const around = (see) => { const near = Math.max(1000, see + 300); return { fetch
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, plain = false } = {}) {
-  const map = await (await fetch(`${url}map.json`)).json();
+  const [map, grid, profiles] = await Promise.all([
+    fetch(`${url}map.json`).then((r) => r.json()),
+    fetch(gridUrl).then((r) => r.arrayBuffer()),
+    fetch(bridgesUrl).then((r) => r.json()),
+  ]);
+  map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
+  const ground = terrain(new Uint16Array(grid));
+  const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
+  const walkable = createStairs(root, ground);
+  const bridge = createCrossings(walkable, scale, profiles);
+  const { road, terrain: land, street } = bridge;
   const spawn = { x: map.spawn.x * scale, z: map.spawn.z * scale, heading: map.spawn.heading };
   const start = { ...spawn, ...from };
   const span = (k, side) => Math[side < 0 ? 'min' : 'max'](...map.tiles.map((t) => t[k] + (side * map.tileSize) / 2));
   const bounds = { x0: span('x', -1), z0: span('z', -1), x1: span('x', 1), z1: span('z', 1) }; // metres, before any stretching
   const drawnMap = onMap?.(bounds, map); // draws each tile on the minimap as it arrives
-  const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
-  const surfaceHeight = createStairs(root, () => 0);
-  const land = (x,z) => scale * surfaceHeight(x/scale,z/scale);
-  const showLandmarks = createLandmarks(root, map.landmarks, scale); createStores(root, url); const buildings = createBuildings(root, scale, plain);
+  const showLandmarks = createLandmarks(root, map.landmarks, scale, ground); createStores(root, url, ground); const buildings = createBuildings(root, scale, plain, ground);
+  drawCrossings(root, bridge);
   const models = createModels(); const surface = createSurface(); const props = propMaterial(); const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-  const solids = createSolids(scale);
+  const solids = createSolids(scale, bridge);
+  bridge.addPiers(solids);
   if (!plain) addStationWalls(solids, UNIT);
   const stats = { loaded: 0, total: 0, slowest: 0 };
 
-  const drawWreck = createWreckage(root, props, scale);
+  const drawWreck = createWreckage(root, props, scale, road);
   let signals = []; // traffic lights: { x, z, turn, post }, post.broken once knocked down
   const drawn = new Map(); // where each parked car, cone, lamp and tree sits among the copies
   const axis = new THREE.Vector3(); const facing = new THREE.Quaternion(); const UP = new THREE.Vector3(0, 1, 0);
@@ -76,21 +89,30 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
     const geo = new THREE.BufferGeometry();
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
-    const [whole, banks] = splitBanks(tile, heads); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
-    const raw = new THREE.InterleavedBuffer(tile.verts, 4);
+    const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
+    const { data, faces } = drape(tile.verts, index, info.x, info.z, ground);
+    bridge.restoreIce(data, info.x, info.z);
+    const raw = new THREE.InterleavedBuffer(data, 5);
+    geo.setAttribute('localHeight', new THREE.InterleavedBufferAttribute(raw, 1, 4));
     // The fourth number is two bytes, surface kind and seed. Kinds stay under 128 so it is never negative.
     geo.setAttribute('position', new THREE.InterleavedBufferAttribute(raw, 3, 0)).setAttribute('tag', new THREE.InterleavedBufferAttribute(raw, 1, 3));
-    geo.setIndex(new THREE.BufferAttribute(index, 1)); geo.computeBoundingSphere();
+    geo.setIndex(faces); geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, surface); mesh.scale.setScalar(1 / UNIT); mesh.receiveShadow = true; group.add(mesh);
-    if (banks) { const b = new THREE.Mesh(banks, snowbank); b.receiveShadow = true; group.add(b); }
-    const shining = [...heads, ...beacons(tile.verts)]; const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
+    if (banks) { liftGeometry(banks, ground, info.x, info.z); const b = new THREE.Mesh(banks, snowbank); b.receiveShadow = true; group.add(b); }
+    for (const p of heads) p.y += road(info.x + p.x, info.z + p.z);
+    const shining = [...heads, ...beacons(tile.verts).map((p) => ({ ...p, y: p.y + ground(info.x + p.x, info.z + p.z) }))];
+    const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
     for (const p of tile.props) if (p.type === PROP.SIGNAL) signals.push({ solid, post: posts.get(p), x: (info.x + p.x) * scale, z: (info.z + p.z) * scale, turn: p.turn });
     models.forEach((model, type) => {
       const mine = tile.props.filter((p) => p.type === type); if (!mine.length) return;
       const many = new THREE.InstancedMesh(model, props, mine.length); many.receiveShadow = false; const where = { many, x: info.x, z: info.z };
       mine.forEach((p, i) => {
-        place.position.set(p.x, 0, p.z); place.rotation.y = p.turn; place.scale.setScalar(p.scale); place.updateMatrix(); many.setMatrixAt(i, place.matrix);
+        const x = info.x + p.x, z = info.z + p.z;
+        place.position.set(p.x, road(x, z), p.z);
+        if (type === CAR) align(place, road, x, z, p.turn);
+        else place.rotation.set(0, p.turn, 0);
+        place.scale.setScalar(p.scale); place.updateMatrix(); many.setMatrixAt(i, place.matrix);
         if (type === PROP.CONE) drawn.set(loose[i], { many, i, x: info.x, z: info.z });
         const post = posts.get(p); if (post) drawn.set(post, { where, i });
         if (type !== CAR) return;
@@ -100,7 +122,8 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
       if (type === LAMP) {
         const glow = new THREE.InstancedMesh(pool, pools, mine.length);
         heads.forEach((p, i) => {
-          place.position.set(p.x, 0.04, p.z); place.rotation.y = 0; place.scale.set(10, 1, 10);
+          place.position.set(p.x, road(info.x + p.x, info.z + p.z) + 0.04, p.z);
+          align(place, road, info.x + p.x, info.z + p.z, 0); place.scale.set(10, 1, 10);
           place.updateMatrix(); glow.setMatrixAt(i, place.matrix);
         });
         glow.computeBoundingSphere(); group.add(glow); where.halo = halo; where.glow = glow;
@@ -137,7 +160,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
 
   const reach = size * 0.75;
   return {
-    map, spawn, land, solids, stats, rest, buildings, get signals() { return signals; },
+    map, spawn, bridge, street, land, solids, stats, rest, buildings, get signals() { return signals; },
     /** For measuring: load everything within r metres of a place, wherever the car is. */
     fill,
     /** Is there enough of the city around this place to drive on? */
@@ -164,12 +187,14 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
         if (!c.stale) continue;
         const { many, i, x, z } = drawn.get(c); const still = !solids.moving(c); const a = still ? 1 : alpha; c.stale = !still;
         place.position.set((c.px + (c.x - c.px) * a) / scale - x, 0, (c.pz + (c.z - c.pz) * a) / scale - z);
-        place.rotation.y = c.pyaw + (c.yaw - c.pyaw) * a + Math.PI / 2; if (c.py || c.y) tumble(place, c, a, 1 / scale); place.scale.setScalar(1); place.updateMatrix(); place.rotation.set(0, 0, 0); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
+        place.position.y = road(x + place.position.x, z + place.position.z);
+        align(place, road, x + place.position.x, z + place.position.z, c.pyaw + (c.yaw - c.pyaw) * a + Math.PI / 2); if (c.py || c.y) tumble(place, c, a, 1 / scale); place.scale.setScalar(1); place.updateMatrix(); place.rotation.set(0, 0, 0); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
       }
       for (const o of solids.cones) {
         if (!o.stale) continue;
         const { many, i, x, z } = drawn.get(o); const still = !solids.moving(o); const a = still ? 1 : alpha; o.stale = !still;
         place.position.set((o.px + (o.x - o.px) * a) / scale - x, (o.py + (o.y - o.py) * a) / scale, (o.pz + (o.z - o.pz) * a) / scale - z);
+        place.position.y += road(x + place.position.x, z + place.position.z);
         place.quaternion.setFromAxisAngle(axis.set(o.dirZ, 0, -o.dirX), o.ptilt + (o.tilt - o.ptilt) * a).multiply(facing.setFromAxisAngle(UP, o.turn));
         place.scale.setScalar(1); place.updateMatrix(); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
       }

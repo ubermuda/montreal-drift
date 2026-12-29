@@ -68,7 +68,7 @@ function distance(x, z, ax, az, bx, bz) {
   return Math.hypot(x - ax - dx * t, z - az - dz * t);
 }
 
-export function createSolids(scale = 1) {
+export function createSolids(scale = 1, bridge) {
   const grid = new Map(); const streets = new Map(); /* by tile */ let cars = []; const awake = new Set(); const carGrid = new Map();
   const shoved = new Set(); let cones = []; const flying = new Set(); const coneGrid = new Map();
   const me = createBody(2.1, 0.88, 1);
@@ -208,12 +208,15 @@ export function createSolids(scale = 1) {
   const hitWall = (a, { wall, depth, x, z }) => touch(a, null, x, z, wall.nx, wall.nz, depth, 'wall');
 
   function againstCity(a) {
+    const above = bridge?.raised(a);
     const i0 = cell(a.x - a.reach); const i1 = cell(a.x + a.reach); const j0 = cell(a.z - a.reach); const j1 = cell(a.z + a.reach);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       const c = grid.get(key(i, j)); if (!c) continue;
-      for (const p of c.posts) if (!p.broken) post(a, null, p.x, p.z, p.radius, p.kind, GIVES[p.type] ? p : null);
+      for (const p of c.posts) if (!p.broken && above === bridge?.raised(p)) post(a, null, p.x, p.z, p.radius, p.kind, GIVES[p.type] ? p : null);
+      if (above) continue;
       for (const p of c.points) post(a, null, p.x, p.z, 0, 'wall');
     }
+    if (above) return;
     let held = null; // a corner already found touching: { wall, depth, x, z }
     for (let k = 0; k < 4; k++) {
       corner(a, k, spot); let best = null; let least = Infinity;
@@ -246,6 +249,7 @@ export function createSolids(scale = 1) {
       // A copy of the list: a car pushed over the edge of its square and back would come up again and again, for ever.
       for (const b of [...(carGrid.get(key(i, j)) ?? [])]) {
         if (b === a || (ramming && b.y > 0.8) || Math.hypot(b.x - a.x, b.z - a.z) > a.reach + b.reach) continue;
+        if (bridge?.separated(a, b)) continue;
         for (let k = 0; k < 4; k++) { corner(b, k, spot); post(a, b, spot.x, spot.z, ROUND, 'car'); }
         for (let k = 0; k < 4; k++) { corner(a, k, spot); post(b, a, spot.x, spot.z, ROUND, 'car'); }
       }
@@ -349,7 +353,7 @@ export function createSolids(scale = 1) {
     let vx = dirX * car.speed * unit + car.pushX; let vz = dirZ * car.speed * unit + car.pushZ;
     const turn = car.spin * dt; const slide = car.slide;
     const w = car.yawRate + car.spin; const yaw = car.heading + slide + turn;
-    Object.assign(me, { yaw, vx, vz, w });
+    Object.assign(me, { deck: car.deck, yaw, vx, vz, w });
     let mx = car.x - from.x + car.pushX * dt; let mz = car.z - from.z + car.pushZ * dt;
     const hops = Math.max(1, Math.ceil(Math.hypot(mx, mz) / HOP)); let x = from.x; let z = from.z; let hit = false;
     for (let h = 1; h <= hops; h++) {

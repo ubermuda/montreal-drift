@@ -1,0 +1,85 @@
+// Map metres, before ?scale. See tools/map/elevation.py for the grid origin and units.
+import { UNIT } from './format.js';
+
+const CELL = 50;
+const WIDTH = 811;
+const clamp = (x, max) => Math.max(0, Math.min(max, x));
+export function terrain(samples) {
+  if (samples.length !== WIDTH * 691) throw new Error('Wrong Montreal elevation grid size');
+  return (x, z) => {
+    const u = clamp((x + 32500) / CELL, WIDTH - 1);
+    const v = clamp((z + 23000) / CELL, 690);
+    const i = Math.min(Math.floor(u), WIDTH - 2), j = Math.min(Math.floor(v), 689);
+    const k = i + j * WIDTH, a = u - i, b = v - j;
+    // Two planes per cell, split along the NW-SE diagonal.
+    return (samples[k] * (1 - Math.max(a, b)) + samples[k + WIDTH + 1] * Math.min(a, b)
+      + samples[k + (a > b ? 1 : WIDTH)] * Math.abs(a - b)) / 4;
+  };
+}
+
+// Clip only ground faces. A road can otherwise span a whole valley in one triangle.
+// The three families of cuts match terrain() exactly, even at tile boundaries.
+const cuts = [(p) => p.x, (p) => p.z, (p) => p.x - p.z];
+export function drape(verts, indices, cx, cz, height) {
+  const data = [], faces = [], points = [];
+  function vertex(x, y, z, tag) {
+    const id = data.length / 5;
+    data.push((x - cx) * UNIT, y + height(x, z) * UNIT, (z - cz) * UNIT, tag, y);
+    return { x, z, id };
+  }
+  for (let i = 0; i < verts.length; i += 4) {
+    points.push(vertex(cx + verts[i] / UNIT, verts[i + 1], cz + verts[i + 2] / UNIT, verts[i + 3]));
+  }
+  function split(poly, tag, axis = 0) {
+    for (; axis < cuts.length; axis++) {
+      const at = cuts[axis];
+      let lo = Infinity, hi = -Infinity;
+      for (const p of poly) { const d = at(p); lo = Math.min(lo, d); hi = Math.max(hi, d); }
+      const line = (Math.floor((lo + 1e-7) / CELL) + 1) * CELL;
+      if (line >= hi - 1e-7) continue;
+      const left = [], right = [];
+      let a = poly.at(-1);
+      for (const b of poly) {
+        const da = at(a) - line, db = at(b) - line;
+        if (da * db < 0) {
+          const t = da / (da - db);
+          const p = vertex(a.x + t * (b.x - a.x), 0, a.z + t * (b.z - a.z), tag);
+          left.push(p); right.push(p);
+        }
+        if (db <= 0) left.push(b);
+        if (db >= 0) right.push(b);
+        a = b;
+      }
+      split(left, tag, axis + 1); split(right, tag, axis);
+      return;
+    }
+    for (let i = 2; i < poly.length; i++) faces.push(poly[0].id, poly[i - 1].id, poly[i].id);
+  }
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i], b = indices[i + 1], c = indices[i + 2], tag = verts[4 * a + 3];
+    if (tag >> 8 >= 16) faces.push(a, b, c);
+    else split([points[a], points[b], points[c]], tag);
+  }
+  return { data: new Float32Array(data), faces };
+}
+
+export function liftGeometry(geometry, height, x = 0, z = 0) {
+  const p = geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + height(x + p.getX(i), z + p.getZ(i)));
+  geometry.computeBoundingSphere();
+}
+
+// Slopes in local axes. Keep the heading while tilting both axles onto the road.
+export function align(object, height, x, z, yaw) {
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  const grade = (dx, dz) => (height(x + dx, z + dz) - height(x - dx, z - dz)) / 2;
+  object.rotation.set(-Math.atan(grade(s, c)), yaw, Math.atan(grade(c, -s)), 'YXZ');
+}
+
+export function gradeForce(car, height, dt) {
+  if (!car.speed) return;
+  const dx = Math.sin(car.travel), dz = Math.cos(car.travel);
+  const grade = (height(car.x - dx, car.z - dz) - height(car.x + dx, car.z + dz)) / 2;
+  const next = car.speed - 9.81 * 3.6 * dt * grade / Math.hypot(1, grade);
+  car.speed = next * car.speed > 0 ? next : 0;
+}

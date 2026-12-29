@@ -22,7 +22,7 @@ function water(clock, age) {
   return m;
 }
 
-export function createGeysers(scene) {
+export function createGeysers(scene, height) {
   const clock = { value: 0 }; const drop = new THREE.OctahedronGeometry(1, 0); const geo = new THREE.InstancedBufferGeometry(); geo.instanceCount = DROPS;
   geo.setAttribute('position', drop.attributes.position).setAttribute('normal', drop.attributes.normal);
   const seed = new Float32Array(DROPS * 4); for (let i = 0; i < DROPS; i++) { const core = i % 5 < 3; seed.set([Math.random(), Math.random(), core ? Math.random() * 0.25 : 0.25 + Math.random() * 0.75, (core ? 0.07 : 0.045) + Math.random() * 0.06], i * 4); }
@@ -50,7 +50,7 @@ export function createGeysers(scene) {
         const p = near[i]?.[1]; s.group.visible = !!p || first;
         // Drawn once at the start, with no drops out yet and no puddle, so the first real geyser does not wait for its shader.
         if (!p) { s.age.value = -1; s.puddle.scale.setScalar(0.001); return; }
-        const age = time - since.get(p); s.age.value = age; s.group.position.set(p.x, 0, p.z); s.puddle.rotation.y = p.turn; s.puddle.scale.setScalar(0.3 + 4.2 * (1 - Math.exp(-age / 7)));
+        const age = time - since.get(p); s.age.value = age; s.group.position.set(p.x, height(p.x, p.z), p.z); s.puddle.rotation.y = p.turn; s.puddle.scale.setScalar(0.3 + 4.2 * (1 - Math.exp(-age / 7)));
         s.due += near[i][0] < 90 ? dt * 16 : 0;
         for (; s.due >= 1; s.due--) { const a = Math.random() * 6.3; const r = Math.random() * 2.6; mist(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, Math.cos(a), Math.sin(a), 0.5 + Math.random() * 0.7); }
       });

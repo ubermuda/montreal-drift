@@ -359,11 +359,11 @@ function createBeacon() {
 }
 
 /** Adds the landmarks of map.json to the city. Returns update(x, z, see, seconds): hides what the fog hides, turns the beacon. */
-export function createLandmarks(root, list = [], scale = 1) {
+export function createLandmarks(root, list = [], scale = 1, ground = () => 0) {
   const material = propMaterial(); const towers = towerMaterial(); const lights = propMaterial(); lights.fog = false; const haze = hazeMaterial(); // lights that carry through the haze, and giants that show in it
   const all = list.filter((l) => LANDMARKS[l.model]).map((l) => {
     const far = ['cross', 'villemarie', 'clock'].includes(l.model); const giant = l.model === 'stadium' || l.model === 'olympictower'; const shape = LANDMARKS[l.model](l.ring, l.blocks).build(); const mesh = new THREE.Mesh(shape, giant ? haze : far ? lights : shape.attributes.wall ? towers : material);
-    mesh.position.set(l.x, l.y ?? 0, l.z); mesh.rotation.y = l.turn; let beam = null;
+    mesh.position.set(l.x, ground(l.x, l.z) + (l.y ?? 0), l.z); mesh.rotation.y = l.turn; let beam = null;
     if (l.model === 'villemarie') { beam = createBeacon(); beam.position.y = 188.6; mesh.add(beam); }
     mesh.name = l.model; root.add(mesh); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
     return { mesh, beam, x: l.x * scale, z: l.z * scale, far: giant ? 700 : far ? 1100 : 270 * scale, least: giant || far ? 480 : 0 };
