@@ -130,7 +130,10 @@ async function drive() {
     const hit = city.solids.takeHit(); if (hit) crash(hit); for (const f of city.solids.takeFalls()) thud(f); for (const e of heat.takeEvents()) meter.tell(e); tracks.tick(time); city.moveLoose(alpha, time); showTraffic(alpha, time, car.x, car.z); jolt *= Math.exp(-dt * 7);
     for (const k in car) now[k] = prev[k] + (car[k] - prev[k]) * alpha;
     const yaw = now.heading + now.slide; const ms = (now.speed / 3.6) * params.worldScale;
-    body.group.position.set(now.x, 0, now.z); body.group.rotation.y = yaw; spin -= (ms / 0.31) * dt;
+    const floor = city.land(now.x,now.z);
+    const along = (dx,dz) => Math.atan2(city.land(now.x+dx,now.z+dz)-city.land(now.x-dx,now.z-dz),2);
+    body.group.position.set(now.x, floor, now.z);
+    body.group.rotation.set(-along(Math.sin(yaw),Math.cos(yaw)),yaw,along(Math.cos(yaw),-Math.sin(yaw)),'YXZ'); spin -= (ms / 0.31) * dt;
     body.lean.rotation.z = -now.steer * Math.min(1, Math.abs(now.speed) / 60) * 0.045 + joltZ * jolt * 0.16; body.lean.rotation.x = -joltX * jolt * 0.13;
     body.wheels.forEach((w, i) => { w.rotation.x = spin; w.rotation.y = i < 2 ? Math.max(-0.6, Math.min(0.6, now.steer * 0.4 * (1 - now.engage) - now.slide)) : 0; });
     body.brake((controls.brake && car.speed > 0) || controls.drift);
@@ -147,7 +150,7 @@ async function drive() {
     geysers.update(dt, time, city.solids.hurt, now.x, now.z, spray.emit);
     puffs += count; spray.update(dt); chunks.update(dt); spray.mat.uniforms.h.value = (renderer.domElement.height * 0.5) / Math.tan((camera.fov * Math.PI) / 360);
     const dist = params.camDist + params.camPull * Math.min(1.8, Math.abs(now.speed) / 100);
-    camera.position.set(now.x + Math.sin(now.camYaw) * dist, params.camHeight, now.z + Math.cos(now.camYaw) * dist); camera.rotation.set(-0.06, now.camYaw, 0, 'YXZ');
+    camera.position.set(now.x + Math.sin(now.camYaw) * dist, floor + params.camHeight, now.z + Math.cos(now.camYaw) * dist); camera.rotation.set(-0.06, now.camYaw, 0, 'YXZ');
     const wide = params.camFov + 9 * fire.jet; if (camera.fov !== wide) { camera.fov = wide; camera.updateProjectionMatrix(); }
     setView(params.view, camera); city.update(camera.position.x, camera.position.z, params.view, car.x, car.z); updateSky(time, camera, now, renderer.getPixelRatio()); render();
     gps.update(now.x, now.z, yaw, dt, time);

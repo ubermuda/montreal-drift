@@ -10,6 +10,7 @@ import { createSolids } from './solid.js';
 import { createStream } from './stream.js';
 import { createWreckage } from './wrecks.js';
 import { tumble } from './npc.js';
+import { createStairs } from './stairs.js';
 import { createLandmarks } from './landmarks.js';
 import { createStores } from './stores.js';
 import { addStationWalls } from './transit/network.js';
@@ -57,6 +58,8 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const bounds = { x0: span('x', -1), z0: span('z', -1), x1: span('x', 1), z1: span('z', 1) }; // metres, before any stretching
   const drawnMap = onMap?.(bounds, map); // draws each tile on the minimap as it arrives
   const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
+  const surfaceHeight = createStairs(root, () => 0);
+  const land = (x,z) => scale * surfaceHeight(x/scale,z/scale);
   const showLandmarks = createLandmarks(root, map.landmarks, scale); createStores(root, url); const buildings = createBuildings(root, scale, plain);
   const models = createModels(); const surface = createSurface(); const props = propMaterial(); const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
@@ -134,7 +137,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
 
   const reach = size * 0.75;
   return {
-    map, spawn, solids, stats, rest, buildings, get signals() { return signals; },
+    map, spawn, land, solids, stats, rest, buildings, get signals() { return signals; },
     /** For measuring: load everything within r metres of a place, wherever the car is. */
     fill,
     /** Is there enough of the city around this place to drive on? */
