@@ -1,0 +1,17 @@
+{
+  "name": "Château Ramezay",
+  "address": "280 rue Notre-Dame Est",
+  "author": "claude-force-one",
+  "foundation": true,
+  "sources": [
+    "Toute une histoire (https://www.chateauramezay.qc.ca/fr/musee/touteunehistoire/)",
+    "Estimated dormer and chimney spacing, fieldstone and turret proportions."
+  ],
+  "x": 1414.61,
+  "z": -832.16,
+  "turn": 2.6271,
+  "height": 13.1,
+  "outlines": [
+    [[9.72,16.98],[11.45,16.36],[11.93,15.26],[11.7,14.1],[10.87,13.2],[9.81,12.76],[9.81,-18.29],[-6,-18.27],[-6.13,7.23],[-11.93,7.19],[-11.58,17.17],[-10.95,18.04],[-10.1,18.29],[9.61,18.04]]
+  ]
+}
