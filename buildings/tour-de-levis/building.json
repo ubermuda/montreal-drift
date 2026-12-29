@@ -1,0 +1,17 @@
+{
+  "name": "Tour de Lévis",
+  "address": "Mont Boullé, île Sainte-Hélène",
+  "author": "claude-force-one",
+  "sources": [
+    "Tour de Lévis - Parc Jean-Drapeau (https://www.parcjeandrapeau.com/fr/tour-de-levis-mont-boulle-ile-sainte-helene-vue-panoramique-observation-terrasse-patrimoine-montreal/)",
+    "Estimated masonry courses, openings and parapet."
+  ],
+  "x": 2946.01,
+  "z": -1754.77,
+  "turn": 0.236,
+  "height": 27.6,
+  "foundation": true,
+  "outlines": [
+    [[6.92,1.46],[6.92,-1.08],[6.45,-2.82],[5.31,-4.6],[3.66,-5.98],[1.68,-6.78],[-0.44,-6.95],[-2.52,-6.49],[-4.35,-5.4],[-5.77,-3.83],[-6.66,-1.89],[-6.92,0.33],[-6.45,2.5],[-5.32,4.43],[-3.65,5.91],[-1.59,6.77],[0.63,6.95],[2.8,6.43],[4.69,5.24],[6.12,3.53]]
+  ]
+}
