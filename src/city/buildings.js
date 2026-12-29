@@ -7,7 +7,7 @@ import { worldOutlines } from './plain.js';
 import { BUILDINGS, TEXTURES, LAYERS } from './registry.js';
 
 /** plain: leave the map as it is, to compare. */
-export function createBuildings(root, scale = 1, plain = false) {
+export function createBuildings(root, scale = 1, plain = false, ground = () => 0) {
   const material = propMaterial(); let papers = null;
   const all = plain ? [] : BUILDINGS.map(({ slug, info, load }) => {
     const outlines = worldOutlines(info); const reach = Math.max(...outlines.flat().map(([x, z]) => Math.hypot(x - info.x, z - info.z)));
@@ -17,7 +17,7 @@ export function createBuildings(root, scale = 1, plain = false) {
     b.state = 'coming'; let drawing;
     try { drawing = drawBuilding(await b.load(), b.info, LAYERS); } catch (e) { console.error(`buildings/${b.slug} could not be drawn`, e); drawing = drawBuilding(plainBlock, b.info, LAYERS); }
     const shape = drawing.build(); const textured = !!shape.attributes.wall; if (textured) papers ??= packTextures(TEXTURES).then(paperMaterial);
-    const mesh = new THREE.Mesh(shape, textured ? await papers : material); mesh.name = b.slug; mesh.position.set(b.info.x, 0, b.info.z); mesh.rotation.y = b.info.turn; mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
+    const mesh = new THREE.Mesh(shape, textured ? await papers : material); mesh.name = b.slug; mesh.position.set(b.info.x, ground(b.info.x, b.info.z), b.info.z); mesh.rotation.y = b.info.turn; mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
     b.mesh = mesh; b.state = 'here'; root.add(mesh);
   }
   const by = (slug) => all.find((b) => b.slug === slug);

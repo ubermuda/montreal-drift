@@ -2,6 +2,7 @@
 // Drawn at one dot per CSS pixel and enlarged without smoothing: the chunky pixels are part of the look (?dots=2 for sharp).
 // Address options: ?scale=1.2 widens the city, ?models shows the model line-up, ?x=&z=&heading= picks a start, ?fire relights the car whenever it goes out.
 import * as THREE from 'three';
+import { align, gradeForce } from './elevation.js';
 import { createCar, copyCar, step, STEP } from '../physics.js';
 import { createLoop } from '../loop.js';
 import { defaults } from '../params.js';
@@ -58,20 +59,22 @@ async function drive() {
   const scale = Math.min(3, Math.max(0.5, num('scale', 1))); let minimap;
   const city = await loadCity(scene, { url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
   const ready = performance.now() - began;
-  const traffic = createTraffic(null, city.solids, { scale }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
+  const traffic = createTraffic(null, city.solids, { scale, bridge: city.bridge }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
   const showTraffic = drawTraffic(scene, traffic, city, scale);
   const body = createCar3D(); scene.add(body.group);
-  const tracks = createTracks(scene); const spray = createSpray(scene); const chunks = createChunks(scene);
-  const geysers = createGeysers(scene); const heat = createHeat(); heat.always = query.has('fire'); const fire = createFire(scene, body); const meter = createMeter($('heat'));
+  const car = createCar(); const prev = createCar();
+  const height = (x, z) => city.bridge.height(car.deck)(x, z);
+  const tracks = createTracks(scene, height); const spray = createSpray(scene, height); const chunks = createChunks(scene, height);
+  const geysers = createGeysers(scene, city.street); const heat = createHeat(city.bridge); heat.always = query.has('fire'); const fire = createFire(scene, body, height); const meter = createMeter($('heat'));
   const showSpeed = pixelText($('speed'), 5); const showStreet = pixelText($('street'), 2); pixelText($('unit'), 2)('km/h');
   $('credit').append(` · Map data ${city.map.attribution}`);
 
   let arriving = true; // put down somewhere new: traffic appears once its streets are here
   let jolt = 0; let joltX = 0; let joltZ = 0;
-  const car = createCar(); const prev = createCar(); const loop = createLoop(STEP);
+  const loop = createLoop(STEP);
   const home = { x: num('x', city.spawn.x), z: num('z', city.spawn.z), heading: num('heading', city.spawn.heading) };
   const restart = () => {
-    for (const s of [car, prev]) copyCar(s, { ...createCar(), ...home, travel: home.heading, camYaw: home.heading });
+    for (const s of [car, prev]) copyCar(s, { ...createCar(), ...home, deck: city.bridge.spawn(home.x, home.z, home.heading), travel: home.heading, camYaw: home.heading });
     city.solids.reset(); traffic.reset(car, params.traffic); heat.reset(); fire.clear(); meter.clear(); tracks.lift(); loop.reset(); jolt = 0; arriving = true;
   };
   // Once: camera values saved for the old narrow view would spoil the new wide one. Set them aside, keep all other tuning.
@@ -95,11 +98,12 @@ async function drive() {
   $('view').addEventListener('wheel', (e) => { e.preventDefault(); params.camDist = Math.min(20, Math.max(4, params.camDist + e.deltaY * 0.01)); panel.refresh('camDist'); }, { passive: false });
   restart();
   city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
-  const gps = createGps({ scene, scale, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
+  const gps = createGps({ scene, scale, height: city.street, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
 
   let controls = input.read();
   const tick = () => {
-    copyCar(prev, car); heat.boost(car, controls, STEP, params); step(car, controls, params); traffic.step(car, STEP, params.traffic, params.worldScale); city.solids.move(car, prev, STEP, params.worldScale, heat.burning); heat.step(car, traffic.cars, city.solids.blow(), STEP, params);
+    copyCar(prev, car); heat.boost(car, controls, STEP, params); step(car, controls, params); gradeForce(car, height, STEP); traffic.step(car, STEP, params.traffic, params.worldScale); city.solids.move(car, prev, STEP, params.worldScale, heat.burning); heat.step(car, traffic.cars, city.solids.blow(), STEP, params);
+    city.bridge.follow(car, prev);
     const [x, z] = city.keep(car.x, car.z, prev.x, prev.z);
     if (x !== car.x || z !== car.z) { car.x = x; car.z = z; car.speed *= 0.97; }
     const aim = car.heading + car.slide * params.camSlide;
@@ -130,7 +134,8 @@ async function drive() {
     const hit = city.solids.takeHit(); if (hit) crash(hit); for (const f of city.solids.takeFalls()) thud(f); for (const e of heat.takeEvents()) meter.tell(e); tracks.tick(time); city.moveLoose(alpha, time); showTraffic(alpha, time, car.x, car.z); jolt *= Math.exp(-dt * 7);
     for (const k in car) now[k] = prev[k] + (car[k] - prev[k]) * alpha;
     const yaw = now.heading + now.slide; const ms = (now.speed / 3.6) * params.worldScale;
-    body.group.position.set(now.x, 0, now.z); body.group.rotation.y = yaw; spin -= (ms / 0.31) * dt;
+    now.elevation = height(now.x, now.z);
+    body.group.position.set(now.x, now.elevation, now.z); align(body.group, height, now.x, now.z, yaw); spin -= (ms / 0.31) * dt;
     body.lean.rotation.z = -now.steer * Math.min(1, Math.abs(now.speed) / 60) * 0.045 + joltZ * jolt * 0.16; body.lean.rotation.x = -joltX * jolt * 0.13;
     body.wheels.forEach((w, i) => { w.rotation.x = spin; w.rotation.y = i < 2 ? Math.max(-0.6, Math.min(0.6, now.steer * 0.4 * (1 - now.engage) - now.slide)) : 0; });
     body.brake((controls.brake && car.speed > 0) || controls.drift);
@@ -147,7 +152,10 @@ async function drive() {
     geysers.update(dt, time, city.solids.hurt, now.x, now.z, spray.emit);
     puffs += count; spray.update(dt); chunks.update(dt); spray.mat.uniforms.h.value = (renderer.domElement.height * 0.5) / Math.tan((camera.fov * Math.PI) / 360);
     const dist = params.camDist + params.camPull * Math.min(1.8, Math.abs(now.speed) / 100);
-    camera.position.set(now.x + Math.sin(now.camYaw) * dist, params.camHeight, now.z + Math.cos(now.camYaw) * dist); camera.rotation.set(-0.06, now.camYaw, 0, 'YXZ');
+    const eyeX = now.x + Math.sin(now.camYaw) * dist, eyeZ = now.z + Math.cos(now.camYaw) * dist;
+    const rise = height(eyeX, eyeZ) - now.elevation;
+    camera.position.set(eyeX, now.elevation + rise + params.camHeight, eyeZ);
+    camera.rotation.set(-0.06 - Math.atan2(rise, dist), now.camYaw, 0, 'YXZ');
     const wide = params.camFov + 9 * fire.jet; if (camera.fov !== wide) { camera.fov = wide; camera.updateProjectionMatrix(); }
     setView(params.view, camera); city.update(camera.position.x, camera.position.z, params.view, car.x, car.z); updateSky(time, camera, now, renderer.getPixelRatio()); render();
     gps.update(now.x, now.z, yaw, dt, time);

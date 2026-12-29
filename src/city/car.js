@@ -61,7 +61,7 @@ export function createCar3D() {
 }
 
 /** Tyre tracks: one fixed-size strip of quads per rear wheel, oldest overwritten first. */
-export function createTracks(scene, max = 3000) {
+export function createTracks(scene, height, max = 3000) {
   const pos = new Float32Array(max * 4 * 3); const shade = new Float32Array(max * 4); const laid = new Float32Array(max * 4); const index = new Uint32Array(max * 6);
   const side = Float32Array.from({ length: max * 4 }, (_, i) => (i % 2 ? 1 : -1));
   for (let i = 0; i < max; i++) index.set([0, 2, 1, 1, 2, 3].map((k) => k + i * 4), i * 6);
@@ -90,7 +90,7 @@ export function createTracks(scene, max = 3000) {
         if (d < 0.3) return;
         if (d < 4) {
           let i = next * 4;
-          for (const q of [a, now]) for (const s of [-q.wide, q.wide]) { pos.set([q.x + q.rx * s, 0.025, q.z + q.rz * s], i * 3); shade[i] = q.dark; laid[i] = now.at; i++; }
+          for (const q of [a, now]) for (const s of [-q.wide, q.wide]) { const px = q.x + q.rx * s, pz = q.z + q.rz * s; pos.set([px, height(px, pz) + 0.025, pz], i * 3); shade[i] = q.dark; laid[i] = now.at; i++; }
           pa.addUpdateRange(next * 12, 12); sa.addUpdateRange(next * 4, 4); la.addUpdateRange(next * 4, 4); pa.needsUpdate = sa.needsUpdate = la.needsUpdate = true; next = (next + 1) % max;
         }
       }
@@ -105,7 +105,7 @@ export function createTracks(scene, max = 3000) {
 const jitter = () => Math.random() - 0.5;
 
 /** Powder: soft puffs that swell and fade behind the tyres. */
-export function createSpray(scene, max = 420) {
+export function createSpray(scene, height, max = 420) {
   const pos = new Float32Array(max * 3); const life = new Float32Array(max); const vel = new Float32Array(max * 3); const size = new Float32Array(max);
   const geo = new THREE.BufferGeometry();
   const attrs = [['position', pos, 3], ['life', life, 1], ['size', size, 1]].map(([n, a, k]) => {
@@ -126,7 +126,7 @@ export function createSpray(scene, max = 420) {
     mat,
     emit(x, z, vx, vz, big) {
       const i = next; next = (next + 1) % max;
-      pos.set([x + jitter() * 0.4, 0.2, z + jitter() * 0.4], i * 3); vel.set([vx + jitter() * 2, 0.6 + Math.random() * 1.5, vz + jitter() * 2], i * 3);
+      pos.set([x + jitter() * 0.4, height(x, z) + 0.2, z + jitter() * 0.4], i * 3); vel.set([vx + jitter() * 2, 0.6 + Math.random() * 1.5, vz + jitter() * 2], i * 3);
       life[i] = 1; size[i] = big * (0.7 + Math.random() * 0.6);
     },
     update(dt) {
@@ -142,7 +142,7 @@ export function createSpray(scene, max = 420) {
 }
 
 /** Lumps of snow kicked up by the tyres: they tumble, bounce once or twice and melt away. */
-export function createChunks(scene, max = 90) {
+export function createChunks(scene, height, max = 90) {
   const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0).scale(1, 0.75, 1.2), new THREE.MeshLambertMaterial({ color: 0xf4f0ff, flatShading: true }), max);
   mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(mesh);
   const list = Array.from({ length: max }, () => ({ life: 0, size: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0 }));
@@ -158,7 +158,7 @@ export function createChunks(scene, max = 90) {
         const c = list[i]; if (c.life <= 0) continue;
         c.life -= dt; c.vy -= 13 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
         if (c.y < c.size * 0.6) { c.y = c.size * 0.6; c.vy *= -0.35; c.vx *= 0.6; c.vz *= 0.6; c.spin *= 0.5; }
-        o.position.set(c.x, c.y, c.z); o.rotation.set(c.life * c.spin, i, c.life * c.spin * 0.7); o.scale.setScalar(c.size * Math.max(0, Math.min(1, c.life * 4))); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); moved = true;
+        o.position.set(c.x, height(c.x, c.z) + c.y, c.z); o.rotation.set(c.life * c.spin, i, c.life * c.spin * 0.7); o.scale.setScalar(c.size * Math.max(0, Math.min(1, c.life * 4))); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); moved = true;
       }
       if (moved) mesh.instanceMatrix.needsUpdate = true;
     },

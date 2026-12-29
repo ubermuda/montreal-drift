@@ -7,7 +7,7 @@ const BANK = 5; const WIDER = 1.65; const TALLER = 1.55;
 const ACROSS = [-1, -0.82, -0.45, 0, 0.45, 0.82, 1]; const RISE = ACROSS.map((s) => (1 - s * s) ** 0.62);
 
 /** Splits a tile's triangles into [everything else, bank geometry or null]. lamps: [{ x, z }] tint the snow near them. */
-export function splitBanks({ verts, index }, lamps) {
+export function splitBanks({ verts, index }, lamps, skip) {
   const kind = (i) => verts[i * 4 + 3] >> 8;
   const rest = new index.constructor(index.length); let kept = 0;
   const rows = new Map(); const pos = []; const out = [];
@@ -21,6 +21,10 @@ export function splitBanks({ verts, index }, lamps) {
     if (kind(index[i]) !== BANK) { rest[kept++] = index[i++]; continue; }
     // Four triangles per stretch, in the corner order that make_tiles.py writes: r r2 m2, r m2 m, m m2 l2, m l2 l.
     const [r, r2, m2, , , m, , , l2, , , l] = index.subarray(i, i + 12); i += 12;
+    // A bank beside a flat road can cross a bridge edge. The deck has its
+    // own snowy rails, so don't stretch that bank down to the river.
+    if (skip && (skip(verts[m * 4] / UNIT, verts[m * 4 + 2] / UNIT)
+      || skip(verts[m2 * 4] / UNIT, verts[m2 * 4 + 2] / UNIT))) continue;
     const a = row(l, m, r); const b = row(l2, m2, r2);
     for (let k = 0; k + 1 < ACROSS.length; k++) out.push(a + k + 1, b + k + 1, b + k, a + k + 1, b + k, a + k);
   }

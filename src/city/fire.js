@@ -30,7 +30,7 @@ function jets(clock, push) {
   }));
 }
 
-export function createFire(scene, body, max = 170) {
+export function createFire(scene, body, height, max = 170) {
   const clock = { value: 0 }; const push = { value: 0 }; let strength = 0; const due = FLAMES.map(() => 0); let embers = 0;
   const jet = jets(clock, push); jet.visible = false; jet.frustumCulled = false; jet.renderOrder = 2; body.group.add(jet);
 
@@ -44,7 +44,7 @@ export function createFire(scene, body, max = 170) {
   function light([seats, , size, life, tones, keep, rise], x, z, yaw, vx, vz) {
     const [r, up, back] = seats[seat = (seat + 1) % seats.length]; const s = Math.sin(yaw); const c = Math.cos(yaw);
     if (list.length === max) list.shift();
-    list.push({ x: x + c * r + s * back + jitter() * 0.25, y: up, z: z - s * r + c * back + jitter() * 0.25, vx: vx * keep + jitter() * 1.6, vy: rise * (0.6 + Math.random() * 0.9), vz: vz * keep + jitter() * 1.6, age: 0, last: life * (0.7 + Math.random() * 0.6), size: size * (0.6 + Math.random() * 0.8), turn: Math.random() * 6, tones });
+    list.push({ x: x + c * r + s * back + jitter() * 0.25, y: height(x, z) + up, z: z - s * r + c * back + jitter() * 0.25, vx: vx * keep + jitter() * 1.6, vy: rise * (0.6 + Math.random() * 0.9), vz: vz * keep + jitter() * 1.6, age: 0, last: life * (0.7 + Math.random() * 0.6), size: size * (0.6 + Math.random() * 0.8), turn: Math.random() * 6, tones });
   }
   return {
     /** 0..1, how hard the nitro is pushing, for the camera. */

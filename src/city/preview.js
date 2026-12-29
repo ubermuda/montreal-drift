@@ -37,10 +37,10 @@ async function show({ slug, info }) {
   const known = setInterval(() => { if (facts()) clearInterval(known); }, 200);
 
   renderer.setAnimationLoop((t) => {
-    if (street) { const [x, z] = toWorld(info, [front + 14, 4 * Math.sin(at.turn)]); camera.position.set(x, 2.4, z); camera.lookAt(info.x, Math.min(info.height * 0.5, 9), info.z); } else {
-      const a = info.turn + at.turn; camera.position.set(info.x + Math.cos(a) * Math.cos(at.tilt) * at.far, 2 + Math.sin(at.tilt) * at.far, info.z - Math.sin(a) * Math.cos(at.tilt) * at.far); camera.lookAt(info.x, info.height * 0.42, info.z);
+    if (street) { const [x, z] = toWorld(info, [front + 14, 4 * Math.sin(at.turn)]); camera.position.set(x, city.land(x, z) + 2.4, z); camera.lookAt(info.x, city.land(info.x, info.z) + Math.min(info.height * 0.5, 9), info.z); } else {
+      const a = info.turn + at.turn; camera.position.set(info.x + Math.cos(a) * Math.cos(at.tilt) * at.far, city.land(info.x, info.z) + 2 + Math.sin(at.tilt) * at.far, info.z - Math.sin(a) * Math.cos(at.tilt) * at.far); camera.lookAt(info.x, city.land(info.x, info.z) + info.height * 0.42, info.z);
     }
-    setView(SEE, camera); city.update(camera.position.x, camera.position.z, SEE, info.x, info.z); sky(still ? 0 : t / 1000, camera, { x: info.x, z: info.z }, 1); renderer.render(scene, camera);
+    setView(SEE, camera); city.update(camera.position.x, camera.position.z, SEE, info.x, info.z); sky(still ? 0 : t / 1000, camera, { x: info.x, elevation: city.land(info.x, info.z), z: info.z }, 1); renderer.render(scene, camera);
   });
   if (query.has('measure')) window.__preview = { city, renderer, at };
 }

@@ -58,7 +58,7 @@ export function createSky(scene) {
   };
   const update = (time, camera, car, ratio) => {
     sky.position.copy(camera.position); sky.material.uniforms.t.value = time; mat.uniforms.t.value = time; mat.uniforms.eye.value.copy(camera.position); mat.uniforms.px.value = ratio;
-    sun.target.position.set(car.x, 0, car.z); sun.position.set(car.x, 0, car.z).addScaledVector(SUN, 48);
+    sun.target.position.set(car.x, car.elevation ?? 0, car.z); sun.position.set(car.x, car.elevation ?? 0, car.z).addScaledVector(SUN, 48);
   };
   return { update, setView };
 }

@@ -32,7 +32,7 @@ export function gapBetween(a, ahl, ahw, b, bhl, bhw) {
   return least;
 }
 
-export function createHeat() {
+export function createHeat(bridge) {
   const passes = new Map(); let events = []; let still = 0; let sliding = 0; let left = 0; let crash = 0; let paid = 0; let clock = 0; let recent = []; let spent = false;
   const me = { x: 0, z: 0, yaw: 0, vx: 0, vz: 0 };
 
@@ -67,7 +67,7 @@ export function createHeat() {
       }
 
       for (const c of cars) {
-        const d = Math.hypot(c.x - me.x, c.z - me.z); if (d > AGAIN) { passes.delete(c.id); continue; }
+        const d = Math.hypot(c.x - me.x, c.z - me.z); if (d > AGAIN || bridge?.separated(car, c)) { passes.delete(c.id); continue; }
         let q = passes.get(c.id); if (!q) passes.set(c.id, q = { near: Infinity, gap: Infinity, apart: 0, done: false });
         if (c.state !== 'drive') { // touched, so not a miss. Say so after a mere graze: a real crash speaks for itself
           if (!q.done && q.gap < 0.3 && crash === 0 && heat.fire === 0) events.push({ kind: 'graze' }); q.done = true;
