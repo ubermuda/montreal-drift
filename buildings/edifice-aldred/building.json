@@ -1,0 +1,17 @@
+{
+  "name": "Édifice Aldred",
+  "address": "507 place d’Armes",
+  "author": "claude-force-one",
+  "sources": [
+    "Montréal Art déco, l'architecture Art déco à Montréal - Commercial (https://montrealartdeco.wixsite.com/artdeco/archi-commerciale-vedette-aldred)",
+    "Estimated setback heights and stylized limestone piers."
+  ],
+  "x": 1136.2,
+  "z": -442.92,
+  "turn": -0.4741,
+  "height": 91.5,
+  "foundation": true,
+  "outlines": [
+    [[13.42,18.33],[13.42,-24.59],[-11.81,-26],[-13.42,26],[9.67,24.99],[12.95,22.01]]
+  ]
+}
