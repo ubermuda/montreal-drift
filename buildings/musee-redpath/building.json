@@ -1,0 +1,17 @@
+{
+  "name": "Musée Redpath",
+  "address": "859 rue Sherbrooke Ouest",
+  "author": "claude-force-one",
+  "sources": [
+    "Building Stones pamphlet.indd (https://www.mcgill.ca/redpath/files/redpath/Building.Stones.pamphlet.pdf#page=2)",
+    "Estimated portico proportions and roof lantern."
+  ],
+  "x": -490.54,
+  "z": -359.4,
+  "turn": -0.6026,
+  "height": 20.3,
+  "foundation": true,
+  "outlines": [
+    [[18.03,-7],[17.57,-11.73],[8.77,-11.86],[8.73,-10.46],[-4.19,-10.77],[-4.17,-12.01],[-14.29,-12.25],[-14.31,-9.6],[-17.03,-8.16],[-18.97,-6.26],[-20.33,-3.96],[-21.13,-0.58],[-20.8,2.61],[-19.94,4.79],[-18.58,6.73],[-16.7,8.4],[-14.27,9.61],[-14.33,11.79],[-4.03,12.04],[-4,10.6],[8.02,10.89],[8,12.04],[16.65,12.25],[16.73,9.08],[19.54,9.16],[19.59,7.08],[21.13,7.12],[21.13,-7.1]]
+  ]
+}
