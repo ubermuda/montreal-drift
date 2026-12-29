@@ -1,0 +1,17 @@
+{
+  "name": "Station Viau",
+  "address": "4855 Avenue Pierre-De Coubertin",
+  "author": "claude-force-one",
+  "sources": [
+    "Entrance address https://www.stm.info/horaires-et-trajets/metro-viau",
+    "Exterior photographs, Images et bâtiments de Montréal https://www.imtl.org/edifices/Station_de_metro_Viau.php?id=5218&im=1",
+    "Matched the elongated pavilion by the métro sign on Pierre-De Coubertin. Estimated coffer dimensions and door positions."
+  ],
+  "x": 1879.84,
+  "z": -6656.54,
+  "turn": -0.4184,
+  "height": 7.1,
+  "outlines": [
+    [[8.39,-26.88],[-8.39,-26.85],[-8.39,26.88],[8.39,26.85]]
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Station Beaubien",
+  "address": "6530 Avenue De Chateaubriand",
+  "author": "claude-force-one",
+  "sources": [
+    "Entrance address https://www.stm.info/horaires-et-trajets/metro-beaubien",
+    "Exterior photographs, Images et bâtiments de Montréal https://www.imtl.org/edifices/Station_de_Metro_Beaubien.php",
+    "The bus shelter and residential floors share a footprint. Estimated balcony spacing, height of the apartments and recesses."
+  ],
+  "x": -2607.86,
+  "z": -3795.75,
+  "turn": 1.0004,
+  "height": 16.1,
+  "outlines": [
+    [[-32.02,-7.53],[-32.02,-4.59],[-8.6,-4.49],[-8.63,7.37],[27.35,7.53],[27.36,3.03],[24.99,3.01],[24.99,-4.13],[32.02,-4.1],[32.02,-7.26]]
+  ]
+}

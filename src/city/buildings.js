@@ -10,7 +10,8 @@ import { BUILDINGS, TEXTURES, LAYERS } from './registry.js';
 export function createBuildings(root, scale = 1, plain = false, ground = () => 0) {
   const material = propMaterial(); let papers = null;
   const all = plain ? [] : BUILDINGS.map(({ slug, info, load }) => {
-    const outlines = worldOutlines(info); const reach = Math.max(...outlines.flat().map(([x, z]) => Math.hypot(x - info.x, z - info.z)));
+    const outlines = worldOutlines(info.blocks ? { ...info, outlines: info.blocks } : info);
+    const reach = Math.max(...outlines.flat().map(([x, z]) => Math.hypot(x - info.x, z - info.z)));
     return { slug, info, load, outlines, reach, state: 'away', mesh: null };
   });
   async function bring(b) {
@@ -23,7 +24,8 @@ export function createBuildings(root, scale = 1, plain = false, ground = () => 0
   const by = (slug) => all.find((b) => b.slug === slug);
   return {
     /** Outlines of the buildings that a tile with this middle may hold the plain blocks of. */
-    on: (cx, cz, size) => all.filter((b) => Math.max(Math.abs(b.info.x - cx), Math.abs(b.info.z - cz)) < size / 2 + b.reach + 5).map((b) => b.outlines),
+    on: (cx, cz, size) => all.filter((b) => (!b.info.mode || b.info.mode === 'replace') &&
+      Math.max(Math.abs(b.info.x - cx), Math.abs(b.info.z - cz)) < size / 2 + b.reach + 5).map((b) => b.outlines),
     mesh: (slug) => by(slug)?.mesh ?? null,
     /** Once a frame. near: metres from the car within which tiles are built. */
     update(x, z, see, near) {

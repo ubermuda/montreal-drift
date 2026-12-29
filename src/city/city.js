@@ -14,8 +14,10 @@ import { createSolids } from './solid.js';
 import { createStream } from './stream.js';
 import { createWreckage } from './wrecks.js';
 import { tumble } from './npc.js';
+import { createStairs } from './stairs.js';
 import { createLandmarks } from './landmarks.js';
 import { createStores } from './stores.js';
+import { addStationWalls } from './transit/network.js';
 import { createBuildings } from './buildings.js';
 import { hidePlain } from './plain.js';
 
@@ -61,7 +63,8 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
   const ground = terrain(new Uint16Array(grid));
   const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
-  const bridge = createCrossings(ground, scale, profiles);
+  const walkable = createStairs(root, ground);
+  const bridge = createCrossings(walkable, scale, profiles);
   const { road, terrain: land, street } = bridge;
   const spawn = { x: map.spawn.x * scale, z: map.spawn.z * scale, heading: map.spawn.heading };
   const start = { ...spawn, ...from };
@@ -74,6 +77,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge);
   bridge.addPiers(solids);
+  if (!plain) addStationWalls(solids, UNIT);
   const stats = { loaded: 0, total: 0, slowest: 0 };
 
   const drawWreck = createWreckage(root, props, scale, road);

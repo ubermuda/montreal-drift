@@ -1,0 +1,22 @@
+{
+  "name": "Station Mont-Royal",
+  "address": "470 Avenue du Mont-Royal Est",
+  "author": "claude-force-one",
+  "sources": [
+    "Address https://www.stm.info/horaires-et-trajets/metro-mont-royal",
+    "Head-on view, D. Benjamin Miller, November 2022 https://commons.wikimedia.org/wiki/File:Mont-Royal_station_entrance_building,_Nov_14_2022.jpg",
+    "Winter corner view, Alexis Hamel, 2024 https://www.imtl.org/montreal/building/Station_metro_Mont-Royal.php",
+    "STM description of the glass pavilion and green roof https://www.newswire.ca/fr/news-releases/la-stm-devoile-son-nouvel-edicule-a-mont-royal-qui-devient-la-20e-station-accessible-808543342.html",
+    "Included the two detached map rings of the same height and seed (219) that form the outer walls.",
+    "Estimated roof levels, door spacing, side and rear walls. Glass reflections and snow cover are stylized."
+  ],
+  "x": -810.51,
+  "z": -2594.14,
+  "turn": 2.5626,
+  "height": 4.4,
+  "outlines": [
+    [[10.52,-9.59],[-10.51,-9.52],[-10.52,6.84],[-0.4,6.81],[-0.42,1.67],[0.67,1.67],[0.67,9.59],[10.52,9.55]],
+    [[-11.57,9.41],[-11.18,9.81],[-0.14,9.78],[0.37,9.37],[0.37,7.47],[-0.06,7.06],[-11.08,6.89],[-11.59,7.39]],
+    [[10.8,9.69],[0.47,9.87],[0.02,10.27],[0.28,10.98],[13.08,11.01],[13.52,10.74],[13.57,-10.12],[13.17,-10.57],[11.12,-10.55],[10.77,-9.78]]
+  ]
+}

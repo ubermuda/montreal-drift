@@ -1,0 +1,17 @@
+{
+  "name": "Station Laurier",
+  "address": "475 Avenue Laurier Est",
+  "author": "claude-force-one",
+  "sources": [
+    "Entrance address https://www.stm.info/horaires-et-trajets/metro-laurier",
+    "Exterior photographs, Images et bâtiments de Montréal https://www.imtl.org/edifices/Station_metro_Laurier.php?id=5210&im=2",
+    "North entrance at 475, located from both map signs. Estimated mural colours, canopy projection and service wing."
+  ],
+  "x": -1376.33,
+  "z": -2966.74,
+  "turn": -0.546,
+  "height": 4.7,
+  "outlines": [
+    [[4.82,0.7],[2.76,0.71],[2.76,-14.76],[-2.58,-14.75],[-2.57,4.75],[-4.82,4.76],[-4.81,14.76],[4.81,14.74]]
+  ]
+}
