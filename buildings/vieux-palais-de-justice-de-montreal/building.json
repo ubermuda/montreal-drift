@@ -1,0 +1,17 @@
+{
+  "name": "Vieux palais de justice de Montréal",
+  "address": "155 rue Notre-Dame Est",
+  "author": "claude-force-one",
+  "foundation": true,
+  "sources": [
+    "Vieux palais de justice de Montréal - Montréal (Ville) (https://toponymie.gouv.qc.ca/ct/ToposWeb/Fiche.aspx?no_seq=371873)",
+    "Estimated dome profile, column spacing and pavilion heights."
+  ],
+  "x": 1271.99,
+  "z": -746.61,
+  "turn": -0.5075,
+  "height": 36.2,
+  "outlines": [
+    [[16.71,30.4],[12.02,30.39],[12.02,11.53],[18.55,11.5],[18.55,-10.82],[12.33,-10.81],[12.33,-29.97],[17.07,-30],[17.07,-44.79],[-9.01,-44.71],[-9.01,-43.62],[-16.69,-43.61],[-16.7,-28.58],[-10.06,-28.59],[-10.07,-12.74],[-14.34,-12.73],[-14.34,-11.09],[-18.55,-11.07],[-18.55,10.6],[-13.93,10.58],[-13.92,12.03],[-9.37,12.02],[-9.36,30.43],[-15.82,30.45],[-15.82,44.79],[16.71,44.68]]
+  ]
+}

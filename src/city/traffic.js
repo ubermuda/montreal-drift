@@ -142,7 +142,7 @@ function cross(a, b) {
 }
 
 /** map: the whole street network at once, or null when it comes in squares through add() and drop(). */
-export function createTraffic(map, solids, { scale = 1, seed = 1 } = {}) {
+export function createTraffic(map, solids, { scale = 1, seed = 1, bridge } = {}) {
   const network = createNetwork(scale); let junctions = []; let lanes = []; let spots = []; const cars = []; let near = []; let nearX = Infinity; let nearZ = 0;
   const changed = () => { ({ junctions, lanes, spots } = network.all()); nearX = Infinity; };
   if (map) { network.add('all', map); changed(); }
@@ -168,6 +168,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1 } = {}) {
     const x = (a.x + b.x) / 2 + c.offX; const z = (a.z + b.z) / 2 + c.offZ; const yaw = Math.atan2(-(a.x - b.x), -(a.z - b.z)) + c.offYaw;
     if (dt) { c.vx = (x - c.x) / dt; c.vz = (z - c.z) / dt; c.w = wrap(yaw - c.yaw) / dt; c.px = c.x; c.pz = c.z; c.pyaw = c.yaw; }
     else Object.assign(c, { px: x, pz: z, vx: 0, vz: 0, w: 0, pyaw: yaw });
+    if (bridge) c.deck = bridge.trafficDeck(c.path, x, z);
     c.x = x; c.z = z; c.yaw = dt ? c.pyaw + wrap(yaw - c.pyaw) : yaw; solids.join(c);
   }
   function plan(c) { // on entering a lane: which way at its end?
@@ -229,6 +230,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1 } = {}) {
   function obstacle(c) {
     const reach = Math.min(38, 7 + c.speed * 1 + (c.speed * c.speed) / 7); let best = null; let gap = Infinity;
     for (const o of blocks) {
+      if (bridge?.separated(c, o)) continue;
       if (o === c || Math.hypot(o.x - c.x, o.z - c.z) > reach + 6) continue;
       const sin = Math.sin(o.yaw); const cos = Math.cos(o.yaw); const wide = c.hw + 0.55;
       for (let d = c.long + 0.3; d < c.long + reach && d < gap; d += 1.1) {
@@ -292,7 +294,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1 } = {}) {
     /** Call after step() and before solids.move(). count: how many cars to keep around the player. */
     step(car, dt, count, worldScale = 1) {
       tick++; const v = (car.speed / 3.6) * worldScale;
-      Object.assign(player, { x: car.x, z: car.z, yaw: car.heading + car.slide, vx: car.pushX - Math.sin(car.travel) * v, vz: car.pushZ - Math.cos(car.travel) * v });
+      Object.assign(player, { deck: car.deck, x: car.x, z: car.z, yaw: car.heading + car.slide, vx: car.pushX - Math.sin(car.travel) * v, vz: car.pushZ - Math.cos(car.travel) * v });
       for (const c of cars) if (c.state === 'drive' && solids.moving(c)) { // someone hit it since the last step
         const hard = Math.hypot(c.vx - c.hadX, c.vz - c.hadZ); offRoad(c);
         Object.assign(c, { state: hard > WRECKED ? 'wreck' : 'hit', rest: 0, braking: true, offX: 0, offZ: 0, offYaw: 0 });
@@ -321,7 +323,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1 } = {}) {
     reset(car, count) {
       for (const c of [...cars]) remove(c);
       for (const j of junctions) { j.held.clear(); j.waiting.clear(); }
-      blocks.length = 1; nearX = Infinity; Object.assign(player, { x: car.x, z: car.z, yaw: car.heading, vx: 0, vz: 0 }); this.manage(count, true);
+      blocks.length = 1; nearX = Infinity; Object.assign(player, { deck: car.deck, x: car.x, z: car.z, yaw: car.heading, vx: 0, vz: 0 }); this.manage(count, true);
     },
     /** What the traffic light at (x, z) shows to someone looking at it along `bearing`; null where no junction has lights. */
     lightFor(x, z, bearing) {

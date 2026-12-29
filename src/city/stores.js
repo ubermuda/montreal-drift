@@ -4,6 +4,7 @@
 // All stores together are three draw calls: solid shapes, light on the snow and the glow around lanterns. Nothing here can be hit:
 // whatever hangs below 3 m stays within 40 cm of the wall.
 import * as THREE from 'three';
+import { liftGeometry } from './elevation.js';
 import { propMaterial } from './models.js';
 import { BRANDS } from './brands.js';
 import { STYLES } from './storestyles.js';
@@ -67,9 +68,12 @@ const spillMaterial = () => new THREE.ShaderMaterial({
 });
 
 /** Adds the stores once their list has arrived. Without stores.json the street just keeps its plain shop fronts. */
-export async function createStores(root, url) {
+export async function createStores(root, url, height) {
   const list = await fetch(`${url}stores.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []); if (!list.length) return;
-  const { solid, spill, halos } = buildStores(list); const { material, tick } = storeMaterial(); const group = new THREE.Group(); group.name = 'stores';
+  const { solid, spill, halos } = buildStores(list);
+  liftGeometry(solid, height); liftGeometry(spill, height);
+  for (const p of halos) p.y += height(p.x, p.z);
+  const { material, tick } = storeMaterial(); const group = new THREE.Group(); group.name = 'stores';
   const mesh = new THREE.Mesh(solid, material); mesh.onBeforeRender = tick; const light = new THREE.Mesh(spill, spillMaterial()); light.renderOrder = 1;
   group.add(mesh, light); if (halos.length) group.add(createHalos(halos, haloMaterial())); root.add(group);
 }

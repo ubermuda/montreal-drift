@@ -1,5 +1,6 @@
 // Draws the traffic: a handful of draw calls however many cars there are. Also lights the traffic lights' lenses.
 // Our own low-poly models, facing +x like everything in models.js. White parts take each car's own colour.
+import { align } from './elevation.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint, box, propMaterial, PAINTS } from './models.js';
@@ -80,10 +81,10 @@ export function drawTraffic(scene, traffic, city, scale = 1) {
       if (!s.at) s.at = traffic.lightFor(s.x, s.z, -s.turn); // its street may still be on its way
       const now = s.at ? traffic.light(s.at.junction, s.at.axis) : 'green'; const cos = Math.cos(s.turn); const sin = Math.sin(s.turn);
       const lens = (side, size, tilt, hex) => {
-        const lx = 0.15 * scale; const lz = side * scale; o.position.set(s.x + lx * cos + lz * sin, 4.7 * scale, s.z - lx * sin + lz * cos);
+        const lx = 0.15 * scale; const lz = side * scale; o.position.set(s.x + lx * cos + lz * sin, city.street(s.x, s.z) + 4.7 * scale, s.z - lx * sin + lz * cos);
         o.rotation.set(tilt, s.turn, 0, 'YXZ'); o.scale.setScalar(size * scale); o.updateMatrix(); add(glass, colour.setHex(hex));
       };
-      const halo = (side, hex) => glow(shine, s.x + 0.25 * scale * cos + side * scale * sin, 4.7 * scale, s.z - 0.25 * scale * sin + side * scale * cos, 1.7, raw(hex, 0.8));
+      const halo = (side, hex) => glow(shine, s.x + 0.25 * scale * cos + side * scale * sin, city.street(s.x, s.z) + 4.7 * scale, s.z - 0.25 * scale * sin + side * scale * cos, 1.7, raw(hex, 0.8));
       if (now === 'red') { lens(-0.3, 0.36, 0, 0xff3a3a); lens(-1.7, 0.36, 0, 0xff3a3a); halo(-1, 0xff2a34); } else if (now === 'amber') { lens(-0.76, 0.32, Math.PI / 4, 0xffb43a); halo(-0.76, 0xff9a2a); } else {
         lens(-1.24, 0.3, 0, 0x5affb0); lens(-1.24, 0.3, Math.PI / 4, 0x5affb0); halo(-1.24, 0x2ae08a);
       }
@@ -96,21 +97,22 @@ export function drawTraffic(scene, traffic, city, scale = 1) {
     for (const m of [...bodies, lamps, halos, ground]) m.count = 0;
     for (const c of traffic.cars) {
       if (lamps.count > MOST * 4 - 4) break;
+      const height = city.bridge.height(c.deck);
       const cx = c.px + (c.x - c.px) * alpha; const cz = c.pz + (c.z - c.pz) * alpha; const yaw = c.pyaw + (c.yaw - c.pyaw) * alpha; const turn = yaw + Math.PI / 2;
       const fx = -Math.sin(yaw); const fz = -Math.cos(yaw); const long = KINDS[c.kind].hl; const [up, side] = LAMPS[c.kind];
-      o.scale.setScalar(1); o.rotation.set(0, turn, 0, 'YXZ'); o.position.set(cx, 0, cz); const flying = c.y > 0 || c.py > 0; if (flying) tumble(o, c, alpha); o.updateMatrix(); add(bodies[c.kind], colour.setHex(c.kind === 1 ? TAXI[c.paint % 3] : PAINTS[c.paint % PAINTS.length]));
+      o.scale.setScalar(1); align(o, height, cx, cz, turn); o.position.set(cx, height(cx, cz), cz); const flying = c.y > 0 || c.py > 0; if (flying) tumble(o, c, alpha); o.updateMatrix(); add(bodies[c.kind], colour.setHex(c.kind === 1 ? TAXI[c.paint % 3] : PAINTS[c.paint % PAINTS.length]));
       if (flying) continue; o.rotation.set(0, turn, 0, 'YXZ'); // its lamps go dark while it is in the air
       const out = c.state !== 'drive'; const blink = out && (time * 1.4 + c.id * 0.37) % 1 < 0.5; const dead = c.state === 'wreck';
       for (const end of [-1, 1]) for (const s of [-side, side]) {
         const px = cx + fx * long * end - fz * s; const pz = cz + fz * long * end + fx * s;
-        o.position.set(px, up, pz); o.updateMatrix(); add(lamps, colour.setHex(out ? (blink ? 0xffb43a : 0x4a2430) : end > 0 ? 0xffe6b0 : c.braking ? 0xff8a70 : 0xe03840));
+        o.position.set(px, height(px, pz) + up, pz); o.updateMatrix(); add(lamps, colour.setHex(out ? (blink ? 0xffb43a : 0x4a2430) : end > 0 ? 0xffe6b0 : c.braking ? 0xff8a70 : 0xe03840));
         if (out && !blink) continue;
         const size = out ? 1.6 : end > 0 ? 1.7 : c.braking ? 1.6 : 1.1;
-        glow(halos, px + fx * 0.1 * end, up, pz + fz * 0.1 * end, size, out ? raw(0xff9020, 0.9) : end > 0 ? raw(0xffc880, 0.6) : raw(0xff3038, c.braking ? 1 : 0.6));
+        glow(halos, px + fx * 0.1 * end, o.position.y, pz + fz * 0.1 * end, size, out ? raw(0xff9020, 0.9) : end > 0 ? raw(0xffc880, 0.6) : raw(0xff3038, c.braking ? 1 : 0.6));
       }
       if (dead) continue;
-      o.position.set(cx + fx * (long + 4.4), 0.05, cz + fz * (long + 4.4)); o.scale.set(6, 1, 3.4); o.updateMatrix(); add(ground, raw(0xc88050, 0.62));
-      o.position.set(cx - fx * (long + 1.3), 0.05, cz - fz * (long + 1.3)); o.scale.set(2.4, 1, 1.9); o.updateMatrix(); add(ground, raw(0x8c1430, c.braking ? 0.95 : 0.5));
+      o.position.set(cx + fx * (long + 4.4), 0.05, cz + fz * (long + 4.4)); o.position.y += height(o.position.x, o.position.z); align(o, height, o.position.x, o.position.z, turn); o.scale.set(6, 1, 3.4); o.updateMatrix(); add(ground, raw(0xc88050, 0.62));
+      o.position.set(cx - fx * (long + 1.3), 0.05, cz - fz * (long + 1.3)); o.position.y += height(o.position.x, o.position.z); align(o, height, o.position.x, o.position.z, turn); o.scale.set(2.4, 1, 1.9); o.updateMatrix(); add(ground, raw(0x8c1430, c.braking ? 0.95 : 0.5));
     }
     for (const m of [...bodies, lamps, halos, ground]) done(m);
     if (time > due || time < due - 1) { due = time + 0.2; lights(x, z); }

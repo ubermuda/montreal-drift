@@ -228,3 +228,84 @@ The models only cover Ville-Marie. Elsewhere each building is one flat block at 
 - Their roofs match Natural Resources Canada's 2023 laser scan within about 0.7 m (middle value), with no sideways shift.
 - Their ground is about 3.4 m below the street on purpose, so that nothing floats on a slope. `SUNK` corrects it.
 - Buildings newer than the models keep the height OpenStreetMap gives them.
+
+## Elevation
+
+The city loads `src/city/montreal.bin` alongside the map. It covers the island and
+surrounding tiles at 50 m spacing. Heights are smoothed and relative to a river
+datum of 7 m. The file contains 811 × 691 unsigned little-endian 16-bit values
+in quarter metres, starting at (-32500, -23000), with x increasing first.
+
+To reproduce the grid from the [Mapzen terrain tile](https://s3.amazonaws.com/elevation-tiles-prod/skadi/N45/N45W074.hgt.gz),
+run this from the repository root with the downloaded file.
+
+```sh
+uv run --with numpy --with pyproj tools/map/elevation.py N45W074.hgt.gz
+```
+
+The [source data](https://github.com/tilezen/joerd/blob/master/docs/data-sources.md)
+includes the Canadian Digital Elevation Model from Natural Resources Canada.
+Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+
+- `src/city/elevation.js` samples two planes per grid cell and clips ground faces
+  to those planes at tile load. The original CTY1 buffers stay flat for the
+  minimap, footprint matching and collision outlines. Window shaders use the
+  original local height. Contributed buildings still use local zero at street level.
+- `city.land(x, z)` returns the terrain in scaled world metres. `city.street(x, z)`
+  includes the upper road where a bridge spans the terrain. Use the former
+  for terrain objects and the latter for road markings. A player's deck state
+  distinguishes driving over a bridge from crossing beneath it. Grade affects
+  acceleration. The handling lot remains flat.
+- `src/city/bridge.js` models the Jacques-Cartier span from Montreal to Île
+  Sainte-Hélène. The road follows a simplified map centreline with estimated
+  heights. The profile is ordered by increasing x. The two ends meet the
+  terrain, and the piers have ground-level collision footprints. The trusses
+  are decorative. The original lane and GPS graphs remain two-dimensional.
+  Other road bridges use the generated profiles below.
+
+Try `/city.html?x=-1300&z=-790&heading=0` near the cross,
+`/city.html?x=2090&z=-2336&heading=-1.827` on the bridge, or
+`/city.html?x=2230&z=-2020&heading=0` on the ice.
+
+### Generating bridge profiles
+
+`src/city/bridges.json` contains derived OpenStreetMap data © OpenStreetMap
+contributors, available under the [ODbL](https://www.openstreetmap.org/copyright).
+It ships with the game. Run the following from the repository root after
+changing the road network or the terrain grid.
+
+```sh
+uv run --with 'shapely>=2.1' --with pyproj python -B tools/map/bridges.py /tmp/bridges.json
+```
+
+The argument names the Overpass response cache. A missing file triggers a fresh
+query. Reusing the file keeps the same OSM snapshot. This command reads
+`public/city/map.json`, `public/city/roads/` and `src/city/montreal.bin`.
+It only writes the bridge data and the response cache.
+
+The importer selects [bridge ways](https://wiki.openstreetmap.org/wiki/Key:bridge)
+in the road classes used by the game, clips them to map coverage and joins
+connected ways. It uses distance along the network to the nearest abutment,
+including branch ramps. Each profile point stores
+`[x, z, distance to abutment, road width, deck height]` in map metres.
+Heights are estimates. OSM [layer](https://wiki.openstreetmap.org/wiki/Key:layer)
+describes vertical order. The game allows 6.5 m per level, adds a crown on
+long spans and reduces lift near the ends to limit the grade. Short spans
+can have little clearance. Complex interchanges may need manual adjustment.
+
+`src/city/crossings.js` indexes deck segments by position. A traffic lane can
+use only the spans matched to its road number by centreline overlap. Ground
+traffic keeps deck 0 through an underpass. Deck 1 is the custom Jacques-Cartier
+span, followed by the generated groups. Vehicle bodies, lights, collision
+checks and Heat use the selected deck. These numbers are local to one build.
+
+Try `/city.html?x=2502.83&z=-522.76&heading=-1.088` on Pont de la Concorde
+or `/city.html?x=1933&z=-2365&heading=0.52` on Viger below Jacques-Cartier.
+
+Where several paths share one OSM layer in a connected group, the generator
+unions their outlines and triangulates the pavement with the profile samples.
+Only the exposed perimeter gets rails, with gaps for the approaches. The
+renderer and vehicle contact checks in `pavement.js` use the same triangles
+and rail edges. Mixed-layer groups retain individual strips to preserve
+grade separation. Try the merge on Avenue Pierre-Dupuy at
+`/city.html?x=3089&z=-777&heading=-1.78`.

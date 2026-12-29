@@ -1,0 +1,17 @@
+{
+  "name": "Monument-National",
+  "address": "1182 boulevard Saint-Laurent",
+  "author": "claude-force-one",
+  "foundation": true,
+  "sources": [
+    "Monument National National Historic Site of Canada (https://www.pc.gc.ca/apps/DFHD/page_nhs_eng.aspx?id=790)",
+    "Estimated arch spacing, stage house size and canopy depth."
+  ],
+  "x": 688.58,
+  "z": -852.52,
+  "turn": 0.9918,
+  "height": 32.6,
+  "outlines": [
+    [[-18.17,-25.48],[-17.44,25.79],[18.17,25.58],[18.17,-25.79]]
+  ]
+}

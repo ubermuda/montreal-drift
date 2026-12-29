@@ -1,0 +1,17 @@
+{
+  "name": "Gare Dalhousie",
+  "address": "417 rue Berri",
+  "author": "claude-force-one",
+  "foundation": true,
+  "sources": [
+    "Gare Dalhousie - Répertoire du patrimoine culturel du Québec (https://www.patrimoine-culturel.gouv.qc.ca/rpcq/detail.do?id=114959&methode=consulter&type=bien)",
+    "Estimated second-storey glazing, roof pitch and platform canopy."
+  ],
+  "x": 1555.12,
+  "z": -1157.35,
+  "turn": 2.7403,
+  "height": 15.1,
+  "outlines": [
+    [[-9.56,27.82],[9.59,27.38],[9.59,-27.82],[-9.59,-27.77]]
+  ]
+}

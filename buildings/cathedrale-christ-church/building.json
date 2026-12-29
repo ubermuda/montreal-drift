@@ -1,0 +1,17 @@
+{
+  "name": "Cathédrale Christ Church",
+  "address": "635 rue Sainte-Catherine Ouest",
+  "author": "claude-force-one",
+  "foundation": true,
+  "sources": [
+    "Christ Church Cathedral Montreal: Historic Restoration and Landmark Preservation by EVOQ Architecture (https://evoqarchitecture.com/en/projects/christ-church-cathedral)",
+    "38 m spire per EVOQ. Estimated crossing height, tracery and aisle proportions."
+  ],
+  "x": 88.39,
+  "z": -273.85,
+  "turn": -0.6051,
+  "height": 46.2,
+  "outlines": [
+    [[24.46,-11.53],[24.46,-15.06],[19.31,-15.03],[19.31,-11.42],[-5.01,-11.34],[-5.02,-16.31],[-15.17,-16.28],[-15.18,-11.92],[-21.93,-11.91],[-21.92,-10.1],[-25.78,-10.08],[-25.79,-5.04],[-29.31,-5.02],[-29.31,6],[-25.12,5.99],[-25.12,11.34],[-15.11,11.32],[-15.11,16.31],[-5.12,16.28],[-5.11,10.88],[29.31,10.76],[29.31,-11.54]]
+  ]
+}

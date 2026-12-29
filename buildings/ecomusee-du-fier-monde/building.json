@@ -1,0 +1,17 @@
+{
+  "name": "Écomusée du Fier Monde",
+  "address": "2050 rue Atateken",
+  "author": "claude-force-one",
+  "sources": [
+    "Diapositive 1 (https://ocpm.qc.ca/sites/default/files/pdf/P103/6-6-3-3_04_panel_1_3_rene_binette.pdf#page=29)",
+    "Estimated brick colours, transom and pool hall skylight."
+  ],
+  "x": 585.56,
+  "z": -2105.56,
+  "turn": 0.9852,
+  "height": 14.3,
+  "foundation": true,
+  "outlines": [
+    [[-21.65,-8.17],[-21.74,0.85],[-22.71,0.88],[-23.06,1.31],[-22.86,8.29],[22.62,8.35],[23.06,8.07],[23.06,-7.9],[22.8,-8.35]]
+  ]
+}

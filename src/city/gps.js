@@ -1,5 +1,6 @@
 // The GPS. G opens a search box; the chosen place gets a route on the maps, arrows on the road, a beam of light where it is,
 // and a sign that says where to turn. Searching and route finding run in gps-worker.js; following the car is a few sums a frame.
+import { align } from './elevation.js';
 import * as THREE from 'three';
 import { createFollower, spot } from './route.js';
 import { pixelText } from './pixeltext.js';
@@ -25,7 +26,7 @@ function createWorker() {
 }
 
 /** Arrows lying on the road ahead, and a beam where the route ends. Two draw calls while guiding, none otherwise. */
-function createMarks(scene, scale) {
+function createMarks(scene, scale, height) {
   const v = (x, z) => [x, 0, z]; const shape = new THREE.BufferGeometry(); // a chevron pointing to -z
   const [a, b, c, d, e, f] = [v(0, -1.7), v(1.6, 0.1), v(1.6, 1.7), v(0, -0.1), v(-1.6, 1.7), v(-1.6, 0.1)];
   shape.setAttribute('position', new THREE.Float32BufferAttribute([a, d, b, b, d, c, a, f, d, f, e, d].flat(), 3));
@@ -40,12 +41,13 @@ function createMarks(scene, scale) {
   o.scale.setScalar(0); o.updateMatrix(); for (let j = 0; j < SHOWN; j++) arrows.setMatrixAt(j, o.matrix); beam.scale.setScalar(0);
   return {
     idle() { if (warm && !--warm) { arrows.visible = beam.visible = false; beam.scale.setScalar(1); } },
-    show(way) { warm = 0; beam.scale.setScalar(1); arrows.visible = beam.visible = !!way; first = -1; if (way) beam.position.set(way.end.x * scale, 0, way.end.z * scale); },
+    show(way) { warm = 0; beam.scale.setScalar(1); arrows.visible = beam.visible = !!way; first = -1; if (way) beam.position.set(way.end.x * scale, height(way.end.x * scale, way.end.z * scale), way.end.z * scale); },
     /** at: metres driven, i: the point of the route the car is at. The arrows stay put on the road; the ones passed go. */
     update(way, at, i, time) {
       paint.opacity = 0.75 + 0.15 * Math.sin(time * 5); const n = Math.ceil((at + 7) / GAP); if (n === first) return; first = n; let k = i;
       for (let j = 0; j < SHOWN; j++) {
-        const far = (n + j) * GAP; const p = spot(way, far, k); k = p.i; o.position.set(p.x * scale, 0.07, p.z * scale); o.rotation.y = Math.atan2(-p.dx, -p.dz);
+        const far = (n + j) * GAP; const p = spot(way, far, k); k = p.i; const x = p.x * scale, z = p.z * scale;
+        o.position.set(x, height(x, z) + 0.07, z); align(o, height, x, z, Math.atan2(-p.dx, -p.dz));
         o.scale.setScalar(far > way.total ? 0 : Math.min(1, (SHOWN - j) / 5)); o.updateMatrix(); arrows.setMatrixAt(j, o.matrix);
       }
       arrows.instanceMatrix.needsUpdate = true;
@@ -54,8 +56,8 @@ function createMarks(scene, scale) {
 }
 
 /** after: a promise to wait for before loading, so that the city comes first. credit: where to name the source of the addresses. more: places that are not in gps.json, [name, kind, x, z]. */
-export function createGps({ scene, scale = 1, minimap, after, credit, more = [] }) {
-  const ask = createWorker(); const marks = createMarks(scene, scale); const car = { x: 0, z: 0, fx: 0, fz: -1 };
+export function createGps({ scene, scale = 1, height, minimap, after, credit, more = [] }) {
+  const ask = createWorker(); const marks = createMarks(scene, scale, height); const car = { x: 0, z: 0, fx: 0, fz: -1 };
   let names = []; let loading = null; let to = null; let way = null; let follow = null; let busy = false; let asked = -9; let clock = 0; let trip = 0; let doneAt = Infinity;
   const load = () => (loading ??= ask({ load: new URL(`${import.meta.env.BASE_URL}city/gps.json`, location.href).href, more }).then((r) => { names = r.names; credit?.append(` · ${r.attribution}`); return true; }));
   Promise.resolve(after).then(load).catch(() => {});

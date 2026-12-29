@@ -82,8 +82,8 @@ const shader = /* glsl */`
 export function createSurface() {
   const m = new THREE.MeshLambertMaterial({ flatShading: true });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tag; varying vec3 vAt; varying vec3 vNear; flat varying vec3 vCorner; flat varying float vTag;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = vCorner = position / 64.0; vTag = tag;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tag, localHeight; varying vec3 vAt; varying vec3 vNear; flat varying vec3 vCorner; flat varying float vTag;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = vCorner = vec3(position.x, localHeight, position.z) / 64.0; vTag = tag;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvNear = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt; varying vec3 vNear; flat varying vec3 vCorner; flat varying float vTag;\n${shader}`)
       .replace('#include <color_fragment>', `

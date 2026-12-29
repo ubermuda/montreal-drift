@@ -1,0 +1,17 @@
+{
+  "name": "Chalet du Mont-Royal",
+  "address": "1196 voie Camillien-Houde",
+  "author": "claude-force-one",
+  "sources": [
+    "Chalet du Mont-Royal | Ville de Montréal (https://montreal.ca/lieux/chalet-du-mont-royal)",
+    "Estimated roof pitch, chimneys and terrace arches."
+  ],
+  "x": -1269.81,
+  "z": -300.26,
+  "turn": -0.948,
+  "height": 9.6,
+  "foundation": true,
+  "outlines": [
+    [[15.63,0.56],[15.63,-28.37],[-10.31,-27.74],[-10.07,-11.66],[-16.24,-11.66],[-15.82,12.45],[-9.82,12.32],[-9.59,28.37],[16.24,27.97]]
+  ]
+}
