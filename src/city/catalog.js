@@ -1,3 +1,4 @@
+import { esplanade, stairView } from './stairs.js';
 import names from './landmark-names.json' with { type: 'json' };
 
 // Both pages use the same identifiers, even when a landmark and station share a name.
@@ -9,6 +10,8 @@ export function catalog(landmarks, buildings) {
       return { slug: 'landmark-' + model, landmark, aliases, kind: 'Landmarks',
         info: { name, x, z, turn, outlines: [ring] } };
     }),
+    { slug:'place-des-arts', steps:esplanade, kind:'Landmarks',
+      info:{ name:'Esplanade de la Place des Arts', ...stairView(esplanade) } },
     ...buildings.map(b => ({ ...b, kind: b.slug.startsWith('station-') ? 'Métro' :
       b.slug.startsWith('rem-') ? 'REM' : 'Buildings' })),
   ];

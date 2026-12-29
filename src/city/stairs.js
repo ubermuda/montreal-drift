@@ -103,3 +103,24 @@ export function createStairs(root, ground) {
     return ground(x,z)+above;
   };
 }
+
+// Studio views share the same stair profiles as the street. The catalogue uses
+// the main Place des Arts flight as the viewpoint for the whole esplanade.
+export const esplanade = stairs.find(s => s.site === 'arts');
+export function stairView(run) {
+  const [x,z] = run.bottom, [a,b] = run.top;
+  const half = Math.hypot(a-x,b-z)/2;
+  return { x:(x+a)/2, z:(z+b)/2, turn:Math.atan2(b-z,x-a),
+    outlines:[[[half,-run.width/2],[-half,run.width/2]]],
+    height:run.flights.reduce((n,f) => n+f,0)*(run.rise ?? 0.155) };
+}
+
+export function studioSteps(run, info) {
+  const local = ([x,z]) => [
+    (x-info.x)*Math.cos(info.turn)-(z-info.z)*Math.sin(info.turn),
+    (x-info.x)*Math.sin(info.turn)+(z-info.z)*Math.cos(info.turn),
+  ];
+  const shape = new Shape();
+  stairRun({...run,bottom:local(run.bottom),top:local(run.top)}).draw(shape,()=>0);
+  return shape.build();
+}

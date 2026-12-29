@@ -1,4 +1,6 @@
+import { stairs, studioSteps } from './stairs.js';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { C, Shape } from './shape.js';
 import { createLandmarks } from './landmarks.js';
 import { createSky } from './sky.js';
@@ -59,18 +61,29 @@ export function createGalleryRenderer(landmarks) {
   const group = new THREE.Group();
   createLandmarks(group, landmarks);
   const models = new Map(group.children.map(mesh => [mesh.name, mesh]));
+  const ring = landmarks.find(l => l.model === 'ring');
+  if (ring) {
+    const geometry = studioSteps(stairs.find(s => s.site === 'ring'), ring);
+    const mesh = models.get('ring');
+    const original = mesh.geometry;
+    mesh.geometry = mergeGeometries([original,geometry]);
+    original.dispose();
+    geometry.dispose();
+  }
   // Local +x faces the viewer. The wall extends along z, behind the doorway.
   const wall = new THREE.Mesh(new THREE.BoxGeometry(2, 18, 38), new THREE.MeshLambertMaterial({color: 0x76627b}));
   wall.position.set(-1.03, 9, 0);
   scene.add(wall);
 
-  return async function render({ info, landmark, load }, view) {
+  return async function render({ info, landmark, steps, load }, view) {
     let mesh;
     if (landmark) {
       mesh = models.get(landmark.model);
       mesh.position.set(0, 0, 0);
       mesh.rotation.set(0, 0, 0);
       mesh.updateMatrix();
+    } else if (steps) {
+      mesh = new THREE.Mesh(studioSteps(steps,info),material);
     } else {
       const geometry = drawBuilding(await load(), info, LAYERS).build();
       if (geometry.attributes.wall) papers ??= packTextures(TEXTURES).then(paperMaterial);

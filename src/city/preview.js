@@ -11,7 +11,7 @@ import { catalog, readLandmarks } from './catalog.js';
 const BUILDINGS = catalog(await readLandmarks().catch(() => []), PREVIEWS);
 
 const $ = (id) => document.getElementById(id); const query = new URLSearchParams(location.search);
-const chosen = BUILDINGS.find((b) => b.slug === query.get('building')) ?? BUILDINGS.find(b => !b.landmark) ?? BUILDINGS[0]; const plain = !chosen?.landmark && chosen?.info.mode !== 'isolated' && query.has('plain'); const SEE = chosen?.landmark ? 800 : 480;
+const chosen = BUILDINGS.find((b) => b.slug === query.get('building')) ?? BUILDINGS.find(b => !b.landmark) ?? BUILDINGS[0]; const plain = !chosen?.landmark && !chosen?.steps && chosen?.info.mode !== 'isolated' && query.has('plain'); const SEE = chosen?.landmark ? 800 : 480;
 const go = (changes) => { for (const [k, v] of Object.entries(changes)) if (v === null) query.delete(k); else query.set(k, v); location.search = query; };
 
 choose($('pick'), 'Building', BUILDINGS.map(b => [b.slug,b.info.name]), chosen?.slug,
@@ -19,8 +19,8 @@ choose($('pick'), 'Building', BUILDINGS.map(b => [b.slug,b.info.name]), chosen?.
 $('plain').setAttribute('aria-pressed', String(plain)); $('plain').onclick = () => go({ plain: plain ? null : '' });
 if (!chosen) $('facts').textContent = 'There are no buildings yet. Make one with npm run new.'; else show(chosen);
 
-async function show({ slug, info, landmark }) {
-  if (landmark) $('plain').hidden = true;
+async function show({ slug, info, landmark, steps }) {
+  if (landmark || steps) $('plain').hidden = true;
   const isolated = info.mode === 'isolated';
   if (isolated) {
     $('drive').style.display = 'none';
@@ -30,7 +30,7 @@ async function show({ slug, info, landmark }) {
   const scene = new THREE.Scene(); const { update: sky, setView } = createSky(scene); const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 1200);
   const resize = () => { renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
   const city = isolated ? await (await import('./transit/studio.js')).studio(scene, chosen) : await loadCity(scene, { url: `${import.meta.env.BASE_URL}city/`, from: { x: info.x, z: info.z }, plain }); $('credit').textContent = `Map data ${city.map.attribution}`;
-  const land = city.land ?? (() => 0);
+  const land = city.land;
   const monument = landmark && scene.getObjectByName(landmark.model);
   if (monument) {
     monument.geometry.computeBoundingBox();
@@ -40,7 +40,8 @@ async function show({ slug, info, landmark }) {
   const size = Math.max(info.height, ...info.outlines.flat(2).map(Math.abs)); const front = Math.max(...info.outlines[0].map((p) => p[0]));
 
   // Where the camera is, kept while the page reloads after a change.
-  const start = info.mode === 'inset' ? { turn: 0.26, tilt: 0.17, far: 9 } : { turn: 0.6, tilt: 0.35, far: monument ? 12 + Math.max(info.height*1.32, size*1.8, size/camera.aspect*2.2) : 12 + size * 2.4 }; const key = `preview-${slug}`; let at = start; try { at = { ...start, ...JSON.parse(sessionStorage.getItem(key)) }; } catch { /* a fresh start */ }
+  const start = landmark?.model === 'ring' ? { turn: 0, tilt: 0.1, far: 39 }
+    : info.mode === 'inset' ? { turn: 0.26, tilt: 0.17, far: 9 } : { turn: 0.6, tilt: 0.35, far: monument ? 12 + Math.max(info.height*1.32, size*1.8, size/camera.aspect*2.2) : 12 + size * 2.4 }; const key = `preview-${slug}`; let at = start; try { at = { ...start, ...JSON.parse(sessionStorage.getItem(key)) }; } catch { /* a fresh start */ }
   let street = false; let held = null; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const keep = () => { try { sessionStorage.setItem(key, JSON.stringify(at)); } catch { /* storage blocked */ } };
   $('view').onpointerdown = (e) => { held = [e.clientX, e.clientY]; $('view').setPointerCapture(e.pointerId); }; $('view').onpointerup = $('view').onpointercancel = () => { held = null; keep(); };
@@ -61,7 +62,8 @@ async function show({ slug, info, landmark }) {
     $('street').setAttribute('aria-pressed','true');
   }
   chooseEntrance(street ? initial : 0);
-  const facts = () => { const mesh = monument || city.buildings.mesh(slug); $('facts').textContent = plain ? `${info.name} as the plain block the map has now` : mesh ? `${mesh.geometry.attributes.position.count / 3} triangles, ${info.height} m ${monument ? "model height" : info.mode ? "model reference height" : "measured height"}` : 'Loading the model…'; return plain || mesh; };
+  const stairMesh = steps && scene.getObjectByName('stairs-' + steps.way);
+  const facts = () => { const mesh = monument || stairMesh || city.buildings.mesh(slug); $('facts').textContent = plain ? `${info.name} as the plain block the map has now` : mesh ? `${mesh.geometry.attributes.position.count / 3} triangles, ${info.height} m ${monument || steps ? "model height" : info.mode ? "model reference height" : "measured height"}` : 'Loading the model…'; return plain || mesh; };
   if (info.doors?.length > 1) {
     const picker = document.createElement('div');
     picker.style.marginTop = '10px';
