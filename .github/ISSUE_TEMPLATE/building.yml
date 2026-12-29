@@ -5,11 +5,16 @@ labels: [building]
 body:
   - type: input
     id: address
-    attributes: { label: Which building?, description: Its address, or its name on OpenStreetMap, placeholder: "2146 place Dublin" }
+    attributes:
+      label: Which building?
+      description: Its address or its name on OpenStreetMap
+      placeholder: "2146 place Dublin"
     validations: { required: true }
   - type: textarea
     id: why
-    attributes: { label: What makes it recognisable?, description: Roof, colours, a tower, a sign. Optional }
+    attributes:
+      label: What makes it recognisable?
+      description: Mention the roof, colours, tower or signs. Include any stairs, ramps, slopes and other changes of level on the approaches.
   - type: checkboxes
     id: mine
     attributes:
