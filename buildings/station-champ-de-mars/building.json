@@ -1,0 +1,17 @@
+{
+  "name": "Station Champ-de-Mars",
+  "address": "940 Rue Sanguinet",
+  "author": "claude-force-one",
+  "sources": [
+    "Entrance address https://www.stm.info/horaires-et-trajets/metro-champ-de-mars",
+    "Exterior photographs, Images et bâtiments de Montréal https://www.imtl.org/edifices/station_metro_champ_de_mars.php",
+    "Estimated slope and orientation of the roof. Coloured glass is an original abstract interpretation of the exterior."
+  ],
+  "x": 1154.28,
+  "z": -981.85,
+  "turn": 0.9703,
+  "height": 5.6,
+  "outlines": [
+    [[1.72,-16.12],[1.54,-8.72],[-7.55,-8.7],[-7.5,-6.6],[-15.19,-6.69],[-15.33,15.92],[15.33,16.12],[15.33,-6.84],[13.38,-6.83],[13.3,-16.09]]
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Station Acadie",
+  "address": "6900 Boulevard de l'Acadie",
+  "author": "claude-force-one",
+  "sources": [
+    "Entrance address https://www.stm.info/horaires-et-trajets/metro-acadie",
+    "Exterior photographs, Images et bâtiments de Montréal https://www.imtl.org/edifices/Station_metro_acadie.php",
+    "Boulevard entrance. Estimated setbacks, stone courses and roof vents."
+  ],
+  "x": -4094.26,
+  "z": -2468,
+  "turn": 1.0957,
+  "height": 9.7,
+  "outlines": [
+    [[0.01,-13.95],[-3.66,-10.3],[-4.06,10.04],[-0.11,13.95],[4.06,9.73],[4.06,-9.84]]
+  ]
+}

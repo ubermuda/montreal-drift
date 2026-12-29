@@ -12,6 +12,7 @@ import { createWreckage } from './wrecks.js';
 import { tumble } from './npc.js';
 import { createLandmarks } from './landmarks.js';
 import { createStores } from './stores.js';
+import { addStationWalls } from './transit/network.js';
 import { createBuildings } from './buildings.js';
 import { hidePlain } from './plain.js';
 
@@ -59,7 +60,9 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const showLandmarks = createLandmarks(root, map.landmarks, scale); createStores(root, url); const buildings = createBuildings(root, scale, plain);
   const models = createModels(); const surface = createSurface(); const props = propMaterial(); const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-  const solids = createSolids(scale); const stats = { loaded: 0, total: 0, slowest: 0 };
+  const solids = createSolids(scale);
+  if (!plain) addStationWalls(solids, UNIT);
+  const stats = { loaded: 0, total: 0, slowest: 0 };
 
   const drawWreck = createWreckage(root, props, scale);
   let signals = []; // traffic lights: { x, z, turn, post }, post.broken once knocked down

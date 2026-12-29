@@ -1,0 +1,17 @@
+{
+  "name": "Station Rosemont",
+  "address": "420 Boulevard Rosemont",
+  "author": "claude-force-one",
+  "sources": [
+    "Entrance address https://www.stm.info/horaires-et-trajets/metro-rosemont",
+    "Exterior photographs, Images et bâtiments de Montréal https://www.imtl.org/edifices/station_metro_rosemont.php",
+    "Estimated the curves of the bus shelters as folded wings and simplified the platform elevations."
+  ],
+  "x": -2058.29,
+  "z": -3331.96,
+  "turn": 2.4605,
+  "height": 5.3,
+  "outlines": [
+    [[13.82,-6.09],[13.58,-6.93],[10.5,-6.63],[9.7,-12.96],[-13.82,-10.27],[-2.78,9.32],[-2.34,12.96],[13.82,10.47]]
+  ]
+}
