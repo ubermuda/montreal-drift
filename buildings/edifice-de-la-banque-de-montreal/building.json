@@ -1,0 +1,17 @@
+{
+  "name": "Édifice de la Banque de Montréal",
+  "address": "119 rue Saint-Jacques",
+  "author": "claude-force-one",
+  "foundation": true,
+  "sources": [
+    "Montreal Main Branch – BMO (https://ourheritagebmo.com/montreal-main-branch/)",
+    "Estimated Corinthian portico depth, drum proportions and relief."
+  ],
+  "x": 1031.92,
+  "z": -402.34,
+  "turn": -0.4865,
+  "height": 31.3,
+  "outlines": [
+    [[3.94,15.54],[4.4,16.23],[10.6,16.19],[10.6,4.86],[9.48,4.92],[9.91,3.7],[9.76,-0.64],[10.76,-0.3],[11.25,-4.24],[11.21,-13.02],[13.92,-13.11],[14.17,-15.38],[13.73,-15.66],[-13.16,-16.23],[-13.92,-5.26],[-14.17,14.78],[-13.75,15.05]]
+  ]
+}
