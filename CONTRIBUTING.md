@@ -1,5 +1,16 @@
 # Adding to the city
 
+## Include the topography of every site
+
+Every building, street, landmark, plaza, station or other site contribution **must include all of the site's topographical details**. Follow each approach from the adjoining streets and paths to the entrances. For a street, follow both sides along the full segment and through the junctions at each end.
+
+- Check maps, plans and street-level photos for changes in grade. Include slopes, crowns, curbs and curb cuts, embankments, retaining walls, terraces, raised or sunken areas, and differences in level at bridges and underpasses.
+- Model every flight of stairs, landing, ramp and handrail. Include alternate approaches such as a side ramp to a raised entrance. Match the direction of the climb, the width, the number of steps and the levels at both ends.
+- Reuse the terrain and features already in the game. Add missing details in the same pull request. Keep the measured footprint intact. Put features that extend beyond it in the city scene. See [plaza stairs](docs/stairs.md) for how L’Anneau and Place des Arts pair visible steps with a smooth driving surface.
+- Check the site from above and at street level. Drive each accessible approach in both directions. Check that stairs meet their landings, doors meet the ground, and the car follows the visible surface without clipping, floating or hitting invisible walls.
+
+In the pull request, show the approaches and changes in level, cite your references and identify any estimates. If the site is flat, say what you checked. Record building references in `building.json` under `sources` too.
+
 ## A building
 
 1. **Say which one.** Open a "Claim a building" issue, so that nobody else models the same one. [Some ideas](docs/wanted.md).
@@ -9,7 +20,7 @@
    [Maison Saint-Gabriel](buildings/maison-saint-gabriel/model.js) is an example.
 4. **Look at it:** `npm run dev`, then `/preview.html?building=your-building`. "Before" shows the plain block, "Drive there" puts you in the car.
 5. **Check it:** `npm run check your-building`.
-6. **Open a pull request** with a picture of the preview.
+6. **Open a pull request** with the building, its site details and the views described above.
 
 A good model takes a few shapes that make people say "that's the one on the corner". It doesn't need every window.
 

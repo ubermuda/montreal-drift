@@ -8,8 +8,12 @@ Open a pull request from your branch targeting `main`.
 
 ## Project overview
 
-Montreal Drift is a browser game: three.js, Vite, no framework. Most people who open this repository want to **add one building**. That needs changes in
-`buildings/` only, sometimes `textures/`. Never touch `public/city/`, and never rebuild the map for it.
+Montreal Drift is a browser game: three.js, Vite, no framework. Most people who open this repository want to **add one building**. Keep the model in
+`buildings/` and any textures in `textures/`. Include the site's terrain and approaches in the same change, using `src/city/` for features outside the footprint. Never touch `public/city/`, and never rebuild the map for it.
+
+## Every site contribution
+
+Follow [the topography checklist](CONTRIBUTING.md#include-the-topography-of-every-site) for every building, street, landmark, plaza or other site. Survey all approaches and model every change of level, including stairs, landings, ramps and retaining walls. Reuse existing terrain and [stair runs](docs/stairs.md). Check the joins from above, from the street and by driving the approaches in both directions. Include views, sources and estimates in the pull request.
 
 ## "Model the building at this address"
 
@@ -31,7 +35,7 @@ Montreal Drift is a browser game: three.js, Vite, no framework. Most people who 
 - **Never** make a texture from Street View, a photo that isn't the person's own, or another game, and never put a real store's name or logo on a sign. Invent a fun name and write it in plain letters of our own.
 - A `model.js` only draws: no imports, network, page, clock or random numbers. `chance(x, y, z)` gives the same "random" number every time.
 - Aim for 200 to 2,000 triangles; 4,000 is the most. Spend them on the outline against the sky, not on small detail: windows on far sides can be few.
-- One building per pull request, and nothing else in it.
+- Keep each pull request to one building or site and its associated topography.
 
 ## Working on the game itself
 
