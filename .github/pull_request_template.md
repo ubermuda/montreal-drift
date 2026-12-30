@@ -8,6 +8,7 @@
 
 ## Before you send it
 
+- [ ] For buildings or streets, I reviewed real street-level photos of each requested frontage, linked each viewpoint with dates where available and compared matching game views. I labelled estimates and requested photos for any remaining gaps.
 - [ ] For site changes, I included all changes in level, stairs, landings, ramps and other terrain details and drove the accessible approaches in both directions.
 - [ ] `npm run check` passes
-- [ ] The work is mine. No textures from Street View, other people's photos or other games, and no real store names or logos on signs
+- [ ] The work is mine. No textures from Street View, reference photos or other games, and no real store names or logos on signs
