@@ -89,7 +89,8 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const segment = id.startsWith('cycle:') && byId.get(id.split(':',2).join(':'));
   const exact = segment && (id === segment.id || segment.provenance.partIds.includes(id));
   const direct = byId.get(id);
-  const target = exact ? segment : direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') ? direct : null;
+  const unique = direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') || id.startsWith('surface:');
+  const target = exact ? segment : unique ? direct : null;
   // Avoid matching every entry with both an A and a W somewhere in its address.
   const chain = /\ba\s*(?:&|and|et|\+|\s)?\s*w\b/i;
   const coffee = /\b(?:second|2nd)\s*cup\b/i;
@@ -100,6 +101,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const stations = !id && !brand && fuel.test(query);
   const words = id ? [] : (stations ? query.replace(fuel,'') : query).split(' ').filter(Boolean);
   const grocery = !brand && !stations && groceryQueries.get(words.join(' '));
+  const paved = words.includes('paved');
   // Short rail names must not match Westmount (STM), Outremont (REM) or ferroviaire (VIA).
   const railCodes = words.filter(word => ['cn','cpkc','via','stm','rem','metro'].includes(word));
   const rev = category === 'Cycling segments' && words.includes('rev');
@@ -114,6 +116,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
     && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)
     && (!confidence || row.components?.some(c => c.confidence === confidence))
     && (!rev || row.provenance.rev)
+    && (!paved || row.provenance?.surface !== 'unpaved')
     && (!railCodes.length || row.category !== 'Railway tracks' || railCodes.every(code => (' '+index[i]+' ').includes(' '+code+' ')))
     && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
   if (grocery) {
