@@ -6,6 +6,10 @@ First time here? [Try a model locally](#try-a-model-locally), then [find and cla
 Choose [one building](#a-building), [a street block](#a-street-block), [a texture](#a-texture) or [a game change](#a-game-change).
 Finish with [checks and a pull request](#checks-and-a-pull-request).
 
+## Businesses and storefronts
+
+[Find, add or correct a business](docs/businesses.md) before drawing its sign. Check the existing branch ID, address and unit. A shop can share a building or move while the walls stay put. Keep public names in the Compendium and GPS. For a visible storefront, review the actual entrance at street level and invent a fictional sign in plain letters.
+
 ## Review every requested frontage
 
 **Before modelling a specific building or street, inspect Google Street View or comparable street-level photos of each actual frontage.** For a street, cover both sides of the requested segment, including corner returns. Match the storeys, roofline, materials, windows, entrances and changes in grade to what you see.
