@@ -190,7 +190,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     const bridges = park.crossings(group, info, tile, ground, props);
     const amenities = addParkAmenities(group, info, ground, solids, props);
     const panetStreet = addPanet(group,info,tile,ground,props);
-    const viau = addViau(group,info,ground,solids,props,surface);
+    const viau = addViau(group,info,ground,solids,props,surface,plans);
     const pitches = sports.add(group, info, tile);
     const forecourts = fuel.add(group, info, tile, ground, props);
     const solid = solids.addTile(panetCollision(tile,info,panet), info.x, info.z); const { parked, loose, posts } = solid;

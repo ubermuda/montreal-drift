@@ -1,6 +1,6 @@
 // Place Robert-Burns and approaches. See docs/viau-site.md for measurements and estimates.
 import { BufferGeometry, Float32BufferAttribute, Mesh, ShapeUtils, Vector2 } from 'three';
-import { drawYards } from './viau-yards.js';
+import { drawYards, drawRamps } from './viau-yards.js';
 import { along, across, entries } from './viau-grade.js';
 import { drape } from './elevation.js';
 import { PROP, UNIT } from './format.js';
@@ -189,7 +189,7 @@ function draw(s, kind) {
   return [1.1, 0.15];
 }
 
-export function addViau(group, info, ground, solids, material, surface) {
+export function addViau(group, info, ground, solids, material, surface, plans = []) {
   if (!paving[info.file]) return;
   const pavement = pavingMesh(group, info, ground, surface);
   const s = new Shape(),
@@ -197,6 +197,7 @@ export function addViau(group, info, ground, solids, material, surface) {
     ringSizes = [];
   paint(s, info, ground);
   drawYards(s, info, ground, corners, ringSizes);
+  drawRamps(s, info, ground, plans, corners, ringSizes);
   for (const [id, kind, x, z] of fixtures) {
     if (!owns(info, x, z) || kind === 'lamp') continue;
     const turn =

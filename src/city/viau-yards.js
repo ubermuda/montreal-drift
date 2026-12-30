@@ -188,3 +188,49 @@ export function drawYards(s,info,ground,corners,sizes) {
     s.p[i]=x-info.x; s.p[i+2]=z-info.z;
   }
 }
+
+// Private pedestrian ramps run beside, never through, the stair flights.
+// Derive their upper edges from the same landing datum as viau-shells.js.
+export function drawRamps(s, info, ground, plans, corners, sizes) {
+  for (const {site,front,door,landing} of plans) {
+    const bo=site.style==='bo';
+    if (!bo && !site.ramp) continue;
+    const half=bo ? 1.3 : 1.025;
+    const top=ground(...landing)+site.steps*.155;
+    const inner=bo ? .78 : .16, outer=inner+1.34;
+    const run=bo ? 11.6 : 6.8;
+    const at=(t,d)=>front.point(door-half-t,d);
+    const toe=ground(...at(run+1.4,outer))+.015;
+    const point=(t,d,y=0)=>{
+      const [x,z]=at(t,d);
+      const k=Math.max(0,Math.min(1,(t-1.4)/run));
+      return [x-info.x,top+(toe-top)*k+y,z-info.z];
+    };
+    const end=run+1.4;
+    const back=bo ? 2.2 : .78;
+    const across=[front.nx,0,front.nz];
+    const side=[-front.nz,0,front.nx];
+    const mid=bo ? 7 : 4.8;
+    for(const [a,b] of [[0,1.4],[1.4,mid],[mid,end]]) {
+      s.face([point(a,inner),point(b,inner),point(b,outer),point(a,outer)],[0,1,0],C.pale);
+      for (const d of [inner,outer]) {
+        const normal=d===outer ? across : across.map(n=>-n);
+        const low=t=>Math.min(-.08,ground(...at(t,d))-point(t,d)[1]-.07);
+        s.face([point(a,d),point(b,d),point(b,d,low(b)),point(a,d,low(a))],normal,C.stone);
+        for (const y of [.46,.91]) s.bar(point(a,d,y),point(b,d,y),.031,C.trim);
+        for (let t=a;t<b-.01;t+=1.45) s.bar(point(t,d),point(t,d,.91),.03,C.trim);
+      }
+    }
+    for(const d of [inner,outer]) s.bar(point(end,d),point(end,d,.91),.03,C.trim);
+    if (outer>back+.3) {
+      s.face([point(0,back),point(0,outer),point(0,outer,-.52),point(0,back,-.52)],side.map(n=>-n),C.stone);
+      s.bar(point(0,back,.87),point(0,outer,.91),.031,C.trim);
+    }
+    // A car cannot fit between the two rails. Keep the public walk clear.
+    sizes.push(4);
+    for (const [t,d] of [[0,inner],[end,inner],[end,outer],[0,outer]]) {
+      const [x,,z]=point(t,d);
+      corners.push(x*UNIT,z*UNIT);
+    }
+  }
+}
