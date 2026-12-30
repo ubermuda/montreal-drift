@@ -178,7 +178,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     if (!plain) addPlexApproach(group, info, ground, solids, props);
     const bridges = park.crossings(group, info, tile, ground, props);
     const amenities = addParkAmenities(group, info, ground, solids, props);
-    const panet = addPanet(group,info,tile,ground,props);
+    const panetStreet = addPanet(group,info,tile,ground,props);
     const viau = addViau(group,info,ground,solids,props,surface);
     const pitches = sports.add(group, info, tile);
     const forecourts = fuel.add(group, info, tile, ground, props);
@@ -226,7 +226,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, geo, own: [geo, viau, panet, rails, banks, storefronts, tracks, signs, bridges, pitches, forecourts, ...amenities], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, geo, own: [geo, viau, panetStreet, rails, banks, storefronts, tracks, signs, bridges, pitches, forecourts, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     trees.drop(group);

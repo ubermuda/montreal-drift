@@ -29,8 +29,8 @@ export function reservePanet(tile,info) {
   for (const [,kind,t,d] of fixtures) {
     const type=types[kind], [x,z]=position(t,d);
     if (type===undefined || !owns(info,x,z)) continue;
-    if (tile.props.some(p=>(type===1?p.type<=2:p.type===type) && Math.hypot(info.x+p.x-x,info.z+p.z-z)<1.25)) continue;
-    tile.props.push({type,x:x-info.x,z:z-info.z,turn:-Math.atan2(s,c)-Math.sign(d)*Math.PI/2,variant:0,scale:type===1?.88:1});
+    if (tile.props.some(p=>(type===PROP.BARE_TREE?p.type<=PROP.LIT_TREE:p.type===type) && Math.hypot(info.x+p.x-x,info.z+p.z-z)<1.25)) continue;
+    tile.props.push({type,x:x-info.x,z:z-info.z,turn:-Math.atan2(s,c)-Math.sign(d)*Math.PI/2,variant:0,scale:type===PROP.BARE_TREE ? .88 : 1});
   }
   return clear;
 }
@@ -64,10 +64,10 @@ function furniture(shape,kind) {
   if (kind==='stop'||kind==='bus_stop') {
     shape.bar([0,-.04,0],[0,2.65,0],.044,C.steel);
     if (kind==='stop') {
-      for (const r of [.42,.38]) shape.face(Array.from({length:8},(_,i)=>{
+      for (const r of [.41,.42,.38]) shape.face(Array.from({length:8},(_,i)=>{
         const a=(i+.5)*Math.PI/4;
-        return [r===.42?.06:.07,2.43+r*Math.cos(a),r*Math.sin(a)];
-      }),[1,0,0],r===.42?C.white:0xb53648);
+        return [r===.41 ? -.055 : r===.42 ? .06 : .07,2.43+r*Math.cos(a),r*Math.sin(a)];
+      }),[r===.41?-1:1,0,0],r===.41?C.steel:r===.42?C.white:0xb53648);
     } else shape.box(-.22,.22,1.88,2.64,-.06,.06,C.blue,C.white);
     return [.17,.17];
   }
@@ -101,8 +101,10 @@ export function addPanet(group,info,tile,ground,material) {
   for (const [,ring] of beds) patch(ring,C.rubble,.05);
   for (const [t,d,width] of entrances) {
     const w=width/2;
-    if (Math.abs(d)>10) rect(6.6,t,d-w,d+w,C.pale,.045);
-    else rect(t-w,t+w,Math.sign(d)*4.97,d,C.pale,.04);
+    if (d>10) { // Angle around the tree at the Sainte-Catherine shop.
+      patch([[t,d-w],[t,d+w],[6.6,d+w+2.9],[6.6,d-w+2.9]],C.pale,.045);
+    } else if (d< -10) rect(6.6,t,d-w,d+w,C.pale,.045);
+    else rect(t-w,t+w,Math.sign(d)*Math.min(4.97,Math.abs(d)-.55),d,C.pale,.04);
   }
   for (const side of [-1,1]) {
     for(let t=10;t<219;t+=2) {
