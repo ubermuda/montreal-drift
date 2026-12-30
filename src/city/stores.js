@@ -1,11 +1,14 @@
 // Stores you can recognise: signs and shop fronts laid over the ground floor of the real buildings.
 //
 // brands.js identifies each shop, storestyles.js draws it, public/city/stores.json (from tools/map/make_stores.py) which walls it is on.
-// All stores together are three draw calls: solid shapes, light on the snow and the glow around bulbs. Nothing here can be hit:
+// The eight custom stores together are three draw calls: solid shapes, light on the snow and the glow around bulbs. Nothing here can be hit:
 // whatever hangs below 3 m stays within 40 cm of the wall.
 import * as THREE from 'three';
 import { liftGeometry } from './elevation.js';
 import { propMaterial } from './models.js';
+import { PROCEDURAL_STOREFRONTS } from './procedural-storefronts.js';
+import { drawStorefront } from './storefront-display.js';
+import { UNIT } from './format.js';
 import { BRANDS } from './brands.js';
 import { shopfront } from './shopfront.js';
 import { FRONTS } from './storestyles.js';
@@ -28,7 +31,52 @@ export class Blocks {
 
 const wallView = (f) => { const [c, s] = [Math.cos(f.turn), Math.sin(f.turn)]; return { o: [f.x, f.z], r: [-s, -c], n: [c, -s] }; };
 
-// Batch every storefront into a single mesh, plus snow spill and halos.
+function solidGeometry(b) {
+  const solid = new THREE.BufferGeometry(); solid.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)).setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)).setAttribute('glow', new THREE.Float32BufferAttribute(b.g, 1));
+  return solid;
+}
+
+const byTile = new Map();
+for (const shop of PROCEDURAL_STOREFRONTS) {
+  if (!byTile.has(shop.file)) byTile.set(shop.file, []);
+  byTile.get(shop.file).push(shop);
+}
+
+// Test the visible index after custom buildings have removed their plain walls.
+// Require a ground-level triangle with both endpoints on the reviewed plane,
+// facing the same direction and spanning the entire shop. Never seek a substitute.
+export function fitsStorefront(verts, index, f) {
+  const c = Math.cos(f.turn), s = Math.sin(f.turn);
+  const along = i => -(verts[i]/UNIT-f.x)*s - (verts[i+2]/UNIT-f.z)*c;
+  const depth = i => (verts[i]/UNIT-f.x)*c - (verts[i+2]/UNIT-f.z)*s;
+  for (let i = 0; i < index.length; i += 3) {
+    const a = index[i+2]*4, b = index[i+1]*4;
+    if (verts[a+3] < 16*256 || verts[a+1] || verts[index[i]*4+1] || verts[b+1] < 4.02*UNIT) continue;
+    if (Math.abs(depth(a)) < 0.005 && Math.abs(depth(b)) < 0.005 &&
+        along(a) <= -f.width/2 && along(b) >= f.width/2) return true;
+  }
+  return false;
+}
+
+export function drawTileStore(blocks, face) {
+  drawStorefront(shopfront(blocks, wallView(face), face.width), face);
+}
+
+export function buildTileStores(info, verts, index, ground) {
+  const shops = byTile.get(info.file);
+  if (!shops) return null;
+  const b = new Blocks();
+  for (const shop of shops) {
+    const f = { ...shop, x: shop.x-info.x, z: shop.z-info.z };
+    if (fitsStorefront(verts, index, f)) drawTileStore(b, f);
+  }
+  if (!b.p.length) return null;
+  const geometry = solidGeometry(b);
+  liftGeometry(geometry, ground, info.x, info.z);
+  return geometry;
+}
+
+// Batch custom storefronts into a single mesh, plus snow spill and halos.
 export function buildStores(list) {
   const b = new Blocks(); const spots = [];
   for (const { brand, faces } of list) {
@@ -40,7 +88,7 @@ export function buildStores(list) {
       spots.push({ f, view, hex: look.spill });
     });
   }
-  const solid = new THREE.BufferGeometry(); solid.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)).setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)).setAttribute('glow', new THREE.Float32BufferAttribute(b.g, 1));
+  const solid = solidGeometry(b);
   const p = []; const q = []; const c = []; const long = 7; const colour = new THREE.Color();
   for (const { f, view: { o, r, n }, hex } of spots) {
     colour.setHex(hex).multiplyScalar(0.8); const h = f.width / 2 + 2; const at = (u, d) => { p.push(o[0] + r[0] * u + n[0] * d, 0.05, o[1] + r[1] * u + n[1] * d); q.push(u / h, d / long); c.push(colour.r, colour.g, colour.b); };
