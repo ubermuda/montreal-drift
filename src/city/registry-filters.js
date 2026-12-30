@@ -100,6 +100,8 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const stations = !id && !brand && fuel.test(query);
   const words = id ? [] : (stations ? query.replace(fuel,'') : query).split(' ').filter(Boolean);
   const grocery = !brand && !stations && groceryQueries.get(words.join(' '));
+  // Short rail names must not match Westmount (STM), Outremont (REM) or ferroviaire (VIA).
+  const railCodes = words.filter(word => ['cn','cpkc','via','stm','rem','metro'].includes(word));
   const rev = category === 'Cycling segments' && words.includes('rev');
   if (!stations && !brand && !pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   const matches = entries.filter((row,i) =>
@@ -112,6 +114,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
     && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)
     && (!confidence || row.components?.some(c => c.confidence === confidence))
     && (!rev || row.provenance.rev)
+    && (!railCodes.length || row.category !== 'Railway tracks' || railCodes.every(code => (' '+index[i]+' ').includes(' '+code+' ')))
     && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
   if (grocery) {
     const branch = row => grocery === 'groceries' ? !!row.groceryKind :

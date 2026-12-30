@@ -7,6 +7,7 @@ const supplements = [
   ['park-inventory', 'park:'],
   ['park-amenities', 'amenity:'],
   ['sports-inventory', 'sports:'],
+  ['rail-inventory', 'rail:'],
 ];
 
 export async function loadOutdoorInventory(modules) {
@@ -18,7 +19,7 @@ export async function loadOutdoorInventory(modules) {
       return [];
     }
     try {
-      const rows = await (await load()).loadOutdoorRows();
+      const rows = await (await load()).loadOutdoorRows(modules);
       const seen = new Set();
       for (const row of rows) {
         if (!row.id || seen.has(row.id) || !row.name || !row.category || !row.sources.length ||
