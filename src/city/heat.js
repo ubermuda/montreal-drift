@@ -4,7 +4,7 @@
 
 /** Two moving cars passed at the same moment, one on each side. Both count from further out than a single pass, or a free middle lane would not. */
 const THREAD = { wider: 1.2, within: 0.5 }; // times the near miss distance; seconds between the two closest moments
-const NITRO = { least: 0.08, fire: 1.5 }; // Heat needed to start it; how much faster a fire burns out meanwhile
+const BOOST_BURN = 1.5; // extra fire seconds spent per second of boost
 const ROUND = 0.25; const HL = 2.1; const HW = 0.88; // the player's half length and width; traffic cars store theirs without the round corner
 const SLOWEST = 25; // km/h: slower than this, nothing counts as a near miss
 const APART = 3; // m/s between the two cars: creeping past somebody is not one either
@@ -13,8 +13,7 @@ const WAITING = 0.5;
 const PAST = 1.5; // the pass is over once the cars are this much further apart than at their closest, metres
 const AGAIN = 8; // the same car counts again after being this far away, metres
 const STREAK = 5; // where the bonus for passes in a row stops growing
-const WAIT = 4; // seconds before Heat starts to drop
-const DRIFT = { after: 0.8, gives: 0.04, most: 0.5 }; // a long drift warms the car, but only up to half
+const DRIFT = { after: 0.8, most: 0.5 }; // a long drift warms the car, but only up to half
 const HURTS = 2.5; const ONE_CRASH = 0.6; // m/s for a hit to cost Heat; seconds in which bounces count as the same crash
 
 /** Shortest distance from (x, z) to a box, 0 inside it. */
@@ -47,9 +46,9 @@ export function createHeat(bridge) {
     /** Call before step(). Spends Heat, or what is left of the fire, to push the car while the button is held. */
     boost(car, input, dt, p) {
       if (!input.nitro) spent = false; // empty: the button has to be let go first
-      heat.nitro = !!input.nitro && !spent && !(input.brake > 0.02) && car.speed >= 0 && (heat.fire > 0 || heat.level > (heat.nitro ? 0 : NITRO.least)); if (!heat.nitro) return;
+      heat.nitro = !!input.nitro && !spent && !(input.brake > 0.02) && car.speed >= 0 && (heat.fire > 0 || heat.level > (heat.nitro ? 0 : p.nitroStart / 100)); if (!heat.nitro) return;
       const top = p.topSpeed + p.nitroTop; if (car.speed < top) car.speed = Math.min(top, car.speed + p.nitroPush * dt);
-      if (heat.fire > 0) heat.fire = Math.max(1e-6, heat.fire - NITRO.fire * dt); else heat.level = Math.max(0, heat.level - dt / p.nitroTime);
+      if (heat.fire > 0) heat.fire = Math.max(1e-6, heat.fire - BOOST_BURN * dt); else heat.level = Math.max(0, heat.level - dt / p.nitroTime);
       if (heat.fire === 0 && heat.level === 0) { spent = true; heat.nitro = false; }
     },
     /** Call after everything has moved. blow: the hardest thing the car ran into this step, in m/s. */
@@ -83,8 +82,8 @@ export function createHeat(bridge) {
       }
 
       sliding = Math.abs(car.slide) > 0.35 && car.speed > 25 ? sliding + dt : 0;
-      if (sliding > DRIFT.after) { still = 0; if (heat.fire === 0 && heat.level < DRIFT.most) heat.level = Math.min(DRIFT.most, heat.level + DRIFT.gives * dt); }
-      if (heat.fire === 0 && still > WAIT) heat.level = Math.max(0, heat.level - (p.heatLoss / 100) * dt);
+      if (sliding > DRIFT.after) { still = 0; if (heat.fire === 0 && heat.level < DRIFT.most) heat.level = Math.min(DRIFT.most, heat.level + (p.driftHeat / 100) * dt); }
+      if (heat.fire === 0 && still > p.coolDelay) heat.level = Math.max(0, heat.level - (p.heatLoss / 100) * dt);
       if (heat.always && heat.fire === 0) { heat.fire = p.fireTime; events.push({ kind: 'fire' }); }
     },
     /** What happened since the last call, for the screen: { kind: 'miss' or 'thread', close 0..1, streak, gain (share of the meter) or time (seconds of fire really added), burning }, { kind: 'graze' }, { kind: 'fire' } or { kind: 'out' }. */

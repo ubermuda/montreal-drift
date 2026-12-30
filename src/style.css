@@ -17,7 +17,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 #panel { position: fixed; right: 12px; top: 50px; bottom: 12px; width: min(302px, calc(100vw - 24px)); overflow-y: auto; background: #1d1636f5; overscroll-behavior: contain; scroll-padding-top: 144px;
   border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 #panel[hidden] { display: none; }
-#panel [hidden] { display: none; }
+#panel [hidden] { display: none !important; }
 #panel .tools { position: sticky; top: -10px; z-index: 1; padding: 10px 0; background: #1d1636; }
 #panel h2 { font-size: 16px; margin: 0 0 9px; }
 #panel .bar, #panel .caps { display: flex; gap: 5px; margin-bottom: 6px; }
@@ -37,3 +37,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 #panel small { grid-column: 1/-1; display: block; color: #d3c9e1; font: 12px/1.4 system-ui, sans-serif; }
 #panel :focus-visible, #toggle:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 @media (max-height: 500px) { #panel .tools { position: static; } }
+@media (max-width: 480px) {
+  #panel { width: calc(100vw - 24px); background: #1d1636; }
+  #panel input[type=search] { font-size: 16px; }
+  #panel .setting { grid-template-columns: 1fr auto 36px; }
+  #panel .setting button { min-height: 36px; }
+  #panel input[type=range] { height: 34px; }
+}

@@ -142,7 +142,7 @@ function cross(a, b) {
 }
 
 /** map: the whole street network at once, or null when it comes in squares through add() and drop(). */
-export function createTraffic(map, solids, { scale = 1, seed = 1, bridge } = {}) {
+export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, params = {} } = {}) {
   const network = createNetwork(scale); let junctions = []; let lanes = []; let spots = []; const cars = []; let near = []; let nearX = Infinity; let nearZ = 0;
   const changed = () => { ({ junctions, lanes, spots } = network.all()); nearX = Infinity; };
   if (map) { network.add('all', map); changed(); }
@@ -198,7 +198,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge } = {})
       id: made++, kind, long: hl, paint: Math.floor(random() * 997), eager: 0.88 + random() * 0.24, state: 'drive', path: lane, last: null, route: [], s, speed: 0, push: 0, room: 1e9,
       offX: 0, offZ: 0, offYaw: 0, asking: null, holds: [], granted: false, ready: false, asked: 0, stuck: 0, rest: 0, braking: false,
     });
-    c.speed = Math.min(lane.limit, Math.sqrt(4 * Math.max(0, lane.length - s - 6))); lane.cars.push(c); plan(c); pose(c, 0); cars.push(c);
+    c.speed = Math.min(lane.limit * (params.trafficSpeed ?? 1), Math.sqrt(4 * Math.max(0, lane.length - s - 6))); lane.cars.push(c); plan(c); pose(c, 0); cars.push(c);
   }
 
   // --- Driving
@@ -241,10 +241,10 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge } = {})
     return best && [best, gap - c.long];
   }
   function think(c) {
-    const { path: p } = c; const left = p.length - c.s - c.long; let limit = p.limit * c.eager; const next = c.route[0];
+    const { path: p } = c; const left = p.length - c.s - c.long; let limit = p.limit * c.eager * (params.trafficSpeed ?? 1); const next = c.route[0];
     if (!p.turn && next) limit = Math.min(limit, Math.sqrt(next.entry ** 2 + 4 * Math.max(0, left)));
     let push = c.speed > limit ? Math.max(-BRAKE, (limit - c.speed) * 3) : PULL * (1 - (c.speed / limit) ** 4);
-    const [front, gap] = leader(c); if (front) push = Math.min(push, follow(c, gap - c.long - front.long, front.speed, 2.2));
+    const [front, gap] = leader(c); if (front) push = Math.min(push, follow(c, gap - c.long - front.long, front.speed, params.trafficGap ?? 2.2));
     if (!p.turn && next && !c.granted) {
       const first = !front || front.path !== p || front.granted; // nobody between here and the line still waiting
       if (left < (c.speed * c.speed) / 4.4 + 9 && !(first && ask(c, next, left))) push = Math.min(push, follow(c, left + 0.8, 0, 0.8));

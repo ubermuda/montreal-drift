@@ -12,6 +12,15 @@ npm test
 Keyboard: W drive, S brake/reverse, A/D steer, Space + turn to drift, R restart, T show/hide sliders, wheel zoom.
 Gamepad: RT drive, LT brake/reverse, left stick steer, A or RB drift, Y restart.
 
+## Tuning
+
+Press **T** to open the panel. Search for a setting or expand a group. Use the arrow keys on a focused slider for small changes. The curved arrow restores one setting. Escape clears the search, then closes the panel.
+
+The lot shares handling, camera and tyre effects with the city. Open `/city.html` during development for traffic, parking, collisions, breakables, Heat and nitro. Changes apply as you drive, except curb parking, which is laid out on page load. The frame limit changes rendering only.
+
+The browser saves overrides locally. **Copy values** and **Paste** transfer a complete setup, including the frame limit. **Reset all** restores the defaults on both pages at the same origin.
+
+
 ## Where the default numbers come from
 
 On 2026-12-27 Toronto Drift's starting coupe was driven with scripted key presses in Chrome at 60 fps.

@@ -98,11 +98,12 @@ function draw(alpha, dt, time) {
   const fx = -Math.sin(yaw); const fz = -Math.cos(yaw); const rx = Math.cos(yaw); const rz = -Math.sin(yaw);
   const tx = -Math.sin(now.travel); const tz = -Math.cos(now.travel);
   const work = Math.min(1, Math.abs(now.slide) * 1.4 + (controls.throttle && now.speed < 60 ? 0.35 : 0));
-  puff += dt * Math.min(1, Math.abs(ms) / 6) * (18 + work * 150);
+  puff += dt * params.snowSpray * Math.min(1, Math.abs(ms) / 6) * (18 + work * 150);
   const count = Math.min(12, Math.floor(puff)); puff -= Math.floor(puff);
+  if (!params.trackInk) tracks.lift();
   [-0.8, 0.8].forEach((side, i) => {
     const x = now.x - fx * 1.3 + rx * side; const z = now.z - fz * 1.3 + rz * side;
-    if (Math.abs(ms) > 0.3) tracks.add(i, x, z, -tz, tx, 0.28 + work * 0.35);
+    if (params.trackInk && Math.abs(ms) > 0.3) tracks.add(i, x, z, -tz, tx, (0.28 + work * 0.35) * params.trackInk);
     for (let n = 0; n < count; n++) if ((puffs + n) % 2 === i) spray.emit(x, z, tx * ms * 0.35, tz * ms * 0.35, 0.5 + work * 0.8);
   });
   puffs += count;

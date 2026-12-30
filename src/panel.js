@@ -124,7 +124,7 @@ export function createPanel(root, params, settings, city = false) {
     if (e.target === search || ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(e.code)) e.stopPropagation();
     if (e.key === 'Escape' && !e.isComposing) {
       e.stopPropagation();
-      if (e.target === search && search.value) { search.value = ''; search.oninput(); }
+      if (e.target === search && search.value) { e.preventDefault(); search.value = ''; search.oninput(); }
       else { document.getElementById('toggle').click(); document.getElementById('toggle').focus(); }
     }
   });

@@ -35,7 +35,7 @@ const POSTS = {
 };
 
 // Cones weigh next to nothing: they fly off and the car hardly notices.
-const CONE = { radius: 0.25, base: 0.31, tall: 1, lying: 1.83, slows: 0.012 }; // lying: tilt at which base edge and tip both touch the ground
+const CONE = { radius: 0.25, base: 0.31, tall: 1, lying: 1.83 }; // lying: tilt at which base edge and tip both touch the ground
 
 /**
  * Lamps and trees give way. In m/s of speed straight into them: a hit under `from` leaves no mark, one over `at` snaps them
@@ -68,7 +68,7 @@ function distance(x, z, ax, az, bx, bz) {
   return Math.hypot(x - ax - dx * t, z - az - dz * t);
 }
 
-export function createSolids(scale = 1, bridge) {
+export function createSolids(scale = 1, bridge, params = {}) {
   const grid = new Map(); const streets = new Map(); /* by tile */ let cars = []; const awake = new Set(); const carGrid = new Map();
   const shoved = new Set(); let cones = []; const flying = new Set(); const coneGrid = new Map();
   const me = createBody(2.1, 0.88, 1);
@@ -103,10 +103,12 @@ export function createSolids(scale = 1, bridge) {
 
   /** A car runs into a lamp or tree. True if it snaps. */
   function strike(p, a, into, nx, nz) {
-    const g = GIVES[p.type]; const from = g.from; const torn = burning && a === me && into > FIRE.from; if (into < from && !torn) return false;
+    const g = GIVES[p.type]; const strength = params.postStrength ?? 1;
+    const from = g.from * strength; const at = p.at * strength;
+    const torn = burning && a === me && into > FIRE.from; if (into < from && !torn) return false;
     hurt.add(p); swaying.add(p); p.stale = true;
-    if (!torn && into < p.at * (1 - 0.45 * p.damage)) {
-      const hard = Math.min(1, (into - from) / (p.at - from)); p.damage = Math.min(1, p.damage + 0.15 + 0.6 * hard);
+    if (!torn && into < at * (1 - 0.45 * p.damage)) {
+      const hard = Math.min(1, (into - from) / (at - from)); p.damage = Math.min(1, p.damage + 0.15 + 0.6 * hard);
       p.toX -= nx * g.lean * (0.25 + 0.75 * hard); p.toZ -= nz * g.lean * (0.25 + 0.75 * hard);
       const most = Math.min(1, (g.lean * 1.3) / Math.hypot(p.toX, p.toZ)); p.toX *= most; p.toZ *= most;
       p.sx -= nx * into * 0.12; p.sz -= nz * into * 0.12; return false;
@@ -160,8 +162,9 @@ export function createSolids(scale = 1, bridge) {
 
     const vx = a.vx + a.w * az - (b ? b.vx + b.w * bz : 0); const vz = a.vz - a.w * ax - (b ? b.vz - b.w * bx : 0);
     const into = -(vx * nx + vz * nz); if (into <= 0) return;
-    const { bounce, drag } = FEEL[kind];
-    const j = snapped ? Math.min(into / give, (GIVES[p.type].costs + GIVES[p.type].robs * into) / a.lighter) : ((1 + (into > 1.5 ? bounce : 0)) * into) / give;
+    const bounce = FEEL[kind].bounce * (params.rebound ?? 1);
+    const drag = FEEL[kind].drag * (params.scrape ?? 1);
+    const j = snapped ? Math.min(into / give, (GIVES[p.type].costs + GIVES[p.type].robs * into) * (params.breakCost ?? 1) / a.lighter) : ((1 + (into > 1.5 ? bounce : 0)) * into) / give;
     // Drag along the surface: never more than it takes to stop the sliding.
     const tx = -nz; const tz = nx; const as = az * tx - ax * tz; const bs = bz * tx - bx * tz;
     const slip = -(vx * tx + vz * tz) / (a.lighter + as * as * a.looser + (b ? b.lighter + bs * bs * b.looser : 0));
@@ -371,7 +374,7 @@ export function createSolids(scale = 1, bridge) {
     const along = vx * dirX + vz * dirZ; const roll = car.speed >= 0 ? Math.max(0, along) : along; car.speed = roll / unit; vx -= dirX * roll; vz -= dirZ * roll;
     const skid = Math.hypot(vx, vz); const keep = skid > 0.02 ? (Math.max(0, skid - 9 * dt) / skid) * Math.exp(-3 * dt) : 0;
     car.pushX = vx * keep; car.pushZ = vz * keep;
-    const spin = Math.max(-MAX_SPIN, Math.min(MAX_SPIN, car.spin + me.w - w)) * Math.exp(-dt / 0.28);
+    const spin = Math.max(-MAX_SPIN, Math.min(MAX_SPIN, car.spin + me.w - w)) * Math.exp(-dt / (params.spinTime ?? 0.28));
     car.spin = Math.abs(spin) > 0.01 ? spin : 0;
   }
 
@@ -428,7 +431,7 @@ export function createSolids(scale = 1, bridge) {
       const unit = worldScale / 3.6; const v = car.speed * unit;
       Object.assign(me, { x: car.x, z: car.z, yaw: car.heading + car.slide, vx: car.pushX - Math.sin(car.travel) * v, vz: car.pushZ - Math.cos(car.travel) * v, w: car.yawRate + car.spin });
       const hits = knockCones(me); if (!hits) return;
-      if (!burning) car.speed *= (1 - CONE.slows) ** hits;
+      if (!burning) car.speed *= (1 - (params.coneLoss ?? 1.2) / 100) ** hits;
       worst ??= { kind: 'cone', power: 1, x: car.x + Math.sin(me.yaw) * -2, z: car.z - Math.cos(me.yaw) * 2, nx: 0, nz: 0 };
     },
 

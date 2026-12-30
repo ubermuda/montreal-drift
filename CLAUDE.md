@@ -41,3 +41,5 @@ Follow [the topography checklist](CONTRIBUTING.md#include-the-topography-of-ever
 
 [tools/map/README.md](tools/map/README.md) explains the map, collisions, traffic, Heat and GPS; [docs/handling.md](docs/handling.md) the car. Run `npm test` before you finish.
 Buildings are found by `src/city/registry.js`, shown by `buildings.js`, and `plain.js` leaves the plain block out of a tile when it loads.
+
+When adding a tunable gameplay feature, include its sliders in `src/params.js`, grouped by feature. Keep the existing behaviour as the default. Connect the controls to the simulation or rendering code and test the default and a changed value. Label settings that require a reload.

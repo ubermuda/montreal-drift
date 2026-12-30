@@ -32,24 +32,44 @@ export const PARAMS = {
   reverseSpeed: ['Speed', 'Reverse top speed', 58, 10, 120, 1, ''],
   worldScale: ['Speed', 'Ground covered', 1, 0.5, 2, 0.05, 'Distance travelled for the speed shown.'],
 
-  view: ['View', 'Rendering distance', 480, 200, 2000, 20, 'Metres you can see before the haze closes, downtown page only. Farther is more work for the computer.'],
+  view: ['View', 'Rendering distance', 480, 200, 2000, 20, 'Metres you can see before the haze closes. Farther is more work for the computer.'],
 
-  traffic: ['Traffic', 'Cars around you', 36, 0, 80, 1, 'Moving cars within about 300 m, downtown page only. 0 is an empty city.'],
+  traffic: ['Traffic', 'Cars around you', 36, 0, 80, 1, 'Moving cars within about 300 m. 0 is an empty city.'],
+
+  parkedDensity: ['Traffic', 'Curb parking', 1, 0, 1, 0.05, 'Share of available curb spaces used. Reload the page to apply.'],
+  trafficSpeed: ['Traffic', 'Cruising speed', 1, 0.5, 1.25, 0.05, 'Multiplier for moving traffic. Drivers still brake for obstacles and turns.'],
+  trafficGap: ['Traffic', 'Queue spacing', 2.2, 1.5, 6, 0.1, 'Metres between stopped vehicles in the same lane.'],
+
+  rebound: ['Collisions', 'Bounce', 1, 0, 2, 0.05, 'Multiplier for rebound from walls, cars and posts.'],
+  scrape: ['Collisions', 'Scrape friction', 1, 0, 2, 0.05, 'Drag along walls and other surfaces. Zero lets you slide freely.'],
+  spinTime: ['Collisions', 'Spin recovery', 0.28, 0.05, 0.7, 0.01, 'Seconds for crash spin to fade by about two thirds.'],
+
+  postStrength: ['Breakables', 'Break strength', 1, 0.5, 2, 0.05, 'Scales how hard you must hit lamps, trees and hydrants to bend or break them.'],
+  breakCost: ['Breakables', 'Breaking slowdown', 1, 0, 2, 0.05, 'Speed lost when breaking through a post.'],
+  coneLoss: ['Breakables', 'Cone slowdown', 1.2, 0, 10, 0.1, 'Percent of speed lost per cone knocked over.'],
+
+  snowSpray: ['Effects', 'Tyre spray', 1, 0, 2, 0.05, 'Amount of snow thrown by the rear wheels.'],
+  trackInk: ['Effects', 'Tyre marks', 1, 0, 1.25, 0.05, 'Strength of fresh tracks in the snow.'],
+  impactSnow: ['Impacts', 'Snow bursts', 1, 0, 2, 0.05, 'Snow thrown up by impacts and falling objects.'],
+  impactJolt: ['Impacts', 'Body shake', 1, 0, 2, 0.05, 'How far the body rocks after a collision.'],
 
   missGap: ['Heat', 'Near miss distance', 2, 0.3, 4, 0.1, 'Most metres of air between you and a moving car.'],
   missHeat: ['Heat', 'Heat per near miss', 25, 2, 100, 1, '% of the meter for a middling pass. Closer, faster and in a row gives more.'],
   threadBonus: ['Heat', 'Threading bonus', 1.5, 1, 5, 0.25, 'Between two moving cars: this many times what the two passes would give.'],
   streakTime: ['Heat', 'Time to keep a streak', 8, 1, 30, 1, 'Seconds to find the next near miss before the bonus is lost.'],
-  heatLoss: ['Heat', 'Cooling', 1.5, 0, 10, 0.5, '% of the meter lost per second, from 4 seconds after the last near miss.'],
+  heatLoss: ['Heat', 'Cooling', 1.5, 0, 10, 0.5, '% of the meter lost per second, once the cooling delay ends.'],
+  coolDelay: ['Heat', 'Cooling delay', 4, 0, 15, 0.5, 'Seconds before the meter starts cooling.'],
+  driftHeat: ['Heat', 'Heat from drifts', 4, 0, 15, 0.5, 'Percent per second for sustained drifts, up to half the meter.'],
   fireTime: ['Heat', 'Seconds on fire', 8, 2, 30, 1, 'A near miss adds up to 3 back.'],
-  nitroPush: ['Heat', 'Nitro push', 50, 10, 150, 5, 'km/h gained per second on top of the engine.'],
-  nitroTop: ['Heat', 'Nitro extra top speed', 60, 0, 150, 5, 'km/h above the normal top speed.'],
-  nitroTime: ['Heat', 'Seconds of nitro', 3.5, 1, 15, 0.5, 'How long a full meter lasts.'],
+  nitroStart: ['Nitro', 'Starting charge', 8, 0, 50, 1, 'Percent of the meter needed to start boosting.'],
+  nitroPush: ['Nitro', 'Nitro push', 50, 10, 150, 5, 'km/h gained per second on top of the engine.'],
+  nitroTop: ['Nitro', 'Nitro extra top speed', 60, 0, 150, 5, 'km/h above the normal top speed.'],
+  nitroTime: ['Nitro', 'Seconds of nitro', 3.5, 1, 15, 0.5, 'How long a full meter lasts.'],
 
   camLag: ['Camera', 'Camera lag', 0.1, 0, 0.8, 0.01, 'Higher lets the car turn further before the view follows.'],
   camSlide: ['Camera', 'Look into slide', 0, 0, 1, 0.05, '0 follows the travel direction, 1 follows the nose.'],
   camDist: ['Camera', 'Distance', 8.2, 4, 20, 0.1, 'Metres.'],
-  camHeight: ['Camera', 'Height', 3.15, 1, 10, 0.1, 'Metres.'],
+  camHeight: ['Camera', 'Height', 3.15, 1, 10, 0.05, 'Metres.'],
   camPull: ['Camera', 'Pull back at speed', -0.45, -3, 6, 0.05, 'Extra metres at 100 km/h. Below 0 moves closer.'],
   camFov: ['Camera', 'Field of view', 92, 35, 110, 1, 'Wider makes the road rush by faster. Move the camera closer to match.'],
 };
