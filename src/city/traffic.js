@@ -9,10 +9,11 @@
 // come to rest its driver pulls back into the lane, or gives up if the hit was hard or the car faces the wrong way.
 import { createBody } from './solid.js';
 
-/** hl, hw: half length and width in metres. often: share of the traffic. */
+/** hl, hw: half length and width in metres. often: relative weight. Optional roads restrict spawning and guide turns. */
 export const KINDS = [
   { name: 'car', hl: 2.15, hw: 0.88, mass: 1.15, often: 0.5 }, { name: 'taxi', hl: 2.15, hw: 0.88, mass: 1.15, often: 0.17 },
   { name: 'suv', hl: 2.3, hw: 0.94, mass: 1.4, often: 0.18 }, { name: 'van', hl: 2.75, hw: 1, mass: 1.9, often: 0.15 },
+  { name: 'bus', hl: 5.95, hw: 1.25, mass: 12, often: 0.065, roads: ['primary', 'secondary', 'trunk'], axle: 3 },
 ];
 /** Cruising speed in km/h and how busy each kind of street is. Quiet streets stay mostly free for drifting. */
 const STREETS = {
@@ -29,6 +30,12 @@ const BACK = 5; // metres driven to steer (most of the way) back into the lane
 const WRECKED = 7; // a hit that changes a car's speed by more than this, in m/s, ends its trip
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+function pickKind(lane, roll) {
+  const eligible = KINDS.filter((k) => !k.roads || k.roads.includes(lane.kind));
+  let pick = roll * eligible.reduce((sum, k) => sum + k.often, 0);
+  return KINDS.indexOf(eligible.find((k) => (pick -= k.often) < 0) ?? eligible.at(-1));
+}
 
 function path(points) {
   const at = [0]; for (let i = 2; i < points.length; i += 2) at.push(at.at(-1) + Math.hypot(points[i] - points[i - 2], points[i + 1] - points[i - 1]));
@@ -164,7 +171,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, params
     return along(p, s, out);
   }
   function pose(c, dt) {
-    ahead(c, c.s + AXLE, a); ahead(c, c.s - AXLE, b);
+    ahead(c, c.s + c.axle, a); ahead(c, c.s - c.axle, b);
     const x = (a.x + b.x) / 2 + c.offX; const z = (a.z + b.z) / 2 + c.offZ; const yaw = Math.atan2(-(a.x - b.x), -(a.z - b.z)) + c.offYaw;
     if (dt) { c.vx = (x - c.x) / dt; c.vz = (z - c.z) / dt; c.w = wrap(yaw - c.yaw) / dt; c.px = c.x; c.pz = c.z; c.pyaw = c.yaw; }
     else Object.assign(c, { px: x, pz: z, vx: 0, vz: 0, w: 0, pyaw: yaw });
@@ -172,7 +179,15 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, params
     c.x = x; c.z = z; c.yaw = dt ? c.pyaw + wrap(yaw - c.pyaw) : yaw; solids.join(c);
   }
   function plan(c) { // on entering a lane: which way at its end?
-    const open = c.path.turns.filter((t) => !deadEnd(t.exit)); const turns = open.length ? open : c.path.turns; let total = 0; for (const t of turns) total += t.likely;
+    const open = c.path.turns.filter((t) => !deadEnd(t.exit)); let turns = open.length ? open : c.path.turns;
+    const roads = KINDS[c.kind].roads;
+    if (roads) {
+      // Follow the main street where possible. At its end use a legal exit instead of vanishing.
+      const major = turns.filter((t) => roads.includes(t.exit.kind));
+      const straight = major.filter((t) => t.likely > 1);
+      if (major.length) turns = straight.length ? straight : major;
+    }
+    let total = 0; for (const t of turns) total += t.likely;
     let pick = random() * total; const t = turns.find((o) => (pick -= o.likely) < 0) ?? turns.at(-1); c.route = t ? [t, t.exit] : [];
   }
 
@@ -192,10 +207,10 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, params
     const spot = near[Math.floor(random() * near.length)]; const chance = random(); const roll = random(); if (!spot || chance > spot.lane.busy) return;
     const { lane, s, x, z } = spot; const d = Math.hypot(x - player.x, z - player.z); if (d < (anywhere ? 32 : 60) || d > FAR || deadEnd(lane) || solids.indoors(x, z)) return;
     if (lane.cars.some((o) => Math.abs(o.s - s) < 15) || blocks.some((o) => Math.hypot(o.x - x, o.z - z) < 9) || (!anywhere && seen(x, z))) return;
-    let kind = 0; for (let r = roll; kind < KINDS.length - 1 && (r -= KINDS[kind].often) >= 0;) kind++;
+    const kind = pickKind(lane, roll);
     const { hl, hw, mass } = KINDS[kind];
     const c = Object.assign(createBody(hl, hw, mass), {
-      id: made++, kind, long: hl, paint: Math.floor(random() * 997), eager: 0.88 + random() * 0.24, state: 'drive', path: lane, last: null, route: [], s, speed: 0, push: 0, room: 1e9,
+      id: made++, kind, long: hl, axle: KINDS[kind].axle ?? AXLE, paint: Math.floor(random() * 997), eager: 0.88 + random() * 0.24, state: 'drive', path: lane, last: null, route: [], s, speed: 0, push: 0, room: 1e9,
       offX: 0, offZ: 0, offYaw: 0, asking: null, holds: [], granted: false, ready: false, asked: 0, stuck: 0, rest: 0, braking: false,
     });
     c.speed = Math.min(lane.limit * (params.trafficSpeed ?? 1), Math.sqrt(4 * Math.max(0, lane.length - s - 6))); lane.cars.push(c); plan(c); pose(c, 0); cars.push(c);
@@ -231,7 +246,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, params
     const reach = Math.min(38, 7 + c.speed * 1 + (c.speed * c.speed) / 7); let best = null; let gap = Infinity;
     for (const o of blocks) {
       if (bridge?.separated(c, o)) continue;
-      if (o === c || Math.hypot(o.x - c.x, o.z - c.z) > reach + 6) continue;
+      if (o === c || Math.hypot(o.x - c.x, o.z - c.z) > reach + c.long + o.hl + 1) continue;
       const sin = Math.sin(o.yaw); const cos = Math.cos(o.yaw); const wide = c.hw + 0.55;
       for (let d = c.long + 0.3; d < c.long + reach && d < gap; d += 1.1) {
         const fade = Math.exp(-d / BACK); ahead(c, c.s + d, a); const dx = a.x + c.offX * fade - o.x; const dz = a.z + c.offZ * fade - o.z;
@@ -274,7 +289,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, params
     for (const p of [c.path, ...c.route]) for (let s = 0; s <= p.length; s += 0.5) { along(p, s, a); const d = Math.hypot(a.x - c.x, a.z - c.z); if (d < best) { best = d; where = { p, s }; } }
     if (best > 5) return false;
     const { p, s } = where; const old = { path: c.path, route: c.route, s: c.s }; const all = [c.path, ...c.route]; const route = all.slice(all.indexOf(p) + 1);
-    Object.assign(c, { path: p, route, s, offX: 0, offZ: 0, offYaw: 0 }); ahead(c, s + AXLE, a); ahead(c, s - AXLE, b);
+    Object.assign(c, { path: p, route, s, offX: 0, offZ: 0, offYaw: 0 }); ahead(c, s + c.axle, a); ahead(c, s - c.axle, b);
     const yaw = wrap(c.yaw - Math.atan2(-(a.x - b.x), -(a.z - b.z)));
     const clear = !p.cars.some((o) => Math.abs(o.s - s) < o.long + c.long + 2.5) && (!p.turn || [...p.junction.held.values()].every((t) => !cross(t, p)));
     if (Math.abs(yaw) > 1 || !clear) { Object.assign(c, old); return Math.abs(yaw) <= 1; }
