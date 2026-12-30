@@ -127,7 +127,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 .city [popover] a { color: var(--ui-accent); text-decoration: none; }
 .city [popover] a:hover { text-decoration: underline; }
 .city #credit, .city #guide p { font-size: 13px; color: var(--ui-muted); margin: 12px 0; line-height: 1.6; }
-.city #guide #report { margin: 8px 0 0; width: 100%; padding: 0 8px; min-height: 44px; background: #ffffff0a; color: var(--ui-accent); font-size: 14px; font-weight: 550; }
+.city #guide #report { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0 0; width: 100%; padding: 0 8px; min-height: 44px; background: #ffffff0a; color: var(--ui-accent); font-size: 14px; font-weight: 550; }
 .city #guide details { color: var(--ui-muted); }
 .city #guide summary { min-height: 40px; }
 .city #guide summary::-webkit-details-marker { display: none; }

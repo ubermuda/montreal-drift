@@ -39,6 +39,8 @@
 #feedback fieldset label:has(:checked) { color: var(--accent); background: #ffbd8510; border-color: var(--accent) }
 #feedback [data-position] { display: flex; gap: 9px; align-items: center; cursor: pointer; min-height: 40px }
 #feedback input[type=checkbox] { margin: 0; width: 18px; height: 18px; min-height: 18px; flex: none; accent-color: var(--accent) }
+#feedback :is(button:not(.heading button), fieldset span) .ui-icon { margin-right: 6px }
+#feedback .buttons { flex-wrap: wrap }
 #feedback .heading button { border: none; background: none; font-size: 22px; padding: 0; width: 44px; flex: none }
 #feedback .send { background: var(--accent); color: #191725 }
 #feedback button:disabled { opacity: .65; cursor: wait }

@@ -76,8 +76,9 @@
 .gallery .views { gap: 4px; margin-right: auto }
 .gallery .views button { padding-inline: 7px }
 .gallery #report, .gallery .report { padding: 0; border: none; font-size: 14px; color: var(--muted) }
-.gallery #report { margin-left: auto; color: var(--accent) }
+.gallery #report { color: var(--accent) }
 .gallery .report { font-size: 13px }
+.gallery :is(#report,.report) svg { margin-right: 5px }
 .gallery :is(#report,.report):hover { text-decoration: underline; text-underline-offset: 3px }
 .gallery .actions a { padding-block: 11px }
 .gallery .actions a[href]:hover, .gallery footer a { text-decoration: underline; text-underline-offset: 3px }

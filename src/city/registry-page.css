@@ -36,6 +36,7 @@ header .repo:hover { text-decoration:underline }
 h1,h2,p { margin:0 }
 h1 { font-size:clamp(22px,3vw,30px); line-height:1.2; letter-spacing:-.035em }
 h2 { font-size:16px; letter-spacing:-.015em }
+#report svg { margin-right:5px }
 #report { font-size:14px; color:var(--accent); padding-block:10px }
 .guide,#about { font-size:14px; color:var(--muted); padding-block:8px }
 .guide:hover,#about:hover { color:var(--accent) }

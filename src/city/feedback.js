@@ -1,6 +1,10 @@
+import { Box, Bug, Check, Eye, Pencil, RotateCw, Send, X } from 'lucide';
+import { icon } from '../icons.js';
 import markup from './feedback.html?raw';
 import './feedback.css';
 import { feedbackData, sendFeedback } from './feedback-data.js';
+
+document.getElementById('report').prepend(icon(Bug));
 
 // In-memory only. A draft belongs to its original site or driving snapshot.
 const drafts = new Map();
@@ -26,6 +30,12 @@ function setup(dialog, context, key) {
   const review = find('[data-review]'), success = find('[data-success]');
   const send = find('[data-send]'), edit = find('[data-edit]'), error = find('[role=alert]');
   const heading = find('h2');
+  find('.heading button').append(icon(X, 20));
+  find('[value=bug] + span').prepend(icon(Bug));
+  find('[value=model] + span').prepend(icon(Box));
+  find('form .send').prepend(icon(Eye));
+  find('[data-success] button').prepend(icon(Check));
+  edit.prepend(icon(Pencil));
   const { siteId, name, address, position, street } = context;
   if (siteId) {
     find('[data-site]').hidden = false;
@@ -86,7 +96,7 @@ function setup(dialog, context, key) {
     find('[data-context]').textContent = [data.location, data.siteId,
       p && 'Game position · x ' + p.x + ', z ' + p.z + ', heading ' + p.heading + ' rad'].filter(Boolean).join('\n');
     error.textContent = '';
-    send.textContent = 'Send anonymously';
+    send.replaceChildren(icon(Send), 'Send anonymously');
     show(review, data.type === 'bug' ? 'Review bug report' : 'Review model request');
   };
   edit.onclick = () => show(form, 'Feedback');
@@ -108,7 +118,7 @@ function setup(dialog, context, key) {
       error.textContent = 'Delivery couldn’t be confirmed. Your draft is here while this page stays open.';
     }
     send.disabled = edit.disabled = false;
-    send.textContent = 'Retry';
+    send.replaceChildren(icon(RotateCw), 'Retry');
     if (dialog.open) send.focus();
   };
 }
