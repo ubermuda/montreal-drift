@@ -13,6 +13,7 @@ import { splitBanks, bankMaterial } from './banks.js';
 import { createHalos, haloMaterial, poolMaterial } from './glow.js';
 import { createSurface } from './surface.js';
 import { sidewalkRuns } from './sidewalks.js';
+import { createSports } from './sports.js';
 import { applyFurniture, loadFurniture } from './furniture-tiles.js';
 import { createParking } from './parking.js';
 import parkingUrl from './parking.json?url';
@@ -94,6 +95,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge, params);
   const sidewalks = new Set();
+  const sports = createSports(ground);
   const bixi = createBixi(props, ground, scale, solids, sidewalks);
   bridge.addPiers(solids);
   if (!plain) addStationWalls(solids, UNIT);
@@ -103,6 +105,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const trees = models.slice(0, 3).map(({ attributes: { color } }) => ({ color, original: color.array.slice() }));
   function setSeason(state) {
     surface.setSeason(state);
+    sports.setSeason(state);
     snowbank.visible = state.snowCover >= .5;
     trees.forEach(({ color, original }, type) => {
       const tint = type === 0 ? [.07, .28, .21] : state.foliage ? [.77, .23, .09] : [.19, .46, .21];
@@ -123,6 +126,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
     const geo = new THREE.BufferGeometry();
     applyFurniture(tile, info, furniture);
+    sports.reserve(tile, info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
     const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
@@ -142,6 +146,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const shining = [...heads, ...beacons(tile.verts).map((p) => ({ ...p, y: p.y + ground(info.x + p.x, info.z + p.z) }))];
     const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
     if (!plain) addPlexApproach(group, info, ground, solids, props);
+    const pitches = sports.add(group, info, tile);
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
     for (const r of runs) sidewalks.add(r);
@@ -178,7 +183,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, own: [geo, banks, storefronts], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, own: [geo, banks, storefronts, pitches], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     bixi.drop(info);
