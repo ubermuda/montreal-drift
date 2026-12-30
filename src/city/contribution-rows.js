@@ -1,5 +1,6 @@
 // Registry only. This module also runs in Node without Vite, WebGL or the network.
 import { mergeOutdoorRows } from './outdoor-rows.js';
+import { mergeHospitals } from './hospital-rows.js';
 import { cycleRows } from './cycle-rows.js';
 import { surfaceRows, surfaceNote } from './road-surface-rows.js';
 import { outside, worldOutlines } from './plain.js';
@@ -59,6 +60,7 @@ function replacements(entries, coverage) {
 }
 
 export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index,
+  hospitals = [], visibleEntrances = [],
   surfaces, cycles = [], cyclePresence, pilot = [], outdoorRows = [], inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
   const { header, tiles } = index;
   const { covered, centres } = replacements(entries,header.coverage);
@@ -166,6 +168,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     else if (row.query===row.id) row.status = 'Research';
   }
   const { added, aliases } = mergeOutdoorRows(leads.values(), models, outdoorRows, areaFor);
+  rows.push(...mergeHospitals(hospitals,leads,models,aliases,visibleEntrances));
   rows.push(...named,...leads.values(),...models.values());
   for (const row of ordinary) rows.push(row);
   for (const row of added) rows.push(row);
@@ -228,6 +231,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     'Streets group identical GPS names. Crossings group connected bridge paths. Site means the visual work needs review, even where a road or deck is drivable.',
     '© OpenStreetMap contributors (ODbL), Ville de Montréal (CC BY 4.0), Natural Resources Canada. See the data guide for sources and scope.'
   ];
+  if (hospitals.length) notes.push(hospitals.length+' hospital records include a campus, facilities, long-term care and a pavilion. Selected Montréal installations from MSSS M02 (CC BY 4.0) and MUHC. Locations are estimates. Entrance addresses do not imply visible doors or current services.');
   if (surfaces) notes.push(surfaceNote(surfaces));
   if (cycles.length) {
     const rev = segments.filter(row => row.provenance.rev).length;
