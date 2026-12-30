@@ -20,6 +20,8 @@ Work only here. Never edit or commit `public/city/` or rebuild the map. Even dry
 
 ## 2. Locate the work
 
+[Choose a city task](docs/contribute-city.md) for the relevant files, examples and focused tests, from bike paths to sound and menus.
+
 For site work, search the [Compendium](https://montreal-drift.pages.dev/compendium), gallery, issues and PRs by address, alternate names and stable ID. Check nearby entrances and existing models. Verify the footprint and front against the actual site.
 
 ```sh
