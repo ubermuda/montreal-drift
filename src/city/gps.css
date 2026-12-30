@@ -15,6 +15,9 @@
 #gps-find input { width:100%; background:#100d29; color:inherit; border:1px solid var(--line); border-radius:8px;
   padding:12px; font:inherit; font-size:17px; caret-color:#4dff9e; }
 #gps-find input::placeholder { color:#d5c7e2; }
+#gps-nearby { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+#gps-find #gps-nearby button { padding:7px 10px; background:#302750; font-size:13px; }
+#gps-find #gps-nearby button:hover { color:#4dff9e; border-color:#4dff9e; }
 #gps-list { list-style:none; margin:10px -4px 0; padding:4px; max-height:48dvh; overflow:auto; }
 #gps-list:empty { display:none; }
 #gps-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px; padding:6px; border-radius:10px; }

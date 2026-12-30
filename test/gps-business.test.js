@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { businessSearch } from '../src/city/gps-business.js';
+
+const shop = (id,name,x,kind='supermarket',brand=name) => ({
+  id, name, x, z:0, kind, brand, address:'50 Rue Sainte-Catherine', area:'Montréal',
+});
+const groceries = [
+  shop('store:1','Marché du Nord',100,'supermarket','IGA'),
+  shop('store:2','IGA Extra',-5,'supermarket','IGA'),
+  shop('store:2','IGA Extra',-5,'supermarket','IGA'),
+  shop('store:3','Metro Plus',35,'supermarket','Metro'),
+  shop('store:4','Dépanneur des Pins',2,'depanneur'),
+  shop('store:5','Provigo Le Marché',22,'supermarket','Provigo'),
+  shop('store:6','Les fruits',-37,'fruiterie'),
+];
+const places = [['Peel','metro',7,1],['Station Peel · 2','landmark',6,2],
+  ['IGA Extra','supermarket',-5,0],['Station Mont-Royal','landmark',8,2]];
+const ordinary = [{label:'1455 Rue Peel',note:'Address',street:41,x:5,z:2}];
+function setup() {
+  const calls = [];
+  const lookup = businessSearch(()=>ordinary, places, {
+    grocery:async()=>{ calls.push('grocery'); return groceries; },
+    cafe:async()=>{ calls.push('cafe'); return [shop('aw','A&W',2,'fast_food'),shop('cup','Second Cup',4,'cafe')]; },
+    fuel:async()=>{ calls.push('fuel'); return [shop('fuel:1','Esso',9,'fuel'),shop('fuel:2','Petro-Canada',-1,'fuel')]; },
+  });
+  const ids = async (q,x=0)=>(await lookup(q,x,0)).map(r=>r.id);
+  return {lookup,ids,calls};
+}
+
+test('lazy GPS inventory retains addresses, IDs, branch locations and nearby order after moving', async () => {
+  const {lookup,ids,calls} = setup();
+  assert.equal(await lookup('1455 Peel',0,0),ordinary);
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(await ids('IGA'),['store:2','store:1']);
+  assert.deepEqual(await ids('I.G.A.',90),['store:1','store:2']);
+  assert.deepEqual(await ids('Provigo ste-catherine'),['store:5']);
+  assert.deepEqual(await ids('provigo le marché'),['store:5']);
+  assert.deepEqual(await ids('supermarchés'),['store:2','store:5','store:3','store:1']);
+  assert.deepEqual(await ids('fruiterie'),['store:6']);
+  assert.deepEqual(await ids('épiceries'),['store:2','store:5','store:3','store:6','store:1']);
+  assert.equal((await ids('marché du nord'))[0],'store:1');
+  for (const q of ['dépanneur','depanneurs','dép','convenience store','dep pins']) {
+    assert.deepEqual(await ids(q),['store:4']);
+  }
+  const [r] = await lookup('iga extra',0,0);
+  assert.equal(r.street,-1);
+  assert.equal(r.x,-5);
+  assert.match(r.note,/Supermarket · 50 Rue Sainte-Catherine/);
+  assert.deepEqual(calls,['grocery']);
+});
+
+test('the Metro grocery banner and métro stops stay distinguishable', async () => {
+  const {lookup,ids,calls} = setup();
+  assert.deepEqual(await ids('station de métro Peel'),['metro:peel']);
+  assert.deepEqual(await ids('métro stations'),['metro:peel','metro:mont royal']);
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(await ids('metro peel'),['metro:peel']);
+  assert.deepEqual(await ids('Metro supermarket'),['store:3']);
+  assert.deepEqual(await ids('métro plus'),['store:3']);
+  const mixed = await lookup('Metro',0,0);
+  assert.match(mixed[0].note,/Supermarket/);
+  assert.match(mixed[1].note,/Métro station/);
+});
+
+test('A&W, Second Cup and fuel variants each load only their own inventory', async () => {
+  const {ids,calls} = setup();
+  for (const q of ['A&W','a w','A et W','AW']) assert.deepEqual(await ids(q),['aw']);
+  assert.deepEqual(await ids('Second Cup'),['cup']);
+  assert.deepEqual(calls,['cafe']);
+  for (const q of ['essence','station-service',"station d’essence",'gas stations','gasoline','fuel']) {
+    assert.deepEqual(await ids(q),['fuel:2','fuel:1']);
+  }
+  assert.deepEqual(await ids('Petro Canada'),['fuel:2']);
+  assert.deepEqual(calls,['cafe','fuel']);
+});
+
+test('an unavailable optional list falls back to local GPS data without disrupting other searches', async () => {
+  const lookup = businessSearch(()=>ordinary, places,{grocery:async()=>{ throw Error('offline'); }});
+  assert.equal((await lookup('IGA',0,0))[0].label,'IGA Extra');
+  assert.equal(await lookup('1455 Rue Peel',0,0),ordinary);
+});
