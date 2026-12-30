@@ -1,0 +1,196 @@
+// Registry only. This module also runs in Node without Vite, WebGL or the network.
+import { outside, worldOutlines } from './plain.js';
+
+function nearest(labels, x, z) {
+  if (x == null || z == null) return '';
+  let name = '', best = Infinity;
+  for (let i=0; i<labels.length; i++) {
+    const label = labels[i];
+    const d = (label[1]-x)**2 + (label[2]-z)**2;
+    if (d < best) { best = d; name = label[0]; }
+  }
+  return name;
+}
+
+const lines = text => text.trimEnd().split(/\r?\n/).slice(1).map(line=>line.split('\t'));
+const fold = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,'');
+const addressKey = s => fold(s.replace(/^(\d+)-\d+ /,'$1 '));
+
+export function decodeIndex(text) {
+  const [first,...tiles] = text.split('\n');
+  const header = JSON.parse(first);
+  if (header.version !== 1 || tiles.length > header.counts.tiles) throw Error('Unexpected footprint index');
+  return { header, tiles };
+}
+
+function lead(fields, category) {
+  const [status,name,,address,area,query,owner,slug,source] = fields;
+  const gps = source.split(';').find(id=>/^G-?\d+,-?\d+$/.test(id));
+  const coord = /^x (-?\d+), z (-?\d+)$/.exec(address);
+  const [x,z] = gps ? gps.slice(1).split(',').map(Number) : coord ? [+coord[1],+coord[2]] : [null,null];
+  return { id:'lead:'+source.split(';')[0], name, category, status, area, address, query, slug, owner, x,z };
+}
+
+// Replacement footprints in the frozen map were matched by actual triangles.
+// New models can opt in by exact ID. For new address-based contributions,
+// match their world bounding boxes to the decimetre before the next rebuild.
+function replacements(entries, coverage) {
+  const covered = new Map(), centres = new Map();
+  for (const { info, slug, landmark, steps } of entries) {
+    if (landmark || steps || (info.mode && info.mode !== 'replace')) continue;
+    for (const id of coverage[slug] || []) covered.set(id, slug);
+    if (info.footprint) covered.set(info.footprint,slug);
+    if (coverage[slug]) continue;
+    for (const ring of worldOutlines(info.blocks ? {...info,outlines:info.blocks} : info)) {
+      const [x,z] = [0,1].map(i=>{
+        const values = ring.map(p=>p[i]);
+        return Math.round((Math.min(...values)+Math.max(...values))*5);
+      });
+      centres.set(x*1000000+z,slug);
+    }
+  }
+  return { covered, centres };
+}
+
+export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index }) {
+  const { header, tiles } = index;
+  const { covered, centres } = replacements(entries,header.coverage);
+  const models = new Map();
+  const rows = [], leads = new Map(), byAddress = new Map(), byFootprint = new Map();
+  const areaFor = (x,z) => nearest(map.labels,x,z);
+  for (const {info,slug,kind} of entries) {
+    const {name,x,z} = info;
+    const status = info.mode==='isolated' ? 'Preview only' : 'In game';
+    models.set(slug,{id:'model:'+slug,name,category:kind,status,area:areaFor(x,z),
+      address:info.address || '',query:'',slug,owner:info.author || '',x,z});
+  }
+  const landmarks = entries.filter(e=>e.landmark?.ring.length)
+    .map(e=>({model:models.get(e.slug),ring:worldOutlines(e.info)[0]}));
+  for (const [source,category] of [[buildings,'Building leads'],[outdoors,'Outdoor sites']]) {
+    for (const fields of lines(source)) {
+      const row = lead(fields,category);
+      const model = models.get(row.slug);
+      if (model) {
+        if (!model.address) model.address = row.address;
+        if (row.area) model.area = row.area;
+        continue;
+      }
+      if (row.slug) throw Error('Missing registry model '+row.slug);
+      if (fields[8]==='T2') continue; // custom Jacques-Cartier span below
+      leads.set(row.id,row);
+      if (source===outdoors) continue;
+      const fp = fields[8].split(';').map(key=>header.links[key]).find(Boolean);
+      if (!fp && row.x != null) {
+        const host = landmarks.find(l=>outside(l.ring,row.x,row.z)<0);
+        if (host) {
+          leads.delete(row.id);
+          if (!host.model.name.includes(row.name)) host.model.name += ' · '+row.name;
+          continue;
+        }
+      }
+      if (fp) {
+        if (!byFootprint.has(fp)) byFootprint.set(fp,[]);
+        byFootprint.get(fp).push(row);
+      } else if (/^\d+/.test(row.address)) {
+        const key = addressKey(row.address);
+        // Homonyms and shared venues need human review.
+        byAddress.set(key,byAddress.has(key) ? null : row);
+      }
+    }
+  }
+
+  const ordinary = [], named = [], addressHits = new Map();
+  let available = 0, coveredCount = 0;
+  for (const tile of tiles) {
+    const [key,values] = JSON.parse(tile);
+    for (let i=0; i<values.length; i+=5) {
+      const id = 'fp:'+key+':'+values[i];
+      const x = values[i+1]/10, z = values[i+2]/10;
+      const slug = covered.get(id) || centres.get(values[i+1]*1000000+values[i+2]);
+      const linked = byFootprint.get(id);
+      if (slug) {
+        coveredCount++;
+        // A tenant in a finished block is not a second replacement task.
+        for (const item of linked || []) {
+          leads.delete(item.id);
+          const model = models.get(slug);
+          if (!model.name.includes(item.name)) model.name += ' · '+item.name;
+        }
+        continue;
+      }
+      available++;
+      const street = header.labels[values[i+3]];
+      const address = street ? values[i+4]+' '+street : '';
+      const area = areaFor(x,z);
+      const row = {id,name:address || 'Building · '+id,category:'Footprints',status:'Ready',area,
+        address:address || 'x '+x+', z '+z,query:id,slug:'',owner:'',x,z};
+      if (linked) {
+        for (const item of linked) leads.delete(item.id);
+        const main = linked.find(l=>l.status==='Claimed') || linked.find(l=>l.status==='Ready') || linked[0];
+        row.name = linked.map(l=>l.name).join(' · ');
+        row.address = address || main.address;
+        row.area = main.area || area;
+        row.owner = main.owner;
+        row.query = main.query || id;
+        row.status = main.status;
+        named.push(row);
+      } else ordinary.push(row);
+      if (address) {
+        const candidate = byAddress.get(addressKey(address));
+        if (candidate) addressHits.set(candidate,addressHits.has(candidate) ? null : row);
+      }
+    }
+  }
+  if (available+coveredCount!==header.counts.sites) throw Error('Incomplete footprint index');
+  for (const [item,row] of addressHits) {
+    if (!row) continue;
+    // Preserve the lead's historical name. An address alone does not verify it.
+    leads.delete(item.id);
+    if (row.name === row.address) row.name = item.name;
+    else row.name += ' · '+item.name;
+    if (item.status==='Claimed') { row.status = 'Claimed'; row.owner = item.owner; }
+    else if (row.query===row.id) row.status = 'Research';
+  }
+  rows.push(...named,...leads.values(),...models.values());
+  for (const row of ordinary) rows.push(row);
+
+  function add(id,name,category,status,x,z,address='') {
+    rows.push({id,name,category,status,area:areaFor(x,z),address,query:'',slug:'',owner:'',x,z});
+  }
+  for (const store of stores) add('store:'+store.id,store.name,'Storefronts','In game',store.x,store.z,store.address);
+  for (const [name,x,z] of header.roads) {
+    if (name==='Pont Jacques-Cartier') continue;
+    add('street:'+name,name,'Streets','Site',x,z);
+  }
+  add('bridge:jacques-cartier','Pont Jacques-Cartier','Crossings','In game',2160,-2318);
+  for (const {paths} of bridges.groups) {
+    const id = Math.min(...paths.flatMap(p=>p.ways));
+    const path = paths.reduce((a,b)=>a.nodes.length>b.nodes.length ? a : b);
+    const [x,z] = path.nodes[Math.floor(path.nodes.length/2)];
+    const name = [...new Set(paths.map(p=>p.name).filter(Boolean))].join(' / ');
+    add('crossing:'+id,name || 'Crossing · '+id,'Crossings','Site',x,z);
+  }
+
+  const pending = new Map();
+  for (const [id,owner] of lines(claims)) {
+    if (!owner?.trim() || pending.has(id)) throw Error('Invalid claim '+id);
+    pending.set(id,owner);
+  }
+  if (pending.size) for (const row of rows) {
+    if (!pending.has(row.id)) continue;
+    if (row.owner || row.status==='In game' || row.status==='Preview only') throw Error('Already assigned '+row.id);
+    row.status = 'Claimed';
+    row.owner = pending.get(row.id);
+    pending.delete(row.id);
+  }
+  if (pending.size) throw Error('Unknown claim '+pending.keys().next().value);
+  const notes = [
+    available.toLocaleString('en-CA')+' exterior footprints on '+header.counts.tiles.toLocaleString('en-CA')+' tiles. Excludes courtyards, duplicates, built-ins, missing blocks and '+coveredCount+' covered or partly covered outlines. A building may span several footprints.',
+    'Footprint queries select map geometry. Verify doors, site boundaries and terrain. Addresses are sample points. Map areas use the nearest label, not legal boundaries.',
+    'Historical leads can share a building. GPS matches and unique address hints are combined where possible. Unmatched leads need research.',
+    'Gallery entries count individual transit entrances and separate off-map previews. Storefronts count shops, not walls or all possible tenants.',
+    'Streets group identical GPS names. Crossings group connected bridge paths. Site means the visual work needs review, even where a road or deck is drivable.',
+    '© OpenStreetMap contributors (ODbL), Ville de Montréal (CC BY 4.0), Natural Resources Canada. See the data guide for sources and scope.'
+  ];
+  return {rows,notes};
+}

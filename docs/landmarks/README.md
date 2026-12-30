@@ -1,5 +1,7 @@
 # Choose a Montréal landmark
 
+For ordinary footprints, exact starter IDs, generated claims and coverage counts, see the [contributor registry guide](registry.md).
+
 Open the [building list](buildings.tsv) and start with **Ready**. Those rows have a starter query that found a replaceable footprint. Search by borough, street or name. On GitHub each TSV opens as a filterable table. A spreadsheet works too.
 
 | List | What to look for |
