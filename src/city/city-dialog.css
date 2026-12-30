@@ -2,7 +2,7 @@
 :is(#gps-find, #radio) {
   --accent: var(--ui-accent, #ffbd85);
   --muted: var(--ui-muted, #c5bfd1);
-  --edge: var(--ui-line, #ffffff24);
+  --dialog-line: var(--ui-line, #ffffff24);
   --radius: var(--ui-radius, 10px);
   color-scheme: dark;
   margin: auto;
@@ -11,7 +11,7 @@
   padding: 16px;
   background: var(--ui-bg, #191725);
   color: var(--ui-text, #faf6ed);
-  border: 1px solid var(--edge);
+  border: 1px solid var(--dialog-line);
   border-radius: var(--radius);
   box-shadow: 0 10px 36px #100e204d;
   font: 14px/1.4 system-ui, sans-serif;
@@ -23,7 +23,7 @@
 :is(#gps-find, #radio) :is(button, input, select) {
   min-width: 0; min-height: 40px; padding: 8px 12px;
   color: inherit; background: #ffffff09;
-  border: 1px solid var(--edge); border-radius: var(--radius);
+  border: 1px solid var(--dialog-line); border-radius: var(--radius);
   font: inherit; cursor: pointer;
 }
 :is(#gps-find, #radio) button { font-weight: 550; }

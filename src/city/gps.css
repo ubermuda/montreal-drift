@@ -29,7 +29,7 @@
 #gps-find #gps-stop { margin-top: 10px; }
 #gps-find.picking { width: 780px; }
 #gps-picker .gps-bar { text-align: center; }
-.gps-chart { position: relative; outline: 1px solid var(--edge); border-radius: var(--radius); overflow: hidden; }
+.gps-chart { position: relative; outline: 1px solid var(--dialog-line); border-radius: var(--radius); overflow: hidden; }
 .gps-chart canvas { display: block; width: 100%; height: clamp(205px, 100dvh - 320px, 440px); cursor: crosshair; touch-action: none; }
 #gps-find .gps-chart canvas:focus-visible { outline-offset: -3px; }
 .gps-chart i { position: absolute; left: 50%; top: 50%; pointer-events: none; color: white; filter: drop-shadow(0 1px 1px #191725); }
@@ -54,10 +54,8 @@
   #gps-list li div:first-child button { grid-template-columns: minmax(0,1fr); }
   #gps-list span { grid-column: 1; grid-row: 3; font-size: 13px; }
   .gps-chart canvas { height: clamp(205px, 100dvh - 362px, 410px); }
-  #keys #gps-open { position: fixed; right: 12px; bottom: 72px; min-height: 44px; padding: 9px 12px;
-    background: var(--ui-bg,#191725); border: 1px solid var(--ui-line,#ffffff24); border-radius: var(--ui-radius,10px); }
 }
-@media (max-height: 500px) {
+@media (max-height: 500px) and (min-width: 560px) {
   #gps-find.picking { padding: 8px; }
   #gps-picker { display: grid; grid-template-columns: minmax(0,1fr) minmax(174px,32%); gap: 8px 12px; }
   #gps-picker .gps-bar { grid-column: 1 / -1; margin: 0; }
@@ -71,7 +69,7 @@
 }
 
 #gps-sign {
-  position: fixed; z-index: 2; left: 50%; top: 60px; transform: translateX(-50%);
+  position: fixed; z-index: 2; left: 50%; top: calc(var(--edge, 12px) + 56px); transform: translateX(-50%);
   display: grid; grid-template-columns: auto minmax(0,1fr); gap: 2px 10px; align-items: center;
   width: max-content; max-width: min(330px, 100vw - 32px); padding: 8px 12px;
   color: var(--ui-text,#faf6ed); background: var(--ui-bg,#191725);
@@ -85,7 +83,6 @@
 #gps-sign .line:first-child { font-weight: 650; font-size: 16px; color: var(--ui-accent,#ffbd85); }
 #gps-sign small { grid-column: 2; font-size: 12px; color: var(--ui-muted,#c5bfd1); }
 #gps-sign small:empty { display: none; }
-#gps-open { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; text-shadow: inherit; }
 #gps-open:focus-visible { outline: 2px solid var(--ui-accent,#ffbd85); outline-offset: 2px; }
 #map .pin svg { left: -13px; top: -29px; width: 26px; height: 31px; fill: var(--ui-accent,#ffbd85); stroke: #191725; stroke-width: 1.5; }
 #map .pin circle { fill: #191725; stroke: none; }

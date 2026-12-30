@@ -22,7 +22,7 @@ export function createGpsMap(canvas, minimap, car, roads, select) {
     c.setTransform(ratio,0,0,ratio,0,0);
     c.fillStyle = overview ? '#365789' : ink; c.fillRect(0,0,w,h);
     c.save(); c.translate(w/2,h/2); c.scale(k,k); c.translate(-x,-z);
-    if (overview) for (const [colour,path] of overview.fills) { c.fillStyle = colour === '#1d1740' ? '#282535' : colour; c.fill(path); }
+    if (overview) for (const [colour,path] of overview.fills) { c.fillStyle = colour === ink ? '#282535' : colour; c.fill(path); }
     c.lineCap = c.lineJoin = 'round';
     const streets = detail ?? overview?.streets ?? [];
     for (const street of streets) {

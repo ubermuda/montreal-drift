@@ -1,13 +1,6 @@
-#radio-open {
-  position: fixed; right: 168px; top: 12px; min-height: 32px; max-width: 142px;
-  display: flex; align-items: center; gap: 7px; padding: 5px 10px; cursor: pointer;
-  background: var(--ui-bg,#191725); color: var(--ui-text,#faf6ed);
-  border: 1px solid var(--ui-line,#ffffff24); border-radius: var(--ui-radius,10px);
-  font: 500 13px system-ui, sans-serif;
-}
+#radio-open { max-width: 142px; }
 #radio-open svg { flex: none; }
 #radio-open span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#radio-open kbd { color: var(--ui-muted,#c5bfd1); font: inherit; }
 #radio-open.playing svg, #radio-open:hover { color: var(--ui-accent,#ffbd85); }
 #radio-open:focus-visible { outline: 2px solid var(--ui-accent,#ffbd85); outline-offset: 2px; }
 #radio { width: 354px; }
@@ -28,6 +21,5 @@
 #radio .shortcuts { display: block; margin-top: 12px; color: var(--muted); font-size: 12px; }
 #radio [role=alert]:not(:empty) { color: var(--accent); margin-top: 10px; }
 @media (max-width: 620px) {
-  #radio-open { max-width: min(126px, 100vw - 180px); }
-  #radio-open kbd, #radio .shortcuts { display: none; }
+  #radio .shortcuts { display: none; }
 }
