@@ -6,6 +6,12 @@ Choose a site with the [Montréal building-type checklist · Types de bâtiments
 
 For hospital campuses, shared addresses and visible entrances, see the [hospital site inventory](../hospitals.md).
 
+## Banks and ATMs
+
+Select **Banks and ATMs** under Business type in [Storefronts](https://montreal-drift.pages.dev/compendium?category=Storefronts&business=Banks+and+ATMs). Try `banque`, `credit union`, `guichet TD` or a real institution name. Filter Presence to **In game** for locations with a generated sign. The [Boulevard Monk entry](https://montreal-drift.pages.dev/compendium?id=store%3Aosm%3Anode%3A3013603653) is searchable as both Banque Nationale and Banque Matinale.
+
+The [bank inventory](../banks.md) supplies stable IDs and source links. When a second source matches a store record, its original ID opens the same entry. These matches and sign placements are estimates. Standalone ATMs retain their own records even when a branch shares the address. Current services and opening status are unverified.
+
 ## Vehicles
 
 Search **Vehicles** by English or French name, role or exact ID. The 17 traffic types and player use `vehicle:<kind>` from [vehicleStats](../../src/city/vehicle-stats.js). The sedan uses `vehicle:car`. These records describe types, so they have no address, area or map position.

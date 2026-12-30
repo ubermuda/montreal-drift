@@ -105,13 +105,13 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const bank = !id && !bankDirectory && !stations && !brand && query && bankIntent(query);
   const bankWords = bank && bank.filter.split(' ').filter(Boolean);
   function matchesBank(row, text) {
-    if (row.name !== row.tenant && fold(row.name) === query) return true;
+    if (fold(row.name) === query || fold(row.tenant) === query) return true;
     if (bank.brand && bankBrand(fold(row.brand || row.tenant)) !== bank.brand) return false;
     if (bank.kind === 'branches' ? row.bankKind === 'atm' : bank.kind && row.bankKind !== bank.kind) return false;
     return bankWords.every(word => text.includes(word));
   }
   const words = id || bankDirectory ? [] : (stations ? query.replace(fuel,'') : query).split(' ').filter(Boolean);
-  const grocery = !brand && !stations && groceryQueries.get(words.join(' '));
+  const grocery = !brand && !stations && business !== 'Banks and ATMs' && groceryQueries.get(words.join(' '));
   const paved = words.includes('paved');
   // Short rail names must not match Westmount (STM), Outremont (REM) or ferroviaire (VIA).
   const railCodes = words.filter(word => ['cn','cpkc','via','stm','rem','metro'].includes(word));

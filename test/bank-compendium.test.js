@@ -73,6 +73,11 @@ test('the packaged bank lookup accounts for each source, branch, caisse and mach
     assert.ok(row.status && row.presence && row.sources.some(s=>s.includes('ODbL') || s.includes('CC BY')));
     for (const key of row.aliases) assert.equal(data.byId.get(key),row);
   }
+  const directory = prepare(rows);
+  for (const name of new Set(rows.map(row=>row.tenant))) {
+    const matches = results(directory,{q:name,category:'Storefronts',business:'Banks and ATMs'});
+    for (const row of rows.filter(r=>r.tenant===name)) assert.ok(matches.includes(row),name);
+  }
   assert.equal(data.byId.get('store:osm:node:4478241626').id,'store:osm:node:9165820500');
   const former = data.byId.get('store:mtl:f5a2ddbe-5cb7-478a-b984-d4ce56444918');
   assert.equal(former.address,'5599 rue Laurendeau');
