@@ -92,6 +92,30 @@ test('major silhouettes retain façades in haze while smaller landmarks stay loc
 });
 
 const ground = terrain(new Uint16Array(readFileSync('src/city/montreal.bin').buffer));
+test('Bell Centre walls meet the sloping Saint-Antoine pavement without moving the footprint', () => {
+  const site = landmarks.find(l => l.model === 'bell');
+  const city = new Group(), studio = new Group();
+  createLandmarks(city, [site], 1, ground);
+  createLandmarks(studio, [site]);
+  const bell = city.children[0];
+  studio.children[0].geometry.computeBoundingBox();
+  assert.equal(studio.children[0].geometry.boundingBox.min.y, 0);
+  bell.updateMatrixWorld();
+  const ring = site.ring.map(([x,z]) => new Vector3(x,0,z).applyMatrix4(bell.matrixWorld));
+  for (const [i,a] of ring.entries()) {
+    const b = ring[(i + 1) % ring.length];
+    const inward = new Vector3(b.z - a.z, 0, a.x - b.x).normalize();
+    const steps = Math.ceil(a.distanceTo(b));
+    for (let j = 0; j < steps; j++) {
+      const p = a.clone().lerp(b, (j + .5) / steps);
+      p.y = ground(p.x,p.z) + .12;
+      const ray = new Raycaster(p.addScaledVector(inward, -.3), inward, 0, .32);
+      const hits = ray.intersectObject(bell);
+      assert.ok(hits.some(hit => Math.abs(hit.distance - .3) < .01), 'wall at grade on edge ' + i);
+    }
+  }
+});
+
 test('only the plinth of the Mount Royal cross extends to both terrain meshes', () => {
   const site = landmarks.find(l => l.model === 'cross');
   const city = new Group(), studio = new Group(), hill = new Group();
