@@ -40,6 +40,7 @@ export const PARAMS = {
   trafficSpeed: ['Traffic', 'Cruising speed', 1, 0.5, 1.25, 0.05, 'Multiplier for moving traffic. Drivers still brake for obstacles and turns.'],
   trafficGap: ['Traffic', 'Queue spacing', 2.2, 1.5, 6, 0.1, 'Metres between stopped vehicles in the same lane.'],
 
+  civilianVariety: ['Fleet', 'Civilian variety', 1, 0, 1, 0.05, 'Mix in hatchbacks, wagons, crossovers, pickups, minivans and delivery vans. Zero keeps the original moving car types. Press R to refresh.'],
   busRate: ['Fleet', 'Bus frequency', 1, 0, 2, 0.1, 'Relative chance on major roads. Press R to refresh traffic immediately.'],
   taxiRate: ['Fleet', 'Taxi frequency', 1, 0, 2, 0.1, 'Relative chance for new vehicles. Zero stops new taxis.'],
 
