@@ -40,7 +40,7 @@ function unpack({ labels, rows }) {
 // Shared read-only records. Keep the payload out of the initial bundle.
 let pending;
 export async function loadCycleNetwork() {
-  pending ??= import('./cycle-network.json', { with: { type: 'json' } }).then(m => unpack(m.default))
+  pending ??= import('./cycle-data.js').then(m => unpack(m.default))
     .catch(error => { pending = undefined; throw error; });
   return pending;
 }
