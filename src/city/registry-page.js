@@ -49,7 +49,7 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
   for (const note of notes.filter(note => note.includes('unavailable') || note.startsWith('Could not load'))) {
     $('statuses').before(element('p',note,'notice'));
   }
-  const section = stats => stats.game ? 'In game / tracked' : stats.ready ? 'Ready / tracked' : 'For review';
+  const section = stats => stats.game ? 'Status · In game / tracked' : stats.ready ? 'Status · Ready / tracked' : 'For review';
   const groups = [...categories].sort((a,b) => Number(!!b[1].game)-Number(!!a[1].game)
     || b[1].ready-a[1].ready || b[1].total-a[1].total);
   const statusButtons = new Map(), categoryButtons = new Map();
@@ -177,7 +177,7 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
         element('code',state.id),button('Retry',() => location.reload(),'primary'));
     }
     save('replaceState');
-    const label = state.category || 'All categories';
+    const label = state.business || state.category || 'All categories';
     $('count').textContent = label + ' · ' + number(count) + (count===1 ? ' result' : ' results');
     const hints = {
       Footprints:'Each outline is a candidate. Verify the map geometry and check adjoining parts before claiming.',
@@ -187,7 +187,8 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
       Storefronts:'Business names come from source records. Game signs are fictional. Check current occupancy before starting.',
       BIXI:'Station data comes from a snapshot. Dock shapes and orientation may be estimates.',
     };
-    const hint = state.business ? 'Check business records and current occupancy. One address can have several tenants.' : state.status ? statuses[state.status][1] : hints[state.category];
+    const hint = state.business ? 'Check business records and current occupancy. One address can have several tenants.'
+      : state.status ? statuses[state.status][1] : hints[state.category];
     $('hint').textContent = state.confidence
       ? 'At least one component has this accuracy rating. Other parts may differ.'
       : hint || 'Choose Ready for a starter query. Research entries need a location check.';
@@ -313,7 +314,11 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
       if (row.tenant!==row.name) body.push(element('p','In-game sign · '+row.name));
       body.push(element('p',[row.businessType,row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
         source?.snapshot && 'Map snapshot · '+dateText(source.snapshot)].filter(Boolean).join(' · ')));
-      body.push(element('p','Mapped business. Current occupancy and entrance location need verification.','quiet'));
+      body.push(element('p','Current occupancy and entrance location need verification.','quiet'));
+      if (source?.position) body.push(element('p','Location · '+source.position+(source.areaEstimated ? ' · Approximate area' : ''),'quiet'));
+      if (source?.addressSource && source.addressSource!==source.url) {
+        body.push(element('h4','Address source'),references([source.addressSource]));
+      }
     }
     if (source?.station_id != null) {
       body.push(stationInfo(row));
@@ -364,9 +369,15 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
   }
   $('about').onclick = () => {
     delete dialog.dataset.entry;
-    const items = groups.map(([k,v]) => element('p',k+' · '+section(v)+' · '+groupLabel(v)));
+    const items = groups.map(([category,stats]) => {
+      const item = element('article');
+      item.append(element('h4',category+' · '+number(stats.total)+' tracked'),
+        element('p',section(stats)+' · '+groupLabel(stats),'quiet'),
+        element('p',number(stats.present)+' present in game, including '+number(stats.procedural)+' procedural','quiet'));
+      return item;
+    });
     modal('How we count',element('p','This is a working inventory. Counts describe tracked entries, including separate entrances and unverified leads. They cannot measure how much of Montréal is complete.'),
-      element('p','Status tracks contribution work. Presence tells you where an object appears. Fidelity describes how it was modelled.'),
+      element('p','Status tracks contribution work. Presence tells you where an object appears. Fidelity describes how it was modelled. A procedural storefront can be visible in the game while its business record still needs research.'),
       element('p','Component accuracy filters for any matching part. A confirmed detail does not verify the whole object. Unknown means we lack an assessment.'),
       ...notes.map(note=>element('p',note)),link('Data sources and credits ↗',tracker),element('h3','Coverage by category'),...items);
   };

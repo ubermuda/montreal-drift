@@ -17,7 +17,7 @@ test('linked models count once and distinct research leads at the same address r
   assert.equal(entries.length,5);
   assert.equal(entries[0].status,'Ready');
   assert.deepEqual(summary.models,{game:1,preview:1});
-  assert.deepEqual(summary.categories.get('Buildings'),{total:5,game:1,ready:1});
+  assert.deepEqual(summary.categories.get('Buildings'),{total:5,game:1,ready:1,present:0,procedural:0});
   assert.equal(byId.get('b').slug,'edifice');
   assert.equal(summary.counts.Site,0);
 });
@@ -56,6 +56,10 @@ test('presence and workflow are independent of whole-object fidelity and compone
   assert.deepEqual(results(data,{ q:'auteur survey textures' }),[object]);
   assert.deepEqual(results(data,{ q:'author-a' }),[object]);
   assert.equal(data.summary.counts.Ready,1);
+  const category = data.summary.categories.get('Buildings');
+  assert.equal(category.present,1);
+  assert.equal(category.procedural,1);
+  assert.equal(category.game,0);
 });
 
 test('business tenants, game aliases, BIXI numbers and signed IDs are searchable without hash collisions', () => {

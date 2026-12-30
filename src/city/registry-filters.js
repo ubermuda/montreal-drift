@@ -33,10 +33,14 @@ export function prepare(rows) {
     }
     if (row.area) areas.add(row.area);
     if (row.businessType) businesses.add(row.businessType);
-    const category = categories.get(row.category) ?? { total:0, game:0, ready:0 };
+    const category = categories.get(row.category) ?? { total:0, game:0, ready:0, present:0, procedural:0 };
     category.total++;
     if (row.status === 'Ready') category.ready++;
     if (row.status === 'In game') category.game++;
+    if (row.presence === 'In game') {
+      category.present++;
+      if (row.fidelity === 'Procedural') category.procedural++;
+    }
     categories.set(row.category,category);
     buckets.get(row.status).push(row);
   }
