@@ -15,6 +15,8 @@ export const PARAMS = {
   liveBixi: [LIVE_GROUP, 'BIXI availability', 0, 0, 1, 1, 'Use recent bike and dock counts where available.'],
   liveAircraft: [LIVE_GROUP, 'YUL aircraft', 0, 0, 1, 1, 'Simulated approaches and departures on estimated routes.'],
 
+  radioVolume: ['Radio', 'Playback volume', 60, 0, 100, 1, 'Percent for local audio only. Choose files in Radio (J) to listen.'],
+
   grip: ['Grip', 'Grip', 12, 2, 30, 0.5, 'How fast the car stops sliding sideways. Lower feels icier.'],
   driftGrip: ['Grip', 'Grip in a drift', 20, 1, 40, 0.5, 'Same, while Space is held in a turn. Lower runs wider.'],
 

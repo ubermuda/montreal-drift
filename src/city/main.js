@@ -7,6 +7,7 @@ import { createCar, copyCar, step, STEP } from '../physics.js';
 import { createLoop } from '../loop.js';
 import { defaults } from '../params.js';
 import { createInput } from '../input.js';
+import { createRadio } from './radio.js';
 import { createPanel } from '../panel.js';
 import { createCar3D, createTracks, createSpray, createChunks } from './car.js';
 import { pixelText } from './pixeltext.js';
@@ -71,6 +72,7 @@ async function drive() {
     }
   } catch { /* storage blocked */ }
   const panel = createPanel($('panel'), params, settings, true);
+  const radio = createRadio(params, panel);
   const city = await loadCity(scene, { params, parkedDensity: params.parkedDensity, url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
   const ready = performance.now() - began;
   const traffic = createTraffic(null, city.solids, { scale, sidewalks: city.sidewalks, bridge: city.bridge, params }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
@@ -195,7 +197,8 @@ async function drive() {
     } else due = t;
     const dt = Math.max(0, (t - last) / 1000); last = t; if (dt > 0) times.push(dt * 1000);
     roads.update(car.x, car.z); const here = city.ready(car.x, car.z); if (arriving && here && roads.ready(car.x, car.z, 400)) { arriving = false; traffic.reset(car, params.traffic); }
-    const run = gps.typing || jump.moving || !here ? 0 : dt; // the city waits while an address is typed, and for the map on a slow connection
+    radio.syncVolume();
+    const run = radio.open || gps.typing || jump.moving || !here ? 0 : dt; // the city waits while an address is typed, and for the map on a slow connection
     updateLive(car, Math.min(run, 0.1));
     controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
     const unit = traffic.responding;
