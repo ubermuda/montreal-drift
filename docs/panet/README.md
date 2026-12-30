@@ -10,7 +10,7 @@
 
 Search the Compendium for `Rue Panet René-Lévesque Sainte-Catherine`. The [schedule](../../src/city/panet-sites.json) covers both first rows of buildings between the inside corners, including the returns at Sainte-Rose and the recessed western frontage on Sainte-Catherine. It stops at the intersections. Rear buildings behind this row and the opposite blocks across the end streets are outside the study. The mapped western setback stays open.
 
-The 29 game footprints retain their IDs, external outlines and church alias. The church and tower share an entrance. Two passages open below the upper floors in the mesh and the loaded collision rings. The rest of the original tile remains untouched. Tiles 5_7 and 5_8 each add one combined building mesh, 37,026 triangles in total. Footprint signatures keep the plain shell in place if its outline changes.
+The 29 game footprints retain their IDs, external outlines and church alias. The church and tower share an entrance. Two passages open below the upper floors in the mesh and the loaded collision rings. The rest of the original tile remains untouched. Tiles 5_7 and 5_8 each add one combined building mesh, 38,094 triangles in total. Footprint signatures keep the plain shell in place if its outline changes.
 
 ## Evidence and estimates
 
