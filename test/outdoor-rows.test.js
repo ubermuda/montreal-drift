@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { assembleRegistry } from '../src/city/contribution-rows.js';
 import { loadOutdoorInventory } from '../src/city/outdoor-rows.js';
 import parks from '../src/city/park-index.json' with { type:'json' };
@@ -72,9 +72,28 @@ test('a failed supplement leaves independent fields, model evidence and the offl
 test('installed outdoor supplements conform to the worker contract', async () => {
   const modules = {};
   for (const name of ['park-inventory','park-amenities','sports-inventory']) {
-    if (existsSync('src/city/'+name+'.js')) modules['./'+name+'.js'] = () => import('../src/city/'+name+'.js');
+    modules['./'+name+'.js'] = () => import('../src/city/'+name+'.js');
   }
   const { rows,notes } = await loadOutdoorInventory(modules);
   assert.deepEqual(notes,[]);
-  if (Object.keys(modules).length) assert.ok(rows.length);
+  const entries = [...input.entries];
+  for (const slug of ['theatre-de-verdure','chalet-du-parc-la-fontaine']) {
+    entries.push({ slug, kind:'Buildings', info:JSON.parse(readFileSync('buildings/'+slug+'/building.json')) });
+  }
+  const registry = assembleRegistry({ ...input, entries, outdoorRows:rows });
+  const data = prepare(registry.rows);
+  const park = data.byId.get('lead:L678');
+  assert.equal(park.presence,'In game');
+  assert.equal(park.relatedSites.length,2);
+  assert.ok(park.components.some(c => c.id === 'bridges'));
+  assert.ok(park.components.some(c => c.id === 'terrain'));
+  assert.equal(data.summary.categories.get('Sports').total, rows.filter(r=>r.category==='Sports').length);
+  const grounds = results(data,{ q:park.name,category:'Sports' });
+  assert.ok(grounds.length >= 20);
+  assert.equal(grounds.length,park.sportsCount);
+  for (const site of park.relatedSites) {
+    const model = data.byId.get(site.id);
+    assert.ok(model.components.some(c=>c.id.endsWith(':site')));
+    assert.equal(registry.rows.filter(row=>row.id===site.id).length,1);
+  }
 });
