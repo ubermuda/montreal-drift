@@ -72,7 +72,17 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   const stop = action('Stop guiding me', () => { finish(); close(); }); stop.id = 'gps-stop';
   const map = action('Pick on map', () => picker.open());
   const header = el('div',{className:'gps-bar'},el('strong',{},'Where to?'),map,action('Close',()=>close()));
-  const search = el('section',{},header,input,list,note,stop);
+  const nearby = el('div',{id:'gps-nearby'});
+  nearby.setAttribute('role','group'); nearby.setAttribute('aria-label','Find nearby');
+  for (const [label,query=label] of [
+    ['Metro stores','Metro supermarket'], ['IGA'], ['Provigo'], ['Dépanneurs'], ['A&W'], ['Second Cup'],
+    ['Gas stations'], ['Métro stations'],
+  ]) {
+    nearby.append(action(label, () => {
+      input.value = query; input.focus(); input.select(); input.dispatchEvent(new Event('input'));
+    }));
+  }
+  const search = el('section',{},header,input,nearby,list,note,stop);
   const box = el('dialog',{id:'gps-find',hidden:true},search);
   box.setAttribute('aria-label','GPS');
   const picker = resolveTeleport && teleport && createPicker({
@@ -96,10 +106,11 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
         const node = el('div',{},button); node.setAttribute('role','gridcell'); return node;
       };
       const li = el('li',{id:'gps-'+i},cell(route));
+      if (r.id) li.dataset.place = r.id;
       li.setAttribute('role','row');
       if (picker) {
         const jump = action('Teleport', () => picker.open(r));
-        jump.setAttribute('aria-label','Teleport to '+r.label);
+        jump.setAttribute('aria-label','Teleport to '+r.label+(r.id ? ' · '+r.note : ''));
         li.append(cell(jump));
       }
       li.onpointermove = e => { if (e.pointerType === 'mouse' && chosen !== i) pick(i); };
@@ -109,9 +120,17 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
     pick(0);
   }
   async function look() {
-    const mine = ++turn; const query = input.value; enter = false; fill([]); if (!query.trim()) { note.textContent = 'For example: 1455 Peel, or Place Ville Marie'; return; }
+    const mine = ++turn; const query = input.value; enter = false; fill([]);
+    const metro = /^m[eé]tro$/i.test(query.trim());
+    nearby.hidden = !!query.trim() && !metro;
+    if (!nearby.hidden) for (const option of nearby.children) {
+      option.hidden = metro && !['Metro stores','Métro stations'].includes(option.textContent);
+    }
+    if (!query.trim()) { note.textContent = 'Pick a nearby stop or try an address like 1455 Peel.'; return; }
+    note.textContent = 'Searching…';
     try {
       if (!names.length) { note.textContent = 'Loading addresses…'; await load(); }
+      if (mine !== turn || box.hidden) return;
       const found = await ask({ search: { query, x: car.x, z: car.z } }); if (mine !== turn || box.hidden) return;
       fill(found); note.textContent = found.length ? '' : /^\s*\d+\s*$/.test(query) ? 'Now the street name' : 'Nothing by that name on this map';
       if (!search.hidden && enter && found.length) go(found[0]);
