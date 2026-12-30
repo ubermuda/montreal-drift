@@ -23,11 +23,11 @@ const registry = prepare(rows);
 test('each reviewed public point and museum has an attributed record and only playable sites enter GPS', () => {
   const map = read('public/city/map.json');
   const keys = new Set(map.tiles.map(t=>[Math.floor(t.x/map.tileSize),Math.floor(-t.z/map.tileSize)].join()));
-  assert.equal(new Set(culture.map(s => s.id)).size,109);
+  assert.equal(new Set(culture.map(s => s.id)).size,110);
   assert.equal(registry.summary.categories.get('Public libraries').total,61);
-  assert.equal(registry.summary.categories.get('Museums').total,48);
-  assert.equal(rows.length,109);
-  assert.equal(culture.filter(s => s.entrance).length,6);
+  assert.equal(registry.summary.categories.get('Museums').total,49);
+  assert.equal(rows.length,110);
+  assert.equal(culture.filter(s => s.entrance).length,8);
   for (const site of culture) {
     const row = registry.byId.get(site.id);
     assert.equal(keys.has([Math.floor(site.x/map.tileSize),Math.floor(-site.z/map.tileSize)].join()),!site.offMap,site.name);
@@ -71,4 +71,21 @@ test('every active site can be found by name and preserves the reviewed location
       assert.deepEqual([hit.x,hit.z,hit.street],[site.x,site.z,-1]);
     }
   }
+});
+
+test('reviewed GPS and city leads coalesce without reassigning nearby models or relocated sites', () => {
+  const lead = (id,source,x,z) => ({ id,name:'Previous name',status:'Research',x,z,sources:[source+' · source'],components:[] });
+  const footprint = lead('fp:branch','G-7127,-5815',-7127,-5815);
+  const prior = lead('lead:L65','L65',null,null);
+  const chapel = { ...lead('model:landmark-chapel','L2182',1596,-944),slug:'landmark-chapel',category:'Landmarks' };
+  const oldMac = lead('fp:old','G345,-733',345,-733);
+  const sample = [prior,footprint,chapel,oldMac], links = new Map();
+  const newSites = mergeCulture(sample,links,()=> 'Montréal');
+  assert.ok(!sample.includes(prior));
+  assert.equal(links.get(prior.id),footprint.id);
+  assert.equal(links.get('library:65'),footprint.id);
+  assert.equal(chapel.category,'Landmarks');
+  assert.ok(newSites.some(s=>s.relatedSites?.[0].id===chapel.id));
+  assert.equal(oldMac.name,'Previous name');
+  assert.ok(newSites.some(s=>s.name.includes('(MAC)') && s.x===182));
 });
