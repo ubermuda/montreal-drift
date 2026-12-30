@@ -5,6 +5,7 @@ import { catalog, readLandmarks } from './catalog.js';
 import { createGalleryRenderer } from './gallery-renderer.js';
 
 const $ = selector => document.querySelector(selector);
+for (const link of document.querySelectorAll('.game')) link.href = import.meta.env.DEV ? './city.html' : './';
 const search = $('input');
 const fold = text => text.toLowerCase().normalize('NFD').replaceAll('œ','oe').replace(/[^a-z0-9]/g,'');
 const labels = { inset:'Integrated entrance', isolated:'Preview only', replace:'Station building', addition:'Surface structure' };
@@ -51,8 +52,11 @@ async function start() {
     const { info, slug, kind: category, aliases = [] } = entry;
     const node = $('template').content.firstElementChild.cloneNode(true);
     const image = node.querySelector('img');
-    const link = node.querySelector('a');
+    const link = node.querySelector('.open');
+    const picture = node.querySelector('.picture');
+    link.setAttribute('aria-label', 'Open in 3D · ' + info.name);
     const drive = node.querySelector('.drive');
+    drive.setAttribute('aria-label', 'Drive there · ' + info.name);
     const views = node.querySelector('.views');
     const card = { entry, node, image, view:0, area:info.mode === 'isolated' ? 'studio' : 'city',
       text:fold([info.name, info.address, ...aliases].join(' ')) };
@@ -71,7 +75,7 @@ async function start() {
         drive.setAttribute('aria-disabled','true');
         drive.title = 'Outside the driving map';
       }
-      link.href = 'preview.html?building=' + encodeURIComponent(slug) + (index ? '&entrance=' + index : '');
+      picture.href = link.href = 'preview.html?building=' + encodeURIComponent(slug) + (index ? '&entrance=' + index : '');
       Array.from(views.children).forEach((b,i) => b.setAttribute('aria-pressed', String(i === index)));
     }
     buttons.forEach((label,i) => {
@@ -96,9 +100,12 @@ async function start() {
     $('output').textContent = shown + (shown === 1 ? ' model' : ' models');
     $('#empty').hidden = shown !== 0;
   }
-  $('nav').oninput = filter;
+  search.oninput = filter;
   $('#empty button').onclick = () => { search.value = ''; kind.set(''); area.set(''); filter(); search.focus(); };
   filter();
+  // The browser may look for a fragment before the asynchronous catalogue exists.
+  const target = document.getElementById(location.hash.slice(1));
+  if (target?.matches('article')) target.scrollIntoView();
 }
 start().catch(error => {
   console.error(error);
