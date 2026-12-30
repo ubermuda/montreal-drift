@@ -8,6 +8,7 @@
 //   spin          turning the wheel did not ask for, in radians/s
 // which the tyres wear off within a moment. Away from any contact they are exactly 0 and the
 // car drives exactly as physics.js says.
+import { vehicleStats } from './vehicle-stats.js';
 import { PARKED, parkedStyle } from './civilian.js';
 import { UNIT, PROP } from './format.js';
 
@@ -56,7 +57,8 @@ export const GIVES = {
 /** A car on fire snaps anything on a post at no cost, and hits other cars as if it weighed this much, so they fly and it hardly slows. */
 const FIRE = { from: 2, weighs: 40, tosses: 3 }; // from: m/s to snap a post; tosses: m/s to throw a car into the air
 
-export const createBody = (halfLength, halfWidth, mass) => ({
+export const createBody = (halfLength, halfWidth, mass, stats = vehicleStats('car')) => ({
+  stats,
   x: 0, z: 0, yaw: 0, vx: 0, vz: 0, w: 0, still: 0, jam: 0, jamX: 0, jamZ: 0, ...GROUNDED, reach: Math.max(REACH, Math.hypot(halfLength, halfWidth)), hl: halfLength - ROUND, hw: halfWidth - ROUND,
   lighter: 1 / mass, looser: 3 / (mass * (halfLength ** 2 + halfWidth ** 2)), // one over mass, one over inertia
 });
@@ -69,10 +71,13 @@ function distance(x, z, ax, az, bx, bz) {
 }
 
 export function createSolids(scale = 1, bridge, params = {}) {
+  let surface = 1;
   let longest = 3; // search neighbouring cells out to the longest vehicle seen
   const grid = new Map(); const streets = new Map(); /* by tile */ let cars = []; const awake = new Set(); const carGrid = new Map();
   const shoved = new Set(); let cones = []; const flying = new Set(); const coneGrid = new Map();
-  const me = createBody(2.1, 0.88, 1);
+  const player = vehicleStats('player', params);
+  const me = createBody(2.1, 0.88, player.mass, player);
+  const inverseInertia = me.looser * player.mass;
   const cellAt = (i, j) => { const k = key(i, j); let c = grid.get(k); if (!c) grid.set(k, c = { key: k, walls: [], points: [], posts: [], rings: [] }); return c; };
   const spread = (x0, z0, x1, z1, visit) => { for (let i = cell(x0); i <= cell(x1); i++) for (let j = cell(z0); j <= cell(z1); j++) visit(cellAt(i, j)); };
   let worst = null; // hardest hit since the last takeHit()
@@ -147,6 +152,8 @@ export function createSolids(scale = 1, bridge, params = {}) {
     }
   }
 
+  const strength = body => body === me ? params.sturdiness ?? player.sturdiness : body.stats.sturdiness;
+
   /** One touch at (x, z): the normal points at body a, b is another car or null, p the lamp or tree if it is one. */
   function touch(a, b, x, z, nx, nz, depth, kind, p = null) {
     const closing = p ? -((a.vx + a.w * (z - a.z)) * nx + (a.vz - a.w * (x - a.x)) * nz) : 0;
@@ -163,7 +170,10 @@ export function createSolids(scale = 1, bridge, params = {}) {
 
     const vx = a.vx + a.w * az - (b ? b.vx + b.w * bz : 0); const vz = a.vz - a.w * ax - (b ? b.vz - b.w * bx : 0);
     const into = -(vx * nx + vz * nz); if (into <= 0) return;
-    const bounce = FEEL[kind].bounce * (params.rebound ?? 1);
+    // Stiffer bodies dissipate less energy. Use one restitution for both
+    // sides so the impulse still conserves their combined momentum.
+    const stiffness = b ? Math.sqrt(strength(a) * strength(b)) : strength(a);
+    const bounce = Math.min(1, FEEL[kind].bounce * (params.rebound ?? 1) * stiffness);
     const drag = FEEL[kind].drag * (params.scrape ?? 1);
     const j = snapped ? Math.min(into / give, (GIVES[p.type].costs + GIVES[p.type].robs * into) * (params.breakCost ?? 1) / a.lighter) : ((1 + (into > 1.5 ? bounce : 0)) * into) / give;
     // Drag along the surface: never more than it takes to stop the sliding.
@@ -338,8 +348,8 @@ export function createSolids(scale = 1, bridge, params = {}) {
         c.vy -= FALL * dt; c.y += c.vy * dt; c.roll += c.rolling * dt; c.still = c.jam = 0; put(carGrid, c);
         if (c.y > 0) continue; Object.assign(c, { proll: c.proll - Math.sign(c.rolling) * Math.PI * 2, y: 0, vy: 0, roll: 0, rolling: 0 }); // the next step it slides
       }
-      const now = Math.hypot(c.vx, c.vz); const keep = now > 0 ? Math.max(0, now - 7 * dt) / now : 0; c.vx *= keep; c.vz *= keep;
-      c.w = Math.sign(c.w) * Math.max(0, Math.abs(c.w) - 7 * dt); put(carGrid, c); knockCones(c);
+      const now = Math.hypot(c.vx, c.vz); const keep = now > 0 ? Math.max(0, now - 7 * c.stats.grip * surface * dt) / now : 0; c.vx *= keep; c.vz *= keep;
+      c.w = Math.sign(c.w) * Math.max(0, Math.abs(c.w) - 7 * c.stats.grip * surface * dt); put(carGrid, c); knockCones(c);
       c.still = Math.hypot(c.x - c.px, c.z - c.pz) + Math.abs(c.yaw - c.pyaw) < 0.003 ? c.still + 1 : 0;
       // Wedged cars can shake against each other without getting anywhere: that counts as resting too.
       if (Math.hypot(c.x - c.jamX, c.z - c.jamZ) > 0.4) { c.jamX = c.x; c.jamZ = c.z; c.jam = 0; } else c.jam++;
@@ -362,7 +372,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
     const hops = Math.max(1, Math.ceil(Math.hypot(mx, mz) / HOP)); let x = from.x; let z = from.z; let hit = false;
     for (let h = 1; h <= hops; h++) {
       x += mx / hops; z += mz / hops; me.x = x; me.z = z; touched = false;
-      if (burning) { const { lighter, looser } = me; me.lighter = 1 / FIRE.weighs; me.looser = looser / FIRE.weighs; ramming = true; againstCars(me); ramming = false; for (const c of rammed) againstCity(c); rammed.clear(); /* or it would be driven through a wall */ me.lighter = lighter; me.looser = looser; } else againstCars(me);
+      if (burning) { const { lighter, looser } = me; me.lighter = 1 / FIRE.weighs; me.looser = inverseInertia / FIRE.weighs; ramming = true; againstCars(me); ramming = false; for (const c of rammed) againstCity(c); rammed.clear(); /* or it would be driven through a wall */ me.lighter = lighter; me.looser = looser; } else againstCars(me);
       againstCity(me);
       if (touched) { hit = true; x = me.x; z = me.z; mx = me.vx * dt; mz = me.vz * dt; }
     }
@@ -375,11 +385,12 @@ export function createSolids(scale = 1, bridge, params = {}) {
     const along = vx * dirX + vz * dirZ; const roll = car.speed >= 0 ? Math.max(0, along) : along; car.speed = roll / unit; vx -= dirX * roll; vz -= dirZ * roll;
     const skid = Math.hypot(vx, vz); const keep = skid > 0.02 ? (Math.max(0, skid - 9 * dt) / skid) * Math.exp(-3 * dt) : 0;
     car.pushX = vx * keep; car.pushZ = vz * keep;
-    const spin = Math.max(-MAX_SPIN, Math.min(MAX_SPIN, car.spin + me.w - w)) * Math.exp(-dt / (params.spinTime ?? 0.28));
+    const spin = Math.max(-MAX_SPIN, Math.min(MAX_SPIN, car.spin + (me.w - w) / (params.sturdiness ?? player.sturdiness))) * Math.exp(-dt / (params.spinTime ?? 0.28));
     car.spin = Math.abs(spin) > 0.01 ? spin : 0;
   }
 
   return {
+    setSurfaceGrip(value) { surface = value; },
     get cars() { return cars; }, get cones() { return cones; },
     /** Returns the tile's parked cars and cones, each in the order of its props, and its lamps and trees by prop. Give the same thing to removeTile(). */
     addTile(tile, cx, cz) {
@@ -401,8 +412,8 @@ export function createSolids(scale = 1, bridge, params = {}) {
         const x = (cx + p.x) * scale; const z = (cz + p.z) * scale;
         if (p.type === PROP.CAR) {
           const style = parkedStyle(p.variant);
-          const { hl, hw, mass } = PARKED[style];
-          const car = Object.assign(createBody(hl * scale, hw * scale, mass), { x, z, style, yaw: p.turn - Math.PI / 2 });
+          const { hl, hw, mass, stats } = PARKED[style];
+          const car = Object.assign(createBody(hl * scale, hw * scale, mass, stats), { x, z, style, yaw: p.turn - Math.PI / 2 });
           car.home = { x, z, yaw: car.yaw }; Object.assign(car, { px: x, pz: z, pyaw: car.yaw, stale: false }); put(carGrid, car); cars.push(car); parked.push(car);
         } else if (p.type === PROP.CONE) {
           const o = { home: { x, z }, dirX: 1, dirZ: 0, turn: p.turn, stale: false }; stand(o); put(coneGrid, o); cones.push(o); loose.push(o);
@@ -427,6 +438,9 @@ export function createSolids(scale = 1, bridge, params = {}) {
     /** Call right after step(): from is the car before it. Everything that can be hit happens in here. onFire: see FIRE. */
     move(car, from, dt, worldScale = 1, onFire = false) {
       burning = onFire; blow = 0;
+      const mass = params.playerMass ?? player.mass;
+      me.lighter = 1 / mass;
+      me.looser = inverseInertia / mass;
       if (awake.size) slideCars(dt);
       if (flying.size) moveCones(dt);
       if (swaying.size) moveDamaged(dt);

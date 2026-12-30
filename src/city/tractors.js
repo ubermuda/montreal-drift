@@ -22,13 +22,13 @@ export function createTractors(runs, solids, kind, seen) {
     }
     if (!run) return;
     const yaw = Math.atan2(-run.dx, -run.dz);
-    const c = Object.assign(createBody(tractor.hl, tractor.hw, tractor.mass), {
+    const c = Object.assign(createBody(tractor.hl, tractor.hw, tractor.mass, tractor.stats), {
       run, kind, yaw, pyaw: yaw, deck: 0, state: 'drive', paint: 0, s: 0, speed: 0, direction: 1, wait: 0,
     });
     place(c); c.px = c.x; c.pz = c.z; cars.push(c);
   }
 
-  function drive(c, player, dt) {
+  function drive(c, player, dt, surface) {
     const r = c.run;
     c.px = c.x; c.pz = c.z;
     if (solids.moving(c)) {
@@ -43,8 +43,10 @@ export function createTractors(runs, solids, kind, seen) {
     let blocked = Math.hypot(player.x - c.x, player.z - c.z) < 5;
     for (const o of solids.shoved) if (Math.hypot(o.x - c.x, o.z - c.z) < 5) { blocked = true; break; }
     c.wait = Math.max(0, c.wait - dt);
-    const target = blocked || c.wait ? 0 : c.direction * Math.min(c.direction > 0 ? 2.1 : 1.3, Math.sqrt(3 * remaining));
-    c.speed += Math.max(-2 * dt, Math.min(2 * dt, target - c.speed));
+    const brake = c.stats.brake * surface;
+    const target = blocked || c.wait ? 0 : c.direction * Math.min(c.stats.topSpeed / 3.6 * (c.direction > 0 ? 1 : 0.62), Math.sqrt(brake * remaining));
+    const change = Math.abs(target) < Math.abs(c.speed) ? brake : c.stats.accel * Math.min(1, surface);
+    c.speed += Math.max(-change * dt, Math.min(change * dt, target - c.speed));
     c.braking = !target || remaining < 1;
     c.s += c.speed * dt;
     if ((c.direction > 0 && c.s >= r.length) || (c.direction < 0 && c.s <= 0)) {
@@ -63,6 +65,6 @@ export function createTractors(runs, solids, kind, seen) {
       }
       for (let i = cars.length; i < wanted; i++) spawn(player, all);
     },
-    step(player, dt) { for (const c of cars) drive(c, player, dt); },
+    step(player, dt, surface = 1) { for (const c of cars) drive(c, player, dt, surface); },
   };
 }
