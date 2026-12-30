@@ -1,3 +1,6 @@
+import { ArrowUpRight, CarFront, Footprints, History, Info, X } from 'lucide';
+import { browseIcons } from './browse-icons.js';
+import { icon } from '../icons.js';
 import { previewControls } from './preview-controls.js';
 import { choose } from './choose.js';
 import { driveURL } from './drive.js';
@@ -13,6 +16,14 @@ for (const link of document.querySelectorAll('.game')) link.href = import.meta.e
 const BUILDINGS = catalog(await readLandmarks().catch(() => []), PREVIEWS);
 
 const $ = (id) => document.getElementById(id); const query = new URLSearchParams(location.search);
+browseIcons();
+$('details').prepend(icon(Info));
+$('plain').prepend(icon(History));
+$('street').prepend(icon(Footprints));
+$('drive').prepend(icon(CarFront));
+$('about').querySelector('button').append(icon(X, 18));
+$('about').querySelector('a').append(icon(ArrowUpRight));
+
 const chosen = BUILDINGS.find((b) => b.slug === query.get('building')) ?? BUILDINGS.find(b => !b.landmark) ?? BUILDINGS[0]; const plain = !chosen?.landmark && !chosen?.steps && chosen?.info.mode !== 'isolated' && query.has('plain'); const SEE = chosen?.landmark ? 800 : 480;
 const go = (changes) => { for (const [k, v] of Object.entries(changes)) if (v === null) query.delete(k); else query.set(k, v); location.search = query; };
 

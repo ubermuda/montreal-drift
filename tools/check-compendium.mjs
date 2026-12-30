@@ -23,13 +23,16 @@ try {
     assert.ok((await find('.row').first().boundingBox()).y < 500, 'First result at ' + width);
   }
   await find('.advanced summary').press('Enter');
-  await find('#statuses button').filter({hasText:'Ready'}).tap();
+  await find('#statuses button').filter({hasText:'Ready to model'}).tap();
   await ready();
-  await find('#presence > button').tap();
-  await find('#presence [role=menuitemradio]').filter({hasText:'In game'}).tap();
+  await find('#render button').filter({hasText:'Procedural'}).tap();
   await ready();
   await find('.advanced summary').tap();
-  assert.match(await find('#applied').innerText(), /Ready.*Presence.*In game/);
+  assert.match(await find('#applied').innerText(), /Ready to model/);
+  assert.equal(new URL(page.url()).searchParams.get('render'),'Procedural');
+  assert.equal(new URL(page.url()).searchParams.get('status'),'Ready');
+  assert.equal(await find('.row .badge[data-state="Procedural"]').count(), await find('.row').count());
+  assert.doesNotMatch(await find('#list').innerText(),/Define scope|Ready to model|Start →/);
   await find('#share').tap();
   await find('#share:disabled').waitFor();
   assert.equal(await page.evaluate(() => window.copied), page.url());
@@ -39,6 +42,9 @@ try {
   await find('#clear').tap();
   await ready();
   assert.equal(await find('#applied').textContent(), '');
+  await find('#render button').filter({hasText:'Modelled'}).tap();
+  await ready();
+  assert.equal(await find('.row .badge[data-state="Modelled"]').count(),await find('.row').count());
   await find('#category > button').tap();
   await find('#category [role=menuitemradio]').filter({hasText:'Vehicles'}).tap();
   await ready();

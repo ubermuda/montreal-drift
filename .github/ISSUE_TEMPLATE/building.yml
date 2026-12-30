@@ -1,20 +1,19 @@
-name: Claim a building
-description: Say which building you are modelling, so that nobody else starts on it
-title: "Building: "
-labels: [building]
+name: Claim a building or street block
+description: Check existing claims and describe the site you plan to model
+title: "Building or block: "
 body:
   - type: input
     id: address
     attributes:
-      label: Which building?
-      description: Its address or its name on OpenStreetMap
-      placeholder: "2146 place Dublin"
+      label: Which building or block?
+      description: Give an address or the street and both cross streets. Include the Compendium link or ID.
+      placeholder: "3950 Boulevard Saint-Laurent"
     validations: { required: true }
   - type: textarea
     id: why
     attributes:
       label: What makes it recognisable?
-      description: Mention the roof, colours, tower or signs. Include any stairs, ramps, slopes and other changes of level on the approaches.
+      description: Link dated street-level views for each frontage and flag missing angles. Describe entrances, stairs, ramps, slopes and alleys.
   - type: checkboxes
     id: mine
     attributes:

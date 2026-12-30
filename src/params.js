@@ -8,14 +8,15 @@ const buses = !!import.meta.env?.VITE_STM_SNAPSHOT;
 export const available = key => key !== 'liveBuses' || buses;
 export const PARAMS = {
   // key: [group, label, default, min, max, step, hint]
-  liveTime: [LIVE_GROUP, 'Montréal time', 0, 0, 1, 1, 'Use the device clock for local daylight and night. Off keeps dusk.'],
+  sunny: [LIVE_GROUP, 'Sunny Montréal', 0, 0, 1, 1], // selected by preset, independent of the live switches
+  liveTime: [LIVE_GROUP, 'Montréal time', 0, 0, 1, 1, 'Use the device clock for local daylight and night. Off uses the preset time.'],
   liveWeather: [LIVE_GROUP, 'Station weather', 0, 0, 1, 1, 'Estimate seasonal snow cover, road appearance and grip from airport weather.'],
   liveTraffic: [LIVE_GROUP, 'Traffic slowdowns', 0, 0, 1, 1, 'Estimate delays near Québec road warnings and work zones.'],
   liveBuses: [LIVE_GROUP, 'STM bus positions', 0, 0, 1, 1, buses ? 'Estimate bus movement from recent STM reports.' : 'Feed unavailable. Buses use the local simulation.'],
   liveBixi: [LIVE_GROUP, 'BIXI availability', 0, 0, 1, 1, 'Use recent bike and dock counts where available.'],
   liveAircraft: [LIVE_GROUP, 'YUL aircraft', 0, 0, 1, 1, 'Simulated approaches and departures on estimated routes.'],
 
-  radioVolume: ['Radio', 'Playback volume', 60, 0, 100, 1, 'Percent for local audio only. Choose files in Radio (J) to listen.'],
+  radioVolume: ['Radio', 'Playback volume', 60, 0, 100, 1, 'Volume for live stations and local files in Radio (J).'],
 
   grip: ['Grip', 'Grip', 12, 2, 30, 0.5, 'How fast the car stops sliding sideways. Lower feels icier.'],
   driftGrip: ['Grip', 'Grip in a drift', 20, 1, 40, 0.5, 'Same, while Space is held in a turn. Lower runs wider.'],
@@ -44,7 +45,7 @@ export const PARAMS = {
   reverseSpeed: ['Speed', 'Reverse top speed', 58, 10, 120, 1, ''],
   worldScale: ['Speed', 'Ground covered', 1, 0.5, 2, 0.05, 'Multiplies travel at a given engine speed. The speedometer shows actual road km/h.'],
 
-  view: ['View', 'Rendering distance', 480, 200, 2000, 20, 'Metres you can see before the haze closes. Farther is more work for the computer.'],
+  view: ['View', 'Rendering distance', 480, 200, 2000, 20, 'Detailed streets in metres. A lighter skyline continues beyond them and reaches farther from high ground.'],
 
   traffic: ['Traffic', 'Cars around you', 36, 0, 80, 1, 'Moving cars within about 300 m. 0 is an empty city.'],
 

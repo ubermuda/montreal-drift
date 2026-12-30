@@ -1,7 +1,6 @@
 // The Olympic Stadium and the leaning Montreal Tower, as they stood with the white fabric roof on.
 // Main shapes from the 2023 laser scan (1 m), smoothed by hand; fronts, undersides, windows and lights from photos.
 // Both share one origin, the middle of the stadium: +x runs along the axis from the tower's tail over the field, +z to its right.
-import { propMaterial } from './models.js';
 import { C, TAU, Shape, chance } from './shape.js';
 
 const WHITE = 0xd6cfea; const GLASS = 0x26305e; const GREEN = 0x4fa391;
@@ -132,14 +131,47 @@ export function tower() {
   return s;
 }
 
-/** They are too big to appear out of the haze: they stay a shape in it, faint at the foot, and fade out by 1150 m, or later if you can see farther. */
-export function hazeMaterial() {
-  const m = propMaterial(); const before = m.onBeforeCompile; m.transparent = true;
-  m.onBeforeCompile = (s) => {
-    before(s);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvUp = position.y;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <fog_fragment>',
-      'float haze = min(smoothstep(fogNear, fogFar, vFogDepth), mix(.95, .52, smoothstep(0.0, 70.0, vUp)));\ngl_FragColor = vec4(mix(gl_FragColor.rgb, fogColor, haze), 1.0 - smoothstep(max(850.0, fogFar - 150.0), max(1150.0, fogFar + 150.0), vFogDepth));');
+// Use the skyline's distance falloff beyond the detailed streets. A lighter
+// coefficient keeps the small Olympic silhouette legible through the haze.
+const FALLOFF = .00014;
+export function landmarkContrast(distance, streets) {
+  return 1 / (1 + FALLOFF * Math.max(0, distance - streets));
+}
+
+// Preserve the original material's glow and procedural façades. The skyline stays
+// faint at street level and gradually loses contrast and opacity at the horizon.
+export function hazeMaterial(material, horizon, prominent = false) {
+  const before = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.transparent = true;
+  material.onBeforeCompile = shader => {
+    before(shader);
+    shader.uniforms.skylineRange = horizon;
+    shader.uniforms.prominent = { value: prominent };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        varying vec2 vSkyline;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vSkyline = vec2(position.y, distance(cameraPosition.xz, modelMatrix[3].xz));`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec2 vSkyline;
+        uniform float skylineRange;
+        uniform bool prominent;`)
+      .replace('#include <fog_fragment>', `
+        #ifdef USE_FOG
+          float nearHaze = smoothstep(fogNear, fogFar, vFogDepth);
+          float heightHaze = mix(.94, .48, smoothstep(0., 70., vSkyline.x));
+          float range = vSkyline.y / skylineRange;
+          // The white Olympic roof and the cross are small in silhouette.
+          // Preserve their contrast until the last stretch of the sightline.
+          if (prominent) heightHaze = mix(.54, .24, smoothstep(0., 55., vSkyline.x)) * (1. - .55 * vGlow);
+          float haze = mix(min(nearHaze, heightHaze), 1., smoothstep(prominent ? .67 : .28, 1., range));
+          float contrast = 1. / (1. + ${FALLOFF} * max(0., vSkyline.y - fogFar));
+          gl_FragColor.rgb = mix(fogColor, gl_FragColor.rgb, (1. - haze) * contrast);
+          gl_FragColor.a *= 1. - smoothstep(.78, 1., range);
+        #endif`);
   };
-  m.customProgramCacheKey = () => 'haze'; return m;
+  material.customProgramCacheKey = () => 'skyline-' + key;
+  return material;
 }

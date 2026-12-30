@@ -4,6 +4,7 @@
 #radio-open.playing svg, #radio-open:hover { color: var(--ui-accent,#ffbd85); }
 #radio-open:focus-visible { outline: 2px solid var(--ui-accent,#ffbd85); outline-offset: 2px; }
 #radio { width: 354px; }
+#radio :is(#radio-new,#radio-pick,#radio-mix,#radio-remove,#radio-mute,#radio-play) .ui-icon { margin-right: 6px; }
 #radio header, #radio .line { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 #radio header { justify-content: space-between; font-size: 17px; }
 #radio #radio-close { padding: 0; min-width: 40px; font-size: 22px; background: none; border-color: transparent; }
@@ -23,3 +24,13 @@
 @media (max-width: 620px) {
   #radio .shortcuts { display: none; }
 }
+#radio .line[hidden] { display: none; }
+#radio-external { border-top: 1px solid var(--dialog-line); }
+#radio-external summary { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+#radio-external summary::-webkit-details-marker { display: none; }
+#radio-external summary span { margin-left: auto; color: var(--accent); font-size: 12px; font-weight: 600; }
+#radio-external summary .ui-icon { color: var(--muted); }
+#radio-external[open] summary .ui-icon:last-child { transform: rotate(90deg); }
+#radio #radio-uk-note { margin: 6px 0 12px; }
+#radio-uk { width: 100%; }
+#radio-uk .ui-icon { margin-left: 5px; }

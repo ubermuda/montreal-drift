@@ -51,9 +51,17 @@ sources are in `data/blocks/` (2.9 GB, not in git, slow to download again).
   the island, a street in every square it crosses. Street widths are worked out once for the whole island, so blocks meet.
 - Outside the centre a building is one flat block at its laser height; 38,000 of 330,000 have a guessed height. Small low ones get
   house walls (`house` in `surface.js`). Outside Ville-Marie there is no city drawing to take roof shapes from.
-- Metres around the car: tiles are fetched within 2000, built within 1000, dropped beyond 1400; fog ends at 480. The slider "Rendering distance"
+- Metres around the car: tiles are fetched within 2000, built within 1000, dropped beyond 1400; street detail fades by 480. The slider "Rendering distance"
   moves the fog from 200 to 2000 and all of these with it (`around` in `city.js`); at 2000 the heaviest view was 4.6 million triangles, 60 fps on an M1 Max. At most one is built or
   dropped per frame. The car is held still if what surrounds it is not built, which in the runs below never happened; after a jump (R from far away) it takes 0.3 s.
+- Beyond the detailed streets, `src/city/horizon.js` draws simplified terrain and buildings up to 3.5 km away.
+  As the camera climbs from 45 to 180 m elevation, that range grows smoothly to 8 km. Dense live fog hides this layer.
+  Each visible 2 km patch uses one draw call. These distant shapes do not affect collision, traffic or the tile budget.
+- `src/city/skyline.bin` contains a 50 m coverage mask for low roofs and approximate oriented boxes based on mapped blocks
+  of 12 m or taller. Heights inherit survey estimates. Major landmarks have their own meshes. To refresh this file after
+  a map update, use a complete, matching set of existing tiles including `outer/`. From the repo root run
+  `node tools/map/skyline.mjs /path/to/city > /tmp/skyline.bin && cp /tmp/skyline.bin src/city/skyline.bin`.
+  No map rebuild is required. Check the result with `node --test test/horizon.test.js test/landmarks.test.js`.
 - Past the last tile lies frozen river, drawn but not drivable.
 
 `roam.mjs [km/h]` flies a loop over the island and reports late frames and missing tiles; `NET=3 CPU=4` slows connection and processor.
@@ -95,7 +103,7 @@ is the first one outside the centre; its entry is in `areas/montreal.json`.
 origin, the middle of the stadium, given by `at`. Outlines, the shell's curve, the roof and the tower's spine follow the 2023 laser scan;
 the underside of the tower, windows, colours and lights are by eye. They have the white fabric roof with its cables, which was
 taken down in 2025 (the new one is due by 2028). The stadium stands on a raised plaza the flat ground does not have, so it sits about 4 m lower against the tower.
-The Olympic pair does not vanish at 480 m like the rest: `hazeMaterial` keeps them as a shape in the haze, which fades out from 850 to 1150 m.
+The Olympic pair uses `hazeMaterial` to fade with the rest of the skyline at the current horizon.
 
 `src/city/viau.js` holds the old Viau biscuit factory (`viau`), both phases of the lofts: fronts from photos, outlines and heights measured. The dates over
 its two doorways are real (1867 and 1907), but which one is on which corner is a guess.
@@ -113,7 +121,7 @@ its two doorways are real (1867 and 1907), but which one is on which corner is a
 - By eye or made up on towers: colours, window patterns, signs, the coloured roof lines of the Tours des Canadiens. The Ring is 25 m across, not 30, because the gap between the mapped buildings is narrower.
 - The halls of Place des Arts stand on a raised plaza that the flat ground does not have, so their heights are cut by about 6 m, by eye.
   Habitat 67 is not surveyed: its piles of boxes grow from its real outline, to 33 m. Marché Maisonneuve's outline and heights are estimates.
-- One mesh and one draw call each (the searchlight is one more), 150 to 3,200 triangles (Habitat 67: about 5,600; towers: see above). The cross, the Clock Tower and Place Ville Marie ignore the fog.
+- One mesh and one draw call each (the searchlight is one more), 150 to 3,200 triangles (Habitat 67: about 5,600; towers: see above). Place Ville Marie uses a simplified tower beyond the detailed tile so its beacon always has support.
 - A new landmark needs its names in `LANDMARKS` in `make_gps.py`, so the GPS can find it.
 - `y` on a landmark in `map.json` raises it, for when the ground gets hills.
 

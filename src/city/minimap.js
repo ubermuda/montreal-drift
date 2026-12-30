@@ -2,6 +2,8 @@
 // Small: the streets around the car, on a canvas a bit larger than its window that slides along and is only redrawn
 // every hundred metres or so. Enlarged (M): the main streets of a few kilometres around, and the whole island on a second press.
 // Those come from overview.json; tiles come and go with the car.
+import { MapPin, Navigation2 } from 'lucide';
+import { icon } from '../icons.js';
 import { UNIT } from './format.js';
 import { NAMES } from './models.js';
 
@@ -30,9 +32,9 @@ export function clip(ax, ay, bx, by, x0, y0, x1, y1) {
 export function createMinimap(box, { bounds, scale = 1, labels = [] }) {
   const el = (tag, className) => { const e = document.createElement(tag); e.className = className; return e; };
   const canvas = el('canvas', 'picture'); const arrow = el('i', 'arrow'); const north = el('span', 'north'); north.textContent = 'N';
-  arrow.innerHTML = '<svg viewBox="-14 -16 28 32"><path d="M0-13 10 11 0 5-10 11Z"/></svg>';
+  arrow.append(icon(Navigation2, 34));
   box.append(canvas, arrow, north);
-  const pin = el('i', 'arrow pin'); pin.innerHTML = '<svg viewBox="-10 -22 20 24"><path d="M0 0C-3-6-8-9-8-14A8 8 0 0 1 8-14C8-9 3-6 0 0Z"/><circle cy="-14" r="3"/></svg>'; pin.hidden = true; box.append(pin);
+  const pin = el('i', 'arrow pin'); pin.append(icon(MapPin, 26)); pin.hidden = true; box.append(pin);
   let way = null; // the GPS route: { points: [x, z, ...], i: how far along the car is, end: { x, z } }
   const base = document.createElement('canvas'); // the enlarged map without the route, which changes all the time
   let c = canvas.getContext('2d'); let tiles = []; let overview = null; // each: { x0, z0, x1, z1, fills, streets, metro }

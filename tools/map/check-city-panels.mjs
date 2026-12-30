@@ -24,6 +24,21 @@ try {
       await page.screenshot({path:`${process.env.SHOTS}/${page.viewportSize().width}-${name}.png`});
     }
   }
+  // Stub both playback and external navigation. Reject any real station request.
+  await page.route('https://radio.oldforge.tech/**', route => {
+    errors.push(route.request().url());
+    return route.abort();
+  });
+  await page.addInitScript(() => {
+    window.open = url => { window.externalPlayer = url; };
+    window.Audio = class {
+      constructor() { window.tuner = this; }
+      play() { this.paused = false; this.readyState = 4; this.onplaying(); return Promise.resolve(); }
+      pause() { this.paused = true; }
+      removeAttribute() { this.src = ''; }
+      load() { this.error = null; }
+    };
+  });
   await page.goto(base+'/city.html?measure&dots=0.65',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__city?.city.ready(__city.car.x,__city.car.z));
   await page.evaluate(async () => {
@@ -32,9 +47,25 @@ try {
     await city.fill(car.x,car.z,500);
     draw(1);
   });
+  // SVGs are decorative. Each icon-only control must still have its own accessible name.
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('button:has(svg.ui-icon)')]
+    .filter(b => !b.textContent.trim() && !b.getAttribute('aria-label')).map(b => b.outerHTML)), []);
+  assert.equal(await page.locator('#drive-nav button > svg.ui-icon[aria-hidden="true"]').count(), 4);
+  assert.equal(await page.locator('#radio-uk svg.ui-icon').count(), 1);
   for (const [width,height] of [...sizes,[740,360]]) {
     await page.setViewportSize({width,height});
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{ __city.draw(1); done(); })));
+    await at('#controls').tap();
+    await check('controls','#guide');
+    assert.equal(await page.locator('#guide :is(dt, summary, nav a) > svg.ui-icon[aria-hidden=true]:first-child').count(), 14);
+    const gamepad = at('#guide summary');
+    await gamepad.tap();
+    assert.ok(await gamepad.evaluate(s => s.parentElement.open));
+    await gamepad.focus();
+    await key('Enter');
+    assert.ok(await gamepad.evaluate(s => !s.parentElement.open));
+    await key('Escape');
+    assert.ok(await at('#guide').isHidden());
     await at('#gps-open').tap();
     await check('search','#gps-find');
     assert.ok(await at('#gps-find input').evaluate(e=>e===document.activeElement));
@@ -60,6 +91,7 @@ try {
       await page.waitForFunction(()=>__gps.state().way);
       await page.evaluate(()=>__city.draw(3));
       await check('guidance','#gps-sign');
+      assert.ok(await at('#gps-sign .turn svg.ui-icon').isVisible());
       await key('g');
       await at('#gps-stop').tap();
       assert.ok(await at('#gps-sign').isHidden());
@@ -67,6 +99,42 @@ try {
     await at('#radio-open').focus();
     await key('Enter');
     await check('radio','#radio');
+    assert.ok(await page.evaluate(() => !window.tuner.src));
+    await key(']');
+    assert.ok(await page.evaluate(() => !window.tuner.src));
+    await at('#radio-play').tap();
+    assert.equal(await at('#radio-state').textContent(),'Live');
+    assert.match(await page.evaluate(() => window.tuner.src), /piano\/radio.mp3$/);
+    await at('#radio-prev').tap();
+    assert.match(await page.evaluate(() => window.tuner.src), /global\/radio.mp3$/);
+    await key('k');
+    assert.equal(await page.evaluate(() => window.tuner.src),'');
+    await key('k');
+    await page.evaluate(() => { window.tuner.error = { code: 2 }; window.tuner.onerror(); });
+    assert.match(await at('#radio-error').textContent(), /Network error/);
+    await check('radio-error','#radio');
+    assert.equal(await at('#radio-play').textContent(),'Retry');
+    await at('#radio-stations').selectOption({label:'Old Forge Sound System'});
+    assert.equal(await page.evaluate(() => window.tuner.src),'');
+    await at('#radio-play').tap();
+    assert.match(await page.evaluate(() => window.tuner.src), /dub\/radio.mp3$/);
+    await key(']');
+    assert.match(await page.evaluate(() => window.tuner.src), /minimal\/radio.mp3$/);
+    assert.equal(await page.evaluate(() => window.externalPlayer),undefined);
+    assert.ok(await at('#radio-uk').isHidden());
+    assert.match(await at('#radio-external summary').textContent(), /UK listeners only/);
+    await at('#radio-external summary').tap();
+    await check('radio-uk','#radio');
+    assert.match(await at('#radio-uk-note').textContent(), /451.*worldwide.*Global.*Piano.*Sound System.*Minimal/);
+    assert.equal(await page.evaluate(() => window.externalPlayer),undefined);
+    assert.match(await page.evaluate(() => window.tuner.src), /minimal\/radio.mp3$/);
+    assert.equal(await at('#radio-error').textContent(), '');
+    await at('#radio-uk').tap();
+    assert.ok(await at('#radio-uk').isHidden());
+    assert.equal(await page.evaluate(() => window.externalPlayer),'https://radio.oldforge.tech/uk');
+    assert.equal(await page.evaluate(() => window.tuner.src),'');
+    await page.evaluate(() => { delete window.externalPlayer; });
+    await at('#radio-new').tap();
     // Empty local file fixtures exercise selection without playing audio.
     await page.fill('#radio-name','Morning');
     await page.setInputFiles('#radio-files',['First','Second'].map(name=>({

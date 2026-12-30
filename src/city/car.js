@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STEP } from '../physics.js';
 import { GRAVITY } from './gravity.js';
 import { advanceDebris } from './debris.js';
-import { createPatch } from './glow.js';
+import { createPatch, ROAD_GLOW } from './glow.js';
 
 const paint = (geo, color) => {
   const c = new THREE.Color(color); const n = geo.attributes.position.count; const a = new Float32Array(n * 3);
@@ -49,6 +49,7 @@ export function createCar3D() {
   const flat = (hex, w, h, z, falloff) => { const p = createPatch(hex, w, h, falloff); p.rotation.x = -Math.PI / 2; p.position.set(0, 0.05, z); car.add(p); return p; };
   const behind = flat(0x8c1430, 4.2, 5.6, 3.6, 1.6); const ahead = flat(0xc88050, 8, 13, -6.5, 1.8);
 
+  ahead.material.uniforms.power = ROAD_GLOW;
   const tyre = mergeGeometries([
     paint(new THREE.CylinderGeometry(0.31, 0.31, 0.22, 12).rotateZ(Math.PI / 2), dark), paint(new THREE.CylinderGeometry(0.17, 0.17, 0.24, 6).rotateZ(Math.PI / 2), 0xb9b0cc),
   ]);
@@ -60,7 +61,7 @@ export function createCar3D() {
     groundLights(on) { behind.visible = ahead.visible = on; },
     /** k: how much the bodywork glows orange. */
     heat(k) { paintwork.emissive.setRGB(0.34 * k, 0.09 * k, 0.012 * k); },
-    brake(on) { tail.color.setHex(on ? 0xff8a70 : 0xf0403c); for (const p of haze) p.material.uniforms.power.value = on ? 1.1 : 0.6; behind.material.uniforms.power.value = on ? 0.9 : 0.55; },
+    brake(on) { tail.color.setHex(on ? 0xff8a70 : 0xf0403c); for (const p of haze) p.material.uniforms.power.value = on ? 1.1 : 0.6; behind.material.uniforms.power.value = ROAD_GLOW.value * (on ? 0.9 : 0.55); },
   };
 }
 
