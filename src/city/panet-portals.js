@@ -1,12 +1,9 @@
-// Local metres from Sainte-Catherine. The documented gates are modelled
-// open for access. Widths, soffit heights and centrelines are estimates.
-import { along } from './panet-grade.js';
+// The masonry stays open below each soffit. The gate leaves and their
+// collision are fitted separately in panet-court.js.
+import { along, panetPortals } from './panet-grade.js';
 import { UNIT } from './format.js';
 
-export const panetPortals = [
-  {t:83.91,front:-8.85,rear:-22.15,width:3.2,height:3.5},
-  {t:50.77,front:-8.93,rear:-22.25,width:3.2,height:3.5},
-];
+export { panetPortals };
 const gates = new Map([['wpdza4',0],['1ha4v1g',1],['7dc5ak',1]]);
 export const portalFor = site => panetPortals[gates.get(site.id.split(':')[2])];
 
