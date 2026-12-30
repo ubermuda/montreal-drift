@@ -89,8 +89,10 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const segment = id.startsWith('cycle:') && byId.get(id.split(':',2).join(':'));
   const exact = segment && (id === segment.id || segment.provenance.partIds.includes(id));
   const direct = byId.get(id);
-  const target = exact ? segment : direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') ? direct : null;
+  const unique = direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') || id.startsWith('surface:');
+  const target = exact ? segment : unique ? direct : null;
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
+  const paved = words.includes('paved');
   const grocery = groceryQueries.get(words.join(' '));
   // Short rail names must not match Westmount (STM), Outremont (REM) or ferroviaire (VIA).
   const railCodes = words.filter(word => ['cn','cpkc','via','stm','rem','metro'].includes(word));
@@ -104,6 +106,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
     && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)
     && (!confidence || row.components?.some(c => c.confidence === confidence))
     && (!rev || row.provenance.rev)
+    && (!paved || row.provenance?.surface !== 'unpaved')
     && (!railCodes.length || row.category !== 'Railway tracks' || railCodes.every(code => (' '+index[i]+' ').includes(' '+code+' ')))
     && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
   if (grocery) {

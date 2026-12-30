@@ -13,9 +13,37 @@ const shader = /* glsl */`
     return hash(vec3(i, step(f.x, f.y) + 1.0));
   }
 
+  // OSM describes material, not colour. Estimate packed wheel-worn earth,
+  // loose aggregate, generic unpaved, pale concrete and small stone blocks.
+  // Anchor the grain in world space and fade it out before it can shimmer.
+  vec3 roadFinish(float finish, vec2 p, float soft) {
+    bool loose = finish < 3.5;
+    vec3 dry = finish < 1.5 ? vec3(.39,.21,.115) : finish < 2.5 ? vec3(.335,.30,.285)
+      : finish < 3.5 ? vec3(.31,.235,.19) : finish < 4.5 ? vec3(.32,.325,.385) : vec3(.29,.21,.245);
+    vec3 snow = finish < 1.5 ? vec3(.48,.36,.365) : finish < 2.5 ? vec3(.43,.405,.485)
+      : finish < 3.5 ? vec3(.405,.345,.395) : finish < 4.5 ? vec3(.375,.365,.54) : vec3(.37,.31,.455);
+    float grainTone = facet(p, loose ? 1.8 : 4.5);
+    vec3 c = mix(dry, snow, season.x);
+    c *= 1.0 + (grainTone-.5) * (loose ? .24 : .12);
+    if (soft < .22 && loose) {
+      float size = finish < 1.5 ? .44 : .23;
+      float grit = facet(p, size) - .5;
+      c *= 1.0 + grit * (finish < 1.5 ? .18 : .52) * (1.0 - smoothstep(.035,.22,soft));
+    } else if (soft < .14 && finish > 4.5) {
+      vec2 q = p / vec2(.48,.26);
+      q.x += .5 * mod(floor(q.y),2.0);
+      vec2 seam = abs(fract(q)-.5);
+      c *= 1.0 - .3 * smoothstep(.4,.49,max(seam.x,seam.y)) * (1.0-smoothstep(.02,.14,soft));
+    }
+    c = mix(c, vec3(.60,.58,.80), season.x * .45 * smoothstep(.64,.96,grainTone));
+    c *= 1.0 - .30 * season.y;
+    return mix(c, vec3(.25,.32,.52), .48 * season.z);
+  }
+
   // Ground kinds: road, sidewalk, snow, park, plaza, (snowbank), ice, race track kerb (red, or white if seed is 1). The road is plain packed snow on purpose: no shine, no fine grain.
   vec3 ground(float kind, float seed, vec2 p) {
     float soft = max(fwidth(p.x), fwidth(p.y));
+    if (kind < .5 && seed > .5) return roadFinish(seed, p, soft);
     if (kind > 7.5) return mix(vec3(.21,.17,.20), vec3(.46,.45,.63), season.x); // pond edge
     vec3 c = kind < .5 ? vec3(.27, .26, .46) : kind < 1.5 ? vec3(.48, .46, .68) : kind < 2.5 ? vec3(.60, .58, .80)
       : kind < 3.5 ? vec3(.63, .62, .84) : kind < 4.5 ? vec3(.52, .48, .70) : kind < 6.5 ? vec3(.33, .42, .68) : seed < .5 ? vec3(.62, .13, .24) : vec3(.80, .76, .92);
