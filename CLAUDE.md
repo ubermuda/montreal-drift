@@ -14,6 +14,7 @@ Montreal Drift is a browser game: three.js, Vite, no framework. Most people who 
 ## Building and street references
 
 Before modelling, [inspect every requested frontage](CONTRIBUTING.md#review-every-requested-frontage) in Google Street View or comparable real street-level photos. Cover both sides of a street and corner returns. Record links, viewpoints, review dates and available image dates per frontage. Separate visible details from estimates.
+Use satellite or aerial views to supplement the required street-level photos when checking rooflines, courtyards, lanes and parking.
 If a view is missing, try other angles, dates and sources, then flag gaps and request photos. Keep generic façades unverified. Game screenshots are for QA only.
 
 ## Every site contribution

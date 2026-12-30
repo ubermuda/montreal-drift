@@ -4,6 +4,7 @@
 
 **Before modelling a specific building or street, inspect Google Street View or comparable street-level photos of each actual frontage.** For a street, cover both sides of the requested segment, including corner returns. Match the storeys, roofline, materials, windows, entrances and changes in grade to what you see.
 
+- Satellite or aerial views can help you trace rooflines, courtyards, back lanes and parking areas. They cannot replace street-level photos.
 - Record each address or frontage, source link and viewpoint (camera location and direction). Include the image date when available and the review date. Use `building.json` → `sources` or a linked street survey for a block. Separate observed details from estimates.
 - If a view is blocked or missing, try another angle, date or photo source. List any remaining gaps and ask for photos of those façades. Leave generic façades unverified. Maps, descriptions and neighbouring buildings alone cannot establish their appearance.
 - Use reference images only for observation. Never turn them into textures. Compare each game screenshot with the real view from the same position and direction. Screenshots are for quality checks only.
