@@ -26,6 +26,14 @@ function link(text, url, cls) {
   a.href = url;
   return a;
 }
+function driveAction(row) {
+  const { label, href, hint } = row.drive;
+  if (!href) return element('span',label,'no-drive');
+  const action = link(label,href,'drive-link');
+  action.title = hint;
+  action.setAttribute('aria-label',label+' · '+(row.tenant || row.name)+'. '+hint);
+  return action;
+}
 function badge(status) {
   const label = element('span',status,'badge');
   label.style.setProperty('--tone',statuses[status][0]);
@@ -158,7 +166,9 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     meta.append(badge(row.status));
     if (row.fidelity) meta.append(element('span',row.fidelity === 'Unknown' ? 'Fidelity unknown' : row.fidelity));
     if (row.presence && row.presence !== row.status) area.append(element('small','Presence · '+row.presence));
-    item.append(place,area,meta,action);
+    const links = element('div','','row-links');
+    links.append(action,driveAction(row));
+    item.append(place,area,meta,links);
     return item;
   }
   function show(method='replaceState') {
@@ -360,6 +370,10 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     const body = [];
     const viewer = row.category === 'Vehicles' && vehicleDetails(row,body);
     if (!viewer) body.push(element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')),assessment(row));
+    const destination = element('div','','destination');
+    destination.append(driveAction(row));
+    if (row.drive.hint) destination.append(element('small',row.drive.hint));
+    body.push(destination);
     const source = row.provenance;
     if (row.relatedSites || row.sportsCount) {
       const related = element('div','','actions');
@@ -422,7 +436,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
       body.push(stationInfo(row));
     }
     if (row.status!=='In game' && row.status!=='Preview only') body.push(element('p',statuses[row.status][1]));
-    if (row.x !== null && row.z !== null && !row.address.startsWith('x ')) {
+    if (Number.isFinite(row.x) && Number.isFinite(row.z) && (row.x || row.z) && !row.address.startsWith('x ')) {
       body.push(element('p','Game coordinates · x ' + row.x + ', z ' + row.z));
     }
     if (row.status==='Claimed' && row.owner) body.push(element('p','Claimed by '+row.owner));
