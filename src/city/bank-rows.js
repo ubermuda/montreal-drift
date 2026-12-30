@@ -34,7 +34,17 @@ async function coverage(modules, notes) {
   return { signs, complete };
 }
 
+// The municipal snapshot still lists the former Laurendeau caisse. Retain
+// the historical ID and evidence even when the optional bank index is offline.
 export async function bankRows(inventory, modules, notes) {
+  const old = inventory.findIndex(row => row.id === 'store:mtl:f5a2ddbe-5cb7-478a-b984-d4ce56444918');
+  if (old >= 0) {
+    const row = inventory[old];
+    const title = 'Former tenant · ' + row.tenant;
+    inventory[old] = { ...row, tenant:title, name:title, businessType:'Former tenant',
+      sources:[...row.sources, 'docs/banks.md · Former branch at 5599 rue Laurendeau',
+        'https://www.portailconstructo.com/actualites/inauguration_centre_hortense_duclos'] };
+  }
   const load = modules['./bank-index.js'];
   if (!load) return inventory;
   try {

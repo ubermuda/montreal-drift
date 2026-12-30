@@ -99,15 +99,16 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const fuel = /\b(?:gas(?:oline)? stations?|fuel(?: stations?)?|stations? (?:service|d essence|essence)|postes? d essence|essence|gas)\b/;
   const query = fold(match ? q.replace(match,'') : q);
   const stations = !id && !brand && fuel.test(query);
-  if (!id && query === 'banks and atms') business = 'Banks and ATMs';
-  const words = id || query === 'banks and atms' ? [] : (stations ? query.replace(fuel,'') : query).split(' ').filter(Boolean);
+  const bankDirectory = !id && query === 'banks and atms';
+  const words = id || bankDirectory ? [] : (stations ? query.replace(fuel,'') : query).split(' ').filter(Boolean);
   const grocery = !brand && !stations && groceryQueries.get(words.join(' '));
   const paved = words.includes('paved');
   // Short rail names must not match Westmount (STM), Outremont (REM) or ferroviaire (VIA).
   const railCodes = words.filter(word => ['cn','cpkc','via','stm','rem','metro'].includes(word));
   const rev = category === 'Cycling segments' && words.includes('rev');
-  if (!stations && !brand && !pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
+  if (!bankDirectory && !stations && !brand && !pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   const matches = entries.filter((row,i) =>
+    (!bankDirectory || row.bankKind) &&
     (!stations || row.kind === 'fuel' || row.storeType === 'fuel') &&
     (!brand || row.brand === brand) &&
     (!pilot || (row.pilot && (pilot === 'all' || row.kind === pilot))) &&

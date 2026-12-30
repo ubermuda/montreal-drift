@@ -74,6 +74,12 @@ test('the packaged bank lookup accounts for each source, branch, caisse and mach
     for (const key of row.aliases) assert.equal(data.byId.get(key),row);
   }
   assert.equal(data.byId.get('store:osm:node:4478241626').id,'store:osm:node:9165820500');
+  const former = data.byId.get('store:mtl:f5a2ddbe-5cb7-478a-b984-d4ce56444918');
+  assert.equal(former.address,'5599 rue Laurendeau');
+  assert.match(former.tenant,/Former tenant/);
+  assert.equal(former.presence,'Absent');
+  assert.equal(former.bankKind,undefined);
+  assert.equal(results(data,{q:'Banks and ATMs'}).length,banks.length);
   const queries = [
     [['bank','banques'],r=>r.kind!=='atm'],
     [['ATM','guichet automatique','GAB'],r=>r.kind==='atm'],
