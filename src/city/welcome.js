@@ -10,7 +10,7 @@ const fr = {
   unavailable:'Ce navigateur ne peut pas afficher le jeu. Ouvre le lien sur un ordinateur avec WebGL 2 et un clavier ou une manette.',
   share:'Partager', email:'Courriel', copy:'Copier le lien', copied:'Lien copié.', manual:'Sélectionne et copie le lien ci-dessous.',
   save:'Enregistrer', bookmark:'Ajoute cette page aux favoris dans le menu de ton navigateur ou avec Ctrl+D (⌘D sur Mac).',
-  contribute:'Aide à recréer ton quartier', request:'Propose un lieu à modéliser',
+  cta:'Contribuer', contribute:'Aide à recréer ton quartier', request:'Propose un lieu à modéliser',
   menu:'Bienvenue · Partager et contribuer', close:'Fermer',
 };
 const en = {
@@ -21,7 +21,7 @@ const en = {
   unavailable:'This browser can’t display the game. Open the link on a computer with WebGL 2 and a keyboard or gamepad.',
   share:'Share', email:'Email', copy:'Copy link', copied:'Link copied.', manual:'Select and copy the link below.',
   save:'Save', bookmark:'Bookmark this page in your browser menu, or press Ctrl+D (⌘D on Mac).',
-  contribute:'Help build your neighbourhood', request:'Suggest a place to model',
+  cta:'Contribute', contribute:'Help build your neighbourhood', request:'Suggest a place to model',
   menu:'Welcome · Share and contribute', close:'Close',
 };
 
@@ -40,7 +40,8 @@ export function setupWelcome(query) {
   for (const key of keys) if (query.has(key)) url.searchParams.set(key, query.get(key));
   manual.value = url.href;
   function render() {
-    card.lang = menu.lang = copy === fr ? 'fr-CA' : 'en';
+    get('hud-contribute').querySelector('span').textContent = copy.cta;
+    card.lang = menu.lang = get('hud-contribute').lang = copy === fr ? 'fr-CA' : 'en';
     get('language').textContent = copy === fr ? 'EN' : 'FR';
     get('language').setAttribute('aria-label', copy === fr ? 'English' : 'Français');
     get('dismiss').setAttribute('aria-label', copy.close);
