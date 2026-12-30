@@ -5,11 +5,11 @@ import { tractor } from './fleet.js';
 export function createTractors(runs, solids, kind, seen) {
   const cars = [];
   const remove = c => { solids.leave(c); cars.splice(cars.indexOf(c), 1); };
-  function place(c) {
+  function place(c, dt) {
     const { x, z, dx, dz } = c.run;
     c.x = x + dx * c.s; c.z = z + dz * c.s;
     c.vx = dx * c.speed; c.vz = dz * c.speed;
-    solids.join(c);
+    solids.join(c, dt);
   }
 
   function spawn(player, all) {
@@ -32,6 +32,7 @@ export function createTractors(runs, solids, kind, seen) {
     const r = c.run;
     c.px = c.x; c.pz = c.z;
     if (solids.moving(c)) {
+      if (c.y) return;
       // Keep the longitudinal part of a shove, then stop and yield.
       solids.leave(c);
       c.s = Math.max(0, Math.min(r.length, (c.x - r.x) * r.dx + (c.z - r.z) * r.dz));
@@ -52,7 +53,7 @@ export function createTractors(runs, solids, kind, seen) {
     if ((c.direction > 0 && c.s >= r.length) || (c.direction < 0 && c.s <= 0)) {
       c.s = c.direction < 0 ? 0 : r.length; c.direction *= -1; c.speed = 0; c.wait = 1.5;
     }
-    place(c);
+    place(c, dt);
   }
 
   return {

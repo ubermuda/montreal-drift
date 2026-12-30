@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { map, tiles, squares, roads } from './help/city.js';
-import { createStream, streamRoads } from '../src/city/stream.js';
+import { buildRadius, createStream, streamRoads } from '../src/city/stream.js';
 import { createSolids } from '../src/city/solid.js';
 import { createTraffic } from '../src/city/traffic.js';
 import { createCar, STEP } from '../src/physics.js';
@@ -131,4 +131,17 @@ test('missing road files do not block readiness or retry', async (t) => {
   await settle(stream, 500, -500);
   assert.ok(stream.ready(500, -500, 400));
   assert.equal(request.mock.callCount(), 1);
+});
+
+test('stretched city and traffic squares can all become ready near a diagonal tile corner', async () => {
+  for (const [size,radius] of [[750,750],[3000,400]]) {
+    const near = buildRadius(size,radius);
+    const cells = new Map([['0_0',{ x:size/2, z:-size/2 }]]);
+    const stream = createStream({ size, cells, near, fetch:near+500, far:near+800,
+      load:async () => true, build:() => true, drop:() => {} });
+    const x = -radius + 1, z = radius - 1;
+    assert.ok(!stream.ready(x,z,radius));
+    await settle(stream,x,z,5);
+    assert.ok(stream.ready(x,z,radius));
+  }
 });

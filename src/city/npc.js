@@ -70,8 +70,14 @@ function copies(scene, geometry, material, most, coloured = true) {
 
 /** Lifts and rolls a car that is in the air. o already stands where the car is, turned its way about y. */
 export function tumble(o, c, alpha, unit = 1) {
-  const y = c.py + (c.y - c.py) * alpha; const roll = c.proll + (c.roll - c.proll) * alpha; const turn = o.rotation.y; const mid = 0.7 * unit;
-  o.rotation.set(roll, turn, 0, 'YXZ'); o.position.x -= mid * Math.sin(roll) * Math.sin(turn); o.position.z -= mid * Math.sin(roll) * Math.cos(turn); o.position.y += y * unit + mid * (1 - Math.cos(roll));
+  const roll = c.proll + (c.roll - c.proll) * alpha;
+  const turn = o.rotation.y, mid = 0.7;
+  // Interpolate absolute height across a drop, even when switching decks.
+  const start = c.pfloor + c.py, end = c.floor + c.y;
+  o.position.y = (start + (end-start)*alpha)*unit + mid * (1 - Math.cos(roll));
+  o.rotation.set(roll, turn, Math.atan(c.grade), 'YXZ');
+  o.position.x -= mid * Math.sin(roll) * Math.sin(turn);
+  o.position.z -= mid * Math.sin(roll) * Math.cos(turn);
 }
 
 export function drawTraffic(scene, traffic, city, scale = 1, params = {}) {
