@@ -6,6 +6,7 @@ import facadeUrl from './facades.bin?url';
 import { blendScenery, createHorizon, setHorizon } from './horizon.js';
 import skylineUrl from './skyline.bin?url';
 import gridUrl from './montreal.bin?url';
+import { cityBinary } from './binary.js';
 import { terrain, drape, liftGeometry, align } from './elevation.js';
 import { createCrossings, drawCrossings } from './crossings.js';
 import bridgesUrl from './bridges.json?url';
@@ -86,18 +87,20 @@ function createShore(cells, tile, material) {
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { camera, url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, roads, railTracks, skyline] = await Promise.all([
-    fetch(`${url}map.json`).then((r) => r.json()),
-    fetch(gridUrl).then((r) => r.arrayBuffer()),
+  const manifest = fetch(`${url}map.json`).then(r => r.json());
+  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, roads, railTracks, skyline, addSigns] = await Promise.all([
+    manifest,
+    cityBinary(gridUrl),
     fetch(parkingUrl).then((r) => r.json()),
     fetch(bridgesUrl).then((r) => r.json()),
-    fetch(facadeUrl).then((r) => r.arrayBuffer()).then(readFacades).catch(() => () => undefined),
+    cityBinary(facadeUrl).then(readFacades).catch(() => () => undefined),
     loadCycleNetwork().catch(() => []),
     loadFurniture(), loadPark(),
     fetch(new URL('./sports.json', import.meta.url)).then(r => r.json()).catch(() => ({})),
     loadRoadSurfaces().catch(() => ({ ways:[] })),
     loadRailTracks().catch(() => []),
-    fetch(skylineUrl).then(r => r.ok ? r.arrayBuffer() : new ArrayBuffer(0)).catch(() => new ArrayBuffer(0)),
+    cityBinary(skylineUrl).catch(() => new ArrayBuffer(0)),
+    manifest.then(m => createSigns(m.tileSize)).catch(() => null),
   ]);
   const finishRoad = roadFinishes(roads.ways, map.tileSize);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
@@ -130,7 +133,6 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const bixi = createBixi(props, ground, scale, solids, sidewalks);
   const fuel = createFuel();
   const hospital = map.landmarks.find(l => l.model === 'chum');
-  const addSigns = await createSigns(map.tileSize).catch(() => null);
   const cycles = createCycleTracks(network, ground, (x,z) => bridge.onDeck(x,z,2) || solids.indoors(x*scale,z*scale));
   bridge.addPiers(solids);
   if (!plain) addStationWalls(solids, UNIT);
