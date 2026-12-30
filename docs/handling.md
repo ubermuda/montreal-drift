@@ -107,7 +107,22 @@ A signed grade g contributes −9.81 g / (1 + g²) m/s² in the horizontal trave
 
 The model estimates the incoming tangent over the two halves of a 2.6 m wheelbase. Both must agree on slope direction. A fast crest releases the car when downward separation exceeds 1.6 m/s and projected clearance exceeds 12 cm after 120 ms. Sudden drops can release it immediately. These suspension thresholds, the vertical speed limit of 25 m/s and visual body compression up to 10.5 cm are gameplay estimates. This is a single wheel-plane model. Individual wheels do not have independent springs.
 
-In flight the car carries its horizontal motion and follows a ballistic path. Tyre steering, drive, braking, nitro, tyre marks and ground light patches stop until touchdown. Height checks at intervals up to 25 cm along a flight step catch intermediate ridges. Touchdown dissipates speed according to relative vertical impact. The suspension recovers without a second upward impulse. Building walls and bridge rails retain the existing horizontal collision model. The deck selector still chooses the road, so this does not simulate collisions with the underside of a bridge.
+In flight the car carries its horizontal motion and follows a ballistic path. Tyre steering, drive, braking, nitro, tyre marks and ground light patches stop until touchdown. Height checks at intervals up to 25 cm along a flight step catch intermediate ridges. Building walls and bridge rails retain the existing horizontal collision model. The deck selector still chooses the road, so this does not simulate collisions with the underside of a bridge.
+
+### Landing rebound
+
+The player and traffic measure impact perpendicular to the local road, including how fast the slope rises under the car. The estimated tyre rebound starts above 3.5 m/s of normal impact and returns at most 20% of that speed (4% of normal energy), capped at 1.8 m/s. Tiny hops, abrupt grade changes, collision corrections and deck handoffs suppress rebound. The player can lose horizontal speed at touchdown and never gains it from the spring. A separate damped body spring (estimated 2.9 Hz, damping ratio 0.5) compresses and extends even on soft landings. **R** and GPS clear both motions.
+
+For a clean landing clear of the tree, use the [start two metres east](http://localhost:5173/city.html?x=-1548&z=-1090&heading=3.141592653589793), traffic off, and hold **W** as above. The first touchdown comes after 8.59 s near z = −925.2 m. The tyres regain contact 19 ticks later (0.16 s). The table compares peak body compression and vertical tyre clearance after touchdown in the fixed-step simulation. The old model kept tyres planted on all four runs.
+
+| Run | Previous compression | New compression | New tyre clearance |
+| --- | ---: | ---: | ---: |
+| Mount Royal | 6.6 cm | 8.1 cm | 3.3 cm |
+| Flat drop from 10 cm | 1.9 cm | 2.3 cm | 0 cm |
+| Flat drop from 1 m | 5.8 cm | 7.3 cm | 1.3 cm |
+| Flat drop from 8 m | 10.5 cm | 9.1 cm | 16.5 cm |
+
+![Tyres just above the Mount Royal slope during rebound](gravity/rebound.jpg)
 
 For the [Saint-Denis underpass test](carrieres.md), both four-second W runs kept deck 0 and stayed grounded beneath des Carrières. Teleporting from flight to Saint-Denis at (−1972, −3215) restored the lower road at 52.585 m and cleared vertical motion and compression in both simulation snapshots. Run `node --test test/contact.test.js test/carrieres.test.js test/teleport.test.js` for the fixed-step, deck and destination checks.
 
