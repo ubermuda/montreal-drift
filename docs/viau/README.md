@@ -1,4 +1,4 @@
-# Îlot Viau · MTL-80
+# Îlot Viau · MTL-90
 
 [Start on Saint-Clément](https://montreal-drift.pages.dev/?x=2695.51&z=-6391.67&heading=1.137) · [Start on Viau](https://montreal-drift.pages.dev/?x=2641.437&z=-6512.679&heading=-2.005)
 
@@ -10,24 +10,30 @@
 
 The four game street centrelines meet at de Rouen / Saint-Clément (2486.9, −6488.5), de Rouen / Viau (2521.2, −6568.1), Ontario / Viau (2798.6, −6439.9) and Ontario / Saint-Clément (2762.7, −6360.6). The [schedule](../../src/city/viau-sites.json) identifies 43 exterior footprints inside that polygon. One building may occupy several rings. The same IDs appear under Footprints in the Compendium. Search for MTL-80.
 
-Each tile reuses the collision ring and mapped height of each matching shell. The signature ignores the starting corner and winding. A missing match leaves the ordinary building in place. One mesh per affected tile draws the block, with 28,822 triangles across all three. Original street surfaces, approaches beyond the stairs and Place Robert-Burns are separate from this building pass.
+Each tile reuses the collision ring and mapped height of each matching shell. The signature ignores the starting corner and winding. A missing match leaves the ordinary building in place. One mesh per affected tile draws the block, with 29,480 triangles across all three. Original street surfaces, approaches beyond the stairs and Place Robert-Burns are separate from this building pass.
 
-## Evidence and uncertainty
+## What changed after reviewing the street
 
-- [Map data and licences](../../public/city/LICENSE.md). © OpenStreetMap contributors (ODbL), Ville de Montréal (CC BY 4.0) and Natural Resources Canada. The game provides outlines, height estimates, address samples, street alignment and [terrain](../../tools/map/README.md). A sample address does not fix a door position.
-- [Bō project sheet](https://www.pmea.ca/images/stories/documents/Bo.Fiche.pdf) at 2155 Saint-Clément. The four levels, pale curved upper trim, red masonry, broad panes and dark balcony rails follow the proposal. The elevation is an interpretation of the published project.
-- [4920 de Rouen listing](https://habibtouma.com/en/our-properties/montreal-mercier-hochelaga-maisonneuve/4920-rue-de-rouen/19865588). Three-storey brick frontage with metal-framed centre. The related projecting bays along de Rouen and Viau use the same visual vocabulary by inference.
-- [Saint-Clément address inventory](https://ubeestimate.com/en/municipalities/montreal/streets/rue-saint-clement) identifies duplexes including 2033–2035. The cornices and balcony layout are estimated. [2100–2170 Viau](https://www.doormath.ca/en/properties/403769/multiplex) supports the apartment use. [4941 Ontario Est](https://www.openhouseqc.com/proprietes/4941-rue-ontario-est-montreal-mercier-hochelaga-maisonneuve-1813685) supports residential use there. These records do not establish façade details or current occupancy.
-- All opening positions, bay counts, colours, lights, roof equipment, railings and stairs are artistic estimates. Three small lane structures use service doors. Their use is unverified. No photo textures, tenant signs or inferred credits.
+The [frontage survey](survey.md) records the camera positions, observation dates, address samples and remaining uncertainty for the 43 rings. Search for MTL-80 in the Compendium to find the original footprint group. Each component links to its MTL-90 survey entry. The [site notes](../viau-grounds.md) cover paving, grade, courts, the garage cut and the lane.
+
+| Street | Observations used in the model | Game views |
+| --- | --- | --- |
+| Saint-Clément | The old identical low stoops gave way to separate lower doors and seven open upper flights. Stair direction, turn, paint, porch and cornice vary along the row. | [Paired curves](plex.jpg) · [Diagonal stairs](stairs.jpg) · [White porch](porch.jpg) |
+| 2155 Saint-Clément | Bō has a grey base, red brick above, black ribbed bays, balcony stacks, a central ramp and descending garage. The older proposal informed the first pass. Street observations now place the silver cap at the park end. | [Entrance](bo.jpg) · [Garage](garage.jpg) |
+| De Rouen and the north court | Red entrance towers flank ribbed silver recesses. Basement windows sit below the broad panes. | [De Rouen](rouen.jpg) · [Court](court.jpg) · [2200 Viau](end.jpg) |
+| Viau | Grey brick, vertical metal siding and glazed rails give way to buff and brown apartments with dark hoods and no street balconies. | [Park](park.jpg) · [Charcoal row](viau-street.jpg) · [Buff row](ochre.jpg) |
+| Ontario Est and the lane | The charcoal corner returns to red masonry below a black fascia and buff upper storeys. Private patios, secondary doors and rear stairs replace a single generic front balcony. | [Corner](corner.jpg) · [Ontario](ontario.jpg) · [Lane](rear.jpg) |
+
+[Map data and licences](../../public/city/LICENSE.md). © OpenStreetMap contributors (ODbL), Ville de Montréal (CC BY 4.0) and Natural Resources Canada. The game supplies outlines, heights, address samples and terrain. References guide original geometry and colours. All renders here come from the game.
 
 ## Approaches and checks
 
-Forty private stoops meet the sampled ground at the toe of the flight. The steps have an estimated 155 mm rise, 300 mm tread and a 780 mm landing. The three lane doors meet grade. Foundations extend below low corners. Private steps use collision walls like the [plex approaches](../../src/city/plex-approaches.js). Steps release their bodies and geometry when the tile unloads.
+The shell includes 40 primary stepped thresholds, four secondary doors, seven upper flights and three estimated lane entrances. Bō and three Viau entries share a grade datum with the adjacent pedestrian ramps. Estimated primary steps rise 155 mm over 300 mm treads. Private steps have collision walls and release their bodies when the owning tile unloads. The garage apron descends about 1.35 m to a closed door. Hidden access points, exact grades, stair counts and balcony depths remain estimates.
 
 Run the production site builder and preview locally with the existing outer tiles available. Use the query strings above on the root page. Review both driving directions along each boundary street. For an offline geometry check set VIAU_TILES to a read-only directory containing outer/10_25.tile, outer/10_26.tile and outer/11_25.tile.
 
 ```sh
-VIAU_TILES="$VIAU_TILES" node --test test/viau-block.test.js
+VIAU_TILES="$VIAU_TILES" node --test test/viau-block.test.js test/viau-site.test.js
 npm test
 npm run build
 ```
