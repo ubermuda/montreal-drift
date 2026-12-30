@@ -10,6 +10,8 @@ import { createModels, propMaterial, LAMP, LAMP_HEAD, CAR, PAINTS } from './mode
 import { splitBanks, bankMaterial } from './banks.js';
 import { createHalos, haloMaterial, poolMaterial } from './glow.js';
 import { createSurface } from './surface.js';
+import { createParking } from './parking.js';
+import parkingUrl from './parking.json?url';
 import { createSolids } from './solid.js';
 import { createStream } from './stream.js';
 import { createWreckage } from './wrecks.js';
@@ -54,13 +56,16 @@ function createShore(cells, tile, material) {
 const around = (see) => { const near = Math.max(1000, see + 300); return { fetch: Math.max(2000, near + 600), near, far: near + 400 }; };
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
-export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false } = {}) {
-  const [map, grid, profiles] = await Promise.all([
+export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
+  const [map, grid, clearances, profiles] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
+    fetch(parkingUrl).then((r) => r.json()),
     fetch(bridgesUrl).then((r) => r.json()),
   ]);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
+  map.attribution += ' · Bus stop clearances derived from STM (CC BY 4.0)';
+  const parking = createParking(clearances, parkedDensity);
   const ground = terrain(new Uint16Array(grid));
   const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
   const walkable = createStairs(root, ground);
@@ -88,6 +93,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   function build(info, buffer) {
     const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
     const geo = new THREE.BufferGeometry();
+    parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
     const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const { data, faces } = drape(tile.verts, index, info.x, info.z, ground);
