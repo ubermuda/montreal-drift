@@ -30,14 +30,16 @@ export function cafeRows(stores) {
   if (location && !candidates.some(r => /1205 .*penfield/i.test(r.address))) candidates.push(campus(location));
   const byId = new Map(candidates.map(row => [row.id,row]));
   const merged = new Map();
-  for (const [id, aliases, address, url] of links) {
+  for (const [id, aliases, address, url, area] of links) {
     const group = [id,...aliases].map(key => byId.get(key)).filter(Boolean);
     if (!group.length) continue;
     const [first,...others] = group;
     const sources = [...new Set(group.flatMap(r => r.sources))];
     if (url) sources.push(url);
-    const row = { ...first, sources, aliases:others.map(r => r.id),
-      address:address || group.find(r => r.address)?.address || '',
+    const addressRow = group.find(r => r.address);
+    const row = { ...first, sources, aliases:others.map(r => r.id),area:area || first.area,
+      provenance:{ ...first.provenance, addressSource:address ? url : addressRow?.provenance?.addressSource || '' },
+      address:address || addressRow?.address || '',
       businessTerms:group.map(r => [r.tenant,r.address].join(' ')).join(' ') };
     if (others.length) {
       row.components = [...first.components, {id:'location-match',name:'Source reconciliation',fidelity:'Unknown',

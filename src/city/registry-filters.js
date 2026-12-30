@@ -64,7 +64,7 @@ export function prepare(rows) {
     const query = row.query === row.id ? '' : row.query;
     const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement,row.provenance?.reason].join(' ');
     return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
-      row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms].join(' '));
+      row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms,row.businessTerms].join(' '));
   });
   const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
   return { entries, index, parts, byId, summary };
@@ -79,10 +79,16 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const exact = segment && (id === segment.id || segment.provenance.partIds.includes(id));
   const direct = byId.get(id);
   const target = exact ? segment : direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') ? direct : null;
-  const words = id ? [] : fold(q).split(' ').filter(Boolean);
+  // Avoid matching every entry with both an A and a W somewhere in its address.
+  const chain = /\ba\s*(?:&|and|et|\+|\s)?\s*w\b/i;
+  const coffee = /\b(?:second|2nd)\s*cup\b/i;
+  const match = !id && (chain.test(q) ? chain : coffee.test(q) ? coffee : null);
+  const brand = match === chain ? 'A&W' : match === coffee ? 'Second Cup' : '';
+  const words = id ? [] : fold(match ? q.replace(match,'') : q).split(' ').filter(Boolean);
   const rev = category === 'Cycling segments' && words.includes('rev');
-  if (!pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
+  if (!brand && !pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   const matches = entries.filter((row,i) =>
+    (!brand || row.brand === brand) &&
     (!pilot || (row.pilot && (pilot === 'all' || row.kind === pilot))) &&
     (!status || row.status === status) && (!category || row.category === category)
     && (!id || (target ? row === target : row.id.startsWith(id) || row.pilotId?.startsWith(id) || row.aliases?.some(alias => alias.startsWith(id))))

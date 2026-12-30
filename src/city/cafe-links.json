@@ -1,7 +1,7 @@
 [
 ["store:osm:node:301033587",["store:food:11107"],"",""],
 ["store:osm:node:1068496238",["store:food:134683"],"",""],
-["store:osm:node:1315087415",["store:food:134228"],"",""],
+["store:osm:node:1315087415",["store:food:134228"],"","https://web.aw.ca/fr/locations/5516/montral/pc-de-lorimier"],
 ["store:osm:node:1564517503",[],"","https://web.aw.ca/en/locations/5534/montral/st-denis-mtl"],
 ["store:osm:node:1573441884",["store:food:132269"],"","https://web.aw.ca/en/locations/5268/montral/st-laurent-montreal"],
 ["store:osm:node:1609250392",[],"","https://web.aw.ca/en/locations/5906/montral/5060-jean-talon-est-montreal"],
@@ -20,7 +20,7 @@
 ["store:osm:node:9953920195",[],"","https://web.aw.ca/en/locations/5596/montral/parc-ave-milton-st"],
 ["store:osm:node:10827235984",["store:osm:node:13565710371","store:food:135861"],"","https://web.aw.ca/en/locations/5851/montr%C3%A9al/pc-guy-mtl"],
 ["store:osm:node:11124738785",["store:food:129888"],"","https://web.aw.ca/en/locations/5265/montral/48-rue-notre-dame-est"],
-["store:osm:node:11216044363",["store:mtl:611881-59-118"],"","https://web.aw.ca/en/locations/5556/montral/plaza-st-hubert"],
+["store:osm:node:11216044363",["store:mtl:611881-59-118"],"6411 Rue Saint-Hubert","https://web.aw.ca/en/locations/5556/montral/plaza-st-hubert"],
 ["store:osm:node:11250062830",["store:mtl:CC2-01"],"",""],
 ["store:osm:node:11845490529",["store:food:134488"],"","https://web.aw.ca/en/locations/5047/pierrefonds/saint-charles-pierrefonds"],
 ["store:osm:node:12162521658",["store:food:130264"],"5050 Chemin de la Côte-de-Liesse · 2215","https://web.aw.ca/en/locations/5239/ville-mont-royal/royalmount-mtl"],
@@ -31,10 +31,10 @@
 ["store:osm:way:218551490",[],"","https://web.aw.ca/en/locations/5342/montral/st-jacques"],
 ["store:osm:way:423677142",["store:food:133685"],"",""],
 ["store:osm:way:1021741844",["store:mtl:CC56-105","store:food:103183"],"","https://web.aw.ca/en/locations/5535/montral/montreal-eaton-ctr"],
-["store:osm:way:1537477251",["store:mtl:7c48c148-322e-4826-8020-aaffb8cc0cd5","store:food:121438"],"",""],
+["store:osm:way:1537477251",["store:mtl:7c48c148-322e-4826-8020-aaffb8cc0cd5","store:food:121438"],"","https://web.aw.ca/fr/locations/5718/pointe-aux-trembles/tricentenaremtl"],
 ["store:mtl:CC1-01",["store:food:125489"],"","https://web.aw.ca/en/locations/5741/anjou/gal-danjou"],
 ["store:mtl:CC50-64",["store:food:9025"],"",""],
-["store:mtl:a39b5d19-ff92-416c-beb0-ea9f24fa6670",["store:food:119204"],"",""],
+["store:mtl:a39b5d19-ff92-416c-beb0-ea9f24fa6670",["store:food:119204"],"","https://web.aw.ca/en/locations/5720/st-lonard/st-leonard"],
 ["store:mtl:fd4525cb-fc2f-438c-b0b0-81b13e134fa1",[],"","https://web.aw.ca/en/locations/5589/montral/vendome"],
 ["store:osm:node:425718548",["store:food:116661"],"","https://secondcup.com/en/location/1551-st-denis/"],
 ["store:osm:node:934881660",["store:food:135089"],"","https://secondcup.com/en/location/1166-ste-catherine/"],
@@ -54,5 +54,8 @@
 ["store:osm:node:9212628528",[],"5071 Chemin Queen Mary","https://secondcup.com/trouver-un-cafe/quebec/"],
 ["store:osm:node:11773957616",["store:mtl:3c59cf95-5ab8-44df-8a56-77bfd40db30c","store:food:119665"],"","https://secondcup.com/trouver-un-cafe/quebec/"],
 ["store:food:133113",[],"2020 Boulevard Robert-Bourassa · 309","https://secondcup.com/trouver-un-cafe/quebec/"],
-["store:food:132999",[],"","https://secondcup.com/en/location/yul-aeroport-de-montreal/"]
+["store:food:132999",[],"","https://secondcup.com/en/location/yul-aeroport-de-montreal/"],
+["store:osm:node:868484681",[],"","https://web.aw.ca/fr/locations/5800/montral/uni-kennedy-mtl"],
+["store:osm:node:4059158305",[],"1550 Boulevard De Maisonneuve Ouest · 101","https://web.aw.ca/en/locations/5263/montral/concordia"],
+["store:osm:node:11202065707",[],"","https://web.aw.ca/fr/locations/5546/longueuil/metro-longueuil","Longueuil"]
 ]

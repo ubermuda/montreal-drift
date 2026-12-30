@@ -175,6 +175,9 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   }
   const shops = stores.map(store => add('store:'+store.id,store.name,'Storefronts','In game',store.x,store.z,store.address));
   mergeInventory(rows, shops, inventory, areaFor, frontageIds);
+  for (const row of inventory) if (row.aliases) {
+    for (const id of row.aliases) aliases.set(id,row.id);
+  }
   const segments = cycleRows(cycles,areaFor,cyclePresence);
   for (const row of segments) rows.push(row);
   for (const [name,x,z] of header.roads) {

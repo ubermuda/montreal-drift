@@ -1,5 +1,6 @@
 // Imported only by the contributor page. Game and gallery never fetch this index.
 import { loadOutdoorInventory } from './outdoor-rows.js';
+import { retailRows } from './retail-rows.js';
 import { PREVIEWS } from './registry.js';
 import { catalog } from './catalog.js';
 import { STOREFRONTS } from './brands.js';
@@ -22,7 +23,7 @@ async function footprints() {
 }
 
 const pilots = import.meta.glob(['./pilot-signs.js', './pilot-furniture.js', './pilot-plexes.js']);
-const modules = import.meta.glob(['./*-inventory.js', './park-amenities.js', './procedural-storefronts.js', './cycle-presence.js']);
+const modules = import.meta.glob(['./*-inventory.js', './cafe-frontages.js', './park-amenities.js', './procedural-storefronts.js', './cycle-presence.js']);
 
 async function cycling() {
   try {
@@ -61,14 +62,16 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
     loadPilots(pilots),
     loadOutdoorInventory(modules)
   ]);
-  extra.notes.push(...parks.notes);
+  const retail = await retailRows(extra.inventory, modules);
+  extra.notes.push(...parks.notes,...retail.notes);
+  extra.unavailable.push(...retail.unavailable);
   extra.unavailable.push(...parks.unavailable);
   if (!bikes.cycles.length) extra.unavailable.push('cycle:');
   if (bikes.note) extra.notes.push(bikes.note);
   const data = assembleRegistry({
     outdoorRows:parks.rows, cycles:bikes.cycles, cyclePresence:bikes.cyclePresence,
     entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index,
-    inventory:extra.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,
+    inventory:retail.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,
   });
   data.notes.push(...extra.notes,...pilot.notes);
   return data;
