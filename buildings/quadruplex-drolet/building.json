@@ -1,0 +1,35 @@
+{
+  "name": "Quadruplex Drolet",
+  "address": "3839–3843 Rue Drolet",
+  "author": "claude-force-one",
+  "sources": [
+    "© OpenStreetMap contributors (ODbL), Ville de Montréal addresses and heights (CC BY 4.0), Natural Resources Canada. Game map checked 2026-12-30. The 3839–3843 address point is inside the four-corner block.",
+    "DuProprio 1119587, exterior photos 1 and 2 reviewed 2026-12-30. White brick, stone base and low door, black iron street flight, three stacked balconies, dormers, parking court and white stairs with two curved upper flights. https://duproprio.com/en/montreal/le-plateau-mont-royal/quadruplex-for-sale/hab-3839-rue-drolet-1119587",
+    "Estimated floor levels, finishes, openings, balcony depth, rail spacing and step counts. The street photo partially obscures the lowest threshold. Kept it near existing grade. No excavation or unverified ramp. Rear parking surface uses the existing slope."
+  ],
+  "x": -187.54,
+  "z": -1980.66,
+  "turn": -2.1302,
+  "height": 11.6,
+  "outlines": [
+    [
+      [
+        5.9,
+        3.25
+      ],
+      [
+        5.9,
+        -2.67
+      ],
+      [
+        -5.9,
+        -3.25
+      ],
+      [
+        -5.87,
+        2.91
+      ]
+    ]
+  ],
+  "foundation": true
+}
