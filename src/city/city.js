@@ -23,6 +23,8 @@ import { tumble } from './npc.js';
 import { addPlexApproach } from './plex-approaches.js';
 import { createStairs } from './stairs.js';
 import { createLandmarks } from './landmarks.js';
+import { createCycleTracks } from './cycle-tracks.js';
+import { loadCycleNetwork } from './cycle-network.js';
 import { createBixi } from './bixi.js';
 import { buildTileStores, createStores } from './stores.js';
 import { addStationWalls } from './transit/network.js';
@@ -65,12 +67,13 @@ const around = (see) => { const near = Math.max(1000, see + 300); return { fetch
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes, furniture] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes, network, furniture] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
     fetch(bridgesUrl).then((r) => r.json()),
     fetch(facadeUrl).then((r) => r.arrayBuffer()).then(readFacades).catch(() => () => undefined),
+    loadCycleNetwork().catch(() => []),
     loadFurniture(),
   ]);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
@@ -95,6 +98,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const solids = createSolids(scale, bridge, params);
   const sidewalks = new Set();
   const bixi = createBixi(props, ground, scale, solids, sidewalks);
+  const cycles = createCycleTracks(network, ground, (x,z) => bridge.onDeck(x,z,2) || solids.indoors(x*scale,z*scale));
   bridge.addPiers(solids);
   if (!plain) addStationWalls(solids, UNIT);
   const stats = { loaded: 0, total: 0, slowest: 0 };
@@ -103,6 +107,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const trees = models.slice(0, 3).map(({ attributes: { color } }) => ({ color, original: color.array.slice() }));
   function setSeason(state) {
     surface.setSeason(state);
+    cycles.setSeason(state);
     snowbank.visible = state.snowCover >= .5;
     trees.forEach(({ color, original }, type) => {
       const tint = type === 0 ? [.07, .28, .21] : state.foliage ? [.77, .23, .09] : [.19, .46, .21];
@@ -124,6 +129,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const geo = new THREE.BufferGeometry();
     applyFurniture(tile, info, furniture);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
+    cycles.reserve(tile, info);
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
     const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const storefronts = buildTileStores(info, tile.verts, index, ground);
@@ -146,6 +152,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
     for (const r of runs) sidewalks.add(r);
     bixi.add(group, info, runs);
+    const tracks = cycles.add(group, info, tile);
     for (const p of tile.props) if (p.type === PROP.SIGNAL) signals.push({ solid, post: posts.get(p), x: (info.x + p.x) * scale, z: (info.z + p.z) * scale, turn: p.turn });
     models.forEach((model, type) => {
       const mine = tile.props.filter((p) => p.type === type); if (!mine.length) return;
@@ -178,7 +185,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, own: [geo, banks, storefronts], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, own: [geo, banks, storefronts, tracks], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     bixi.drop(info);
