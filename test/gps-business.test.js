@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { businessSearch } from '../src/city/gps-business.js';
 
@@ -92,4 +93,42 @@ test('an unavailable optional list falls back to local GPS data without disrupti
   const lookup = businessSearch(()=>ordinary, places,{grocery:async()=>{ throw Error('offline'); }});
   assert.equal((await lookup('IGA',0,0))[0].label,'IGA Extra');
   assert.equal(await lookup('1455 Rue Peel',0,0),ordinary);
+});
+
+test('base GPS café results remain available if the extra snapshot is missing', async () => {
+  const search = businessSearch(()=>[],[['A&W','fast_food',10,0],['Second Cup','cafe',10,1]],{});
+  assert.equal((await search('A&W',0,0))[0].label,'A&W');
+  assert.equal((await search('Second Cup',0,0))[0].label,'Second Cup');
+});
+
+test('packaged GPS results retain inventory identity and coordinates, nearest first', async () => {
+  const { loadGroceries } = await import('../src/city/grocery-index.js');
+  // The café snapshot can land independently of GPS. Until then the
+  // existing fast food and café POIs must remain searchable.
+  const cafe = new URL('../src/city/cafe-index.js',import.meta.url);
+  const loadCafes = existsSync(cafe) ? (await import(cafe)).loadCafes : null;
+  const { loadFuelSearch } = await import('../src/city/fuel-search.js');
+  const loaders = { grocery:loadGroceries, cafe:loadCafes, fuel:loadFuelSearch };
+  const search = businessSearch(()=>[],[],loaders);
+  for (const [source,queries] of Object.entries({
+    grocery:['Metro supermarket','IGA','Provigo','épicerie','dépanneur','fruiterie'],
+    cafe:loadCafes ? ['A&W','Second Cup'] : [], fuel:['essence','station-service','gas stations'],
+  })) {
+    if (!queries.length) continue;
+    const rows = new Map((await loaders[source]()).map(r=>[r.id,r]));
+    for (const query of queries) {
+      const hits = await search(query,184,99);
+      assert.ok(hits.length > 0 && hits.length <= 6,query);
+      assert.equal(new Set(hits.map(r=>r.id)).size,hits.length);
+      let last = 0;
+      for (const hit of hits) {
+        const row = rows.get(hit.id);
+        assert.ok(row,hit.id);
+        assert.deepEqual([hit.label,hit.x,hit.z],[row.name,row.x,row.z]);
+        assert.equal(hit.away,Math.hypot(row.x-184,row.z-99));
+        assert.ok(hit.away >= last,query);
+        last = hit.away;
+      }
+    }
+  }
 });
