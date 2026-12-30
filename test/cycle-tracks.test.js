@@ -97,3 +97,46 @@ test('packaged coverage includes each rendered class and the Saint-Denis REV', a
   assert.ok(present.some(r=>r.name==='Rue Saint-Denis' && r.rev && r.winter));
   assert.equal(cyclePresence({id:'not-measured'}),'Unknown');
 });
+
+test('opposing REV branches across short medians keep both source IDs and clear both tyres', async () => {
+  const network = await loadCycleNetwork();
+  for (const id of [33629,33625,33621,33617]) {
+    const rows = [id,id+1].map(n=>network.find(r=>r.id==='cycle:'+n));
+    const a=rows[0].points[0], b=rows[0].points.at(-1);
+    const centre = { x:(a[0]+b[0])/2, z:(a[1]+b[1])/2 };
+    const length = Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const street = [rows[0].name,'secondary',11,[...a,...b]];
+    for (const reverse of [false,true]) {
+      const streets = [reverse ? [...street.slice(0,3),[...b,...a]] : street];
+      const strips = cycleStrips(indexCycles(rows)(centre),{...tile(),streets},centre,clear);
+      for (const [i,row] of rows.entries()) {
+        const side = strips.filter(s=>s.row.id===row.id);
+        assert.ok(Math.abs(side.reduce((n,s)=>n+s.t-s.s,0)-length)<1e-6,row.id);
+        for (const s of side) {
+          assert.equal(Math.sign(s.side), (reverse ? -1 : 1)*(i ? -1 : 1));
+          assert.ok(Math.abs(s.side)-s.width/2 >= 2.55+1.1);
+          assert.ok(Math.abs(s.side)+s.width/2 <= 5.5-.55);
+        }
+      }
+    }
+    const single = cycleStrips(indexCycles(rows.slice(0,1))(centre),{...tile(),streets:[street]},centre,clear);
+    assert.ok(!single.some(s=>s.s<length/2 && s.t>length/2),'no bridge across an unmatched branch');
+  }
+});
+
+test('a separate parallel carriageway at Rosemont does not get mirrored REV strips', () => {
+  const r = {...track,streetDirection:1,orientation:1,name:road[0]};
+  const t = tile();
+  t.streets.push([road[0],'secondary',8,[0,134,250,134]]);
+  assert.equal(layout(r,t).length,0);
+  assert.ok(layout({...r,streetDirection:0},tile()).length);
+});
+
+test('REV taper keeps the paint clear of travel lanes as the street narrows', () => {
+  const t = tile();
+  t.streets = [[road[0],'secondary',14.3,[0,125,125,125]],[road[0],'secondary',11,[125,125,250,125]]];
+  const geo = cycleGeometry(layout(track,t),info,()=>0);
+  const p = geo.attributes.position;
+  for (let i=0; i<p.count; i++) assert.ok(Math.abs(p.getZ(i))>=3.699);
+  geo.dispose();
+});
