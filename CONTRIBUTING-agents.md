@@ -32,7 +32,7 @@ For an authorized [site claim](CONTRIBUTING.md#find-and-claim-a-place), link the
 | --- | --- |
 | Building | [Scaffold](CONTRIBUTING.md#a-building) with the contributor’s public handle. Fill in `buildings/<slug>/building.json`, preserve measured fields and use the [drawing tools](docs/drawing.md) in `model.js`. |
 | Street or plaza | [Survey the block](CONTRIBUTING.md#a-street-block). Reuse [stairs](docs/stairs.md) and terrain in `src/city/` outside footprints. |
-| Business | Check the [inventory](docs/store-inventory.md) and [storefronts](docs/stores.md). Reuse IDs. Keep sourced real names in the Compendium and use invented names in original plain lettering on signs. |
+| Business | Follow the [business guide](docs/businesses.md). Reuse branch IDs. Keep sourced names in search and the Compendium. Invent names for signs and use original plain lettering. |
 | Compendium | Follow the [schema](docs/landmarks/compendium.md) in `docs/landmarks/components.json`. Preserve IDs, dated sources, confidence and public credits. Keep claims separate from authorship. |
 | Gameplay | Follow the [game change checklist](CONTRIBUTING.md#a-game-change). Test default and changed settings in `src/params.js` for tunable features. |
 
@@ -75,7 +75,9 @@ git diff --cached --check
 git diff --cached
 ```
 
-When authorized, commit, push your branch and open a [PR](.github/pull_request_template.md) against `main`. Include evidence, comparisons, estimates, checks and gaps. If main changes, integrate it in your worktree, resolve conflicts and retest. Never force-push. Merge only with authorization and green checks. Deployment requires separate authorization.
+Read and complete the [PR template](.github/pull_request_template.md) for every PR, including when using `gh pr create --body-file`. Edit a copy outside the checkout, omit irrelevant sections and report skipped checks. For visible changes, attach original before/after screenshots, link real references and provide a tested PR preview link or reproducible local steps. Production cannot show unshipped work.
+
+When authorized, commit, push your branch and target `main`. Integrate concurrent changes in your worktree and retest. Never force-push. Merge only with authorization and green checks. Deployment requires separate authorization.
 
 Stop your server and report the branch, PR, checks and gaps. After merge, inspect your worktree from the original clone.
 
