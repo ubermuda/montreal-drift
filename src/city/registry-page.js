@@ -48,7 +48,7 @@ async function copy(trigger,text) {
 const worker = new Worker(new URL('./registry-worker.js',import.meta.url), { type:'module' });
 function init({summary:{counts,categories,models,areas,businesses,pilot},notes}) {
   for (const note of notes.filter(note => note.includes('unavailable') || note.startsWith('Could not load'))) {
-    $('statuses').before(element('p',note,'notice'));
+    $('workspace').before(element('p',note,'notice'));
   }
   const section = stats => stats.game ? 'Status · In game / tracked' : stats.ready ? 'Status · Ready / tracked' : 'For review';
   const groups = [...categories].sort((a,b) => Number(!!b[1].game)-Number(!!a[1].game)
@@ -167,6 +167,11 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
       if (select.value !== state[key]) select.set(state[key]);
       $(key).classList.toggle('active',!!state[key]);
     }
+    const applied = [state.status, pilotLabels[state.pilot]];
+    for (const key of Object.keys(selectors)) {
+      if (state[key]) applied.push(optionsByKey[key][0] + ' · ' + state[key]);
+    }
+    $('applied').textContent = applied.filter(Boolean).join(' / ');
     if (categorySelect.value !== state.category) categorySelect.set(state.category);
     if (areaSelect.value !== state.area) areaSelect.set(state.area);
     for (const [key,b] of statusButtons) b.setAttribute('aria-pressed',String(key===state.status));
@@ -211,7 +216,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
       : state.status ? statuses[state.status][1] : hints[state.category];
     $('hint').textContent = state.confidence
       ? 'At least one component has this accuracy rating. Other parts may differ.'
-      : hint || 'Choose Ready for a starter query. Research entries need a location check.';
+      : hint || 'Open More filters and choose Ready to find a starting point.';
     $('clear').hidden = !state.pilot && !state.q && !state.status && !state.category && !state.area && !Object.keys(selectors).some(k=>state[k]);
     $('list').replaceChildren(...rows.map(rowView));
     $('empty').hidden = count > 0;
