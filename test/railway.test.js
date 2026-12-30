@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group } from 'three';
-import { UNIT } from '../src/city/format.js';
+import { loadRailTracks } from '../src/city/rail-tracks.js';
+import { railPresence } from '../src/city/rail-presence.js';
+import { PROP, UNIT } from '../src/city/format.js';
 import { createRailway } from '../src/city/railway.js';
 
 const track = { id:'track:1', layer:0, bridge:false, tunnel:false, points:[[-12,5],[-12,5],[12,5]] };
@@ -75,8 +77,7 @@ test('a bend keeps continuous shoulders with no extra area at the joint', () => 
   assert.ok(Math.abs(area-(4+Math.sqrt(10))*3.98)<.0001);
 });
 
-test('long spans stay on the ground across distant tiles and clear only generated obstacles', async () => {
-  const { PROP } = await import('../src/city/format.js');
+test('long spans stay on the ground across distant tiles and clear only generated obstacles', () => {
   const rails = createRailway([{ ...track,points:[[-830,5],[830,5]] }],10,material);
   assert.ok(tile(rails,2,705));
   const props = [
@@ -90,4 +91,14 @@ test('long spans stay on the ground across distant tiles and clear only generate
   const t = { props };
   rails.reserve(t,{x:5,z:5},x=>x===8);
   assert.deepEqual(t.props,props.slice(2));
+});
+
+test('the Compendium uses the same surface rule as the renderer on the bundled extract', async () => {
+  const rows = await loadRailTracks();
+  const present = rows.filter(row => railPresence(row)==='In game');
+  assert.equal(present.length,1750);
+  assert.ok(present.every(row=>!row.bridge && !row.tunnel && row.layer===0));
+  assert.ok(present.some(row=>row.id==='osm-way-1422571292'));
+  assert.ok(present.some(row=>row.id==='osm-way-95213668'));
+  assert.equal(railPresence(rows.find(row=>row.id==='osm-way-752898880')),'Unknown');
 });
