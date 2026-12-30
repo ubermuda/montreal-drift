@@ -8,7 +8,8 @@ export function createTreeModels(models, root, material, patches) {
   const colors = [], capacities = new Map(), batches = new Map(), tiles = new Map();
   const frustum = new Frustum(), view = new Matrix4();
   let season;
-  for (const { add } of Object.values(patches ?? {})) {
+  for (const patch of Object.values(patches ?? {})) {
+    const add = patch?.add;
     if (!Array.isArray(add)) continue;
     for (const row of add) {
       if (typeof row?.[4] !== 'string') continue;
@@ -64,9 +65,16 @@ export function createTreeModels(models, root, material, patches) {
       }
       if (items.length) tiles.set(group,items);
     },
-    drop(group) { tiles.delete(group); },
+    drop(group) {
+      if (tiles.delete(group) && !tiles.size) {
+        for (const mesh of batches.values()) {
+          mesh.count = 0;
+          mesh.visible = false;
+        }
+      }
+    },
     update(camera) {
-      if (!batches.size) return;
+      if (!tiles.size) return;
       if (camera) {
         camera.updateMatrixWorld();
         frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
