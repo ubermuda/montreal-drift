@@ -152,6 +152,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
         row.status = 'In game';
         row.query = '';
         row.sources = [...row.sources,guide];
+        if (site.style === 'tower') row.name = 'Clocher de Saint-Pierre-Apôtre · rue de la Visitation';
         if (site.style === 'bo') row.name = 'Bō · '+row.name;
         row.components = [footprint.components[0], {
           id:'facade',name:block+' · façade et toiture',fidelity:'Procedural',confidence:'Estimated',
