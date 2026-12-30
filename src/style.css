@@ -44,3 +44,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
   #panel .setting button { min-height: 36px; }
   #panel input[type=range] { height: 34px; }
 }
+
+#panel .setting.live { grid-template-columns: 1fr auto; gap: 4px; }
+#panel .live label { cursor: pointer; padding: 5px 0; }
+#panel .live input { appearance: none; cursor: pointer; width: 38px; margin: 0; padding: 3px; border: 1px solid #aa9cc7; border-radius: 14px; background: #35295c; }
+#panel .live input::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--cream); }
+#panel .live input:disabled { opacity: .4; cursor: default; }
+#panel .live input:checked { background: var(--hot); border-color: var(--hot); }
+#panel .live input:checked::before { transform: translateX(16px); background: #211736; }
+#panel .live a { color: inherit; }
+#panel .live output { grid-column: 1/-1; font: 13px/1.4 system-ui, sans-serif; overflow-wrap: anywhere; }
+#panel .live output:empty { display: none; }

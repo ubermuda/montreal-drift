@@ -36,6 +36,7 @@ test('opt-in, refresh failure, stale eviction and recovery', async () => {
   await live.update();
   assert.equal(calls, 1);
   assert.equal(status.state, 'estimated');
+  assert.match(status.message, /1 warning, 0 work zones/);
   time += 300000;
   await live.update();
   assert.equal(factor(0, 0), 0.5);

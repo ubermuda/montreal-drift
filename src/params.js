@@ -3,8 +3,18 @@
 //
 // The defaults come from playing Toronto Drift's starting coupe and timing
 // what its screen shows (speed readout and minimap rotation). See README.md.
+export const LIVE_GROUP = 'Montréal conditions';
+const buses = !!import.meta.env?.VITE_STM_SNAPSHOT;
+export const available = key => key !== 'liveBuses' || buses;
 export const PARAMS = {
   // key: [group, label, default, min, max, step, hint]
+  liveTime: [LIVE_GROUP, 'Montréal time', 0, 0, 1, 1, 'Use the device clock for local daylight and night. Off keeps dusk.'],
+  liveWeather: [LIVE_GROUP, 'Station weather', 0, 0, 1, 1, 'Estimate seasonal snow cover, road appearance and grip from airport weather.'],
+  liveTraffic: [LIVE_GROUP, 'Traffic slowdowns', 0, 0, 1, 1, 'Estimate delays near Québec road warnings and work zones.'],
+  liveBuses: [LIVE_GROUP, 'STM bus positions', 0, 0, 1, 1, buses ? 'Estimate bus movement from recent STM reports.' : 'Feed unavailable. Buses use the local simulation.'],
+  liveBixi: [LIVE_GROUP, 'BIXI availability', 0, 0, 1, 1, 'Use recent bike and dock counts where available.'],
+  liveAircraft: [LIVE_GROUP, 'YUL aircraft', 0, 0, 1, 1, 'Simulated approaches and departures on estimated routes.'],
+
   grip: ['Grip', 'Grip', 12, 2, 30, 0.5, 'How fast the car stops sliding sideways. Lower feels icier.'],
   driftGrip: ['Grip', 'Grip in a drift', 20, 1, 40, 0.5, 'Same, while Space is held in a turn. Lower runs wider.'],
 
@@ -97,7 +107,7 @@ export function clean(values) {
   for (const k of Object.keys(out)) {
     const n = values?.[k];
     if (typeof n === 'number' && Number.isFinite(n)) {
-      out[k] = Math.min(PARAMS[k][4], Math.max(PARAMS[k][3], n));
+      out[k] = PARAMS[k][0] === LIVE_GROUP ? Number(available(k) && n === 1) : Math.min(PARAMS[k][4], Math.max(PARAMS[k][3], n));
     }
   }
   return out;

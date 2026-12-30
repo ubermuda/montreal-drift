@@ -68,7 +68,7 @@ export function createLiveTraffic({ traffic, report = () => {}, now = Date.now, 
       traffic.setRoadConditions((x, z) => factor(x, z, time));
       const warnings = data.events.filter(e => e.kind === 'warning').length;
       const works = data.events.filter(e => e.kind === 'works' && e.until > time).length;
-      report({ state: 'estimated', message: `MTMD · ${warnings} warnings, ${works} work zones · estimated slowdowns`, updatedAt: data.updatedAt });
+      report({ state: 'estimated', message: `MTMD · ${warnings} warning${warnings === 1 ? '' : 's'}, ${works} work zone${works === 1 ? '' : 's'} · estimated slowdowns`, updatedAt: data.updatedAt });
     } catch {
       if (controller === request && now() >= expires) clear('offline', 'Simulated traffic · no fresh road reports');
     } finally {
