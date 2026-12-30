@@ -1,0 +1,49 @@
+/* Shared by the two native driving dialogs. Keep the street visible around them. */
+:is(#gps-find, #radio) {
+  --accent: var(--ui-accent, #ffbd85);
+  --muted: var(--ui-muted, #c5bfd1);
+  --dialog-line: var(--ui-line, #ffffff24);
+  --radius: var(--ui-radius, 10px);
+  color-scheme: dark;
+  margin: auto;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 32px);
+  padding: 16px;
+  background: var(--ui-bg, #191725);
+  color: var(--ui-text, #faf6ed);
+  border: 1px solid var(--dialog-line);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 36px #100e204d;
+  font: 14px/1.4 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+:is(#gps-find, #radio)::backdrop { background: #100e203d; }
+:is(#gps-find, #radio) :is(button, input, select) {
+  min-width: 0; min-height: 40px; padding: 8px 12px;
+  color: inherit; background: #ffffff09;
+  border: 1px solid var(--dialog-line); border-radius: var(--radius);
+  font: inherit; cursor: pointer;
+}
+:is(#gps-find, #radio) button { font-weight: 550; }
+:is(#gps-find, #radio) input[type=text] {
+  width: 100%; padding: 10px 12px; background: #0002;
+  font-size: 16px; caret-color: var(--accent); cursor: text;
+}
+:is(#gps-find, #radio) input::placeholder { color: var(--muted); }
+:is(#gps-find, #radio) button:disabled { opacity: .55; cursor: default; }
+:is(#gps-find, #radio) button:enabled:hover { border-color: var(--muted); }
+:is(#gps-find, #radio) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(#gps-find, #radio) :is(.confirm,.primary,[aria-pressed=true]) {
+  background: var(--accent); color: #191725; font-weight: 650;
+}
+:is(#gps-find, #radio) p { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+:is(#gps-find, #radio) p:empty { display: none; }
+@media (pointer: coarse) {
+  :is(#gps-find, #radio) :is(button, select) { min-height: 44px; }
+}
+@media (max-width: 520px), (max-height: 500px) {
+  :is(#gps-find, #radio) { padding: 12px; max-height: calc(100dvh - 16px); }
+  :is(#gps-find, #radio) button { padding-inline: 9px; }
+}
