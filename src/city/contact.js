@@ -115,12 +115,21 @@ export function contact(car, old, height, dt, worldScale = 1) {
   // end of a span still needs the flight solver even when the deck changes.
   let flying = !!old.airborne || (!same && gap > 1 && old.deck > 0);
   if (!flying && gap > 0 && same && !corrected && speed > .1) {
-    // A sustained loss of support, not a single bad sample. Require more
-    // clearance than the suspension can absorb over the next 120 ms.
-    const horizon = .12;
-    const ahead = height(car.x+dx*horizon/dt, car.z+dz*horizon/dt);
-    const clearance = y + (vy-GRAVITY*dt-.5*GRAVITY*horizon)*horizon - ahead;
-    flying = gap > .14 || (vy-slopeSpeed > 1.6 && clearance > .12);
+    // A full ledge releases immediately. For smaller changes require
+    // sustained separation, so a single low sample cannot take steering away.
+    flying = gap > 1;
+    if (!flying && vy-slopeSpeed > 2.2) {
+      const horizon = .12;
+      const ax = dx*horizon/dt, az = dz*horizon/dt;
+      const ahead = height(car.x+ax, car.z+az);
+      const clearance = y + (vy-GRAVITY*dt-.5*GRAVITY*horizon)*horizon - ahead;
+      if (clearance > .20) {
+        // A low hump can briefly give a steep tangent at speed. Require
+        // real relief on at least one side before using that tangent.
+        const behind = height(old.x-ax, old.z-az);
+        flying = old.elevation - Math.min(behind,ahead) > .20;
+      }
+    }
   }
   if (flying && gap > 0) {
     // Sweep short spans as well as the endpoint, including narrow ridges.
