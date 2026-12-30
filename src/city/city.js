@@ -1,3 +1,4 @@
+import { panetCollision } from './panet-portals.js';
 // Turns the map tiles around the car into a few meshes each, and forgets those far behind (stream.js decides which).
 import * as THREE from 'three';
 import { dressWalls, readFacades } from './facade.js';
@@ -129,7 +130,9 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const stats = { loaded: 0, total: 0, slowest: 0 };
 
   const trees = createTreeModels(models, root, props, furniture);
+  const ivySeason = new THREE.Vector2(1,0);
   function setSeason(state) {
+    ivySeason.set(state.snowCover,state.foliage);
     surface.setSeason(state);
     railway.setSeason(state);
     sports.setSeason(state);
@@ -181,7 +184,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     for (const p of heads) p.y += road(info.x + p.x, info.z + p.z);
     const shining = [...heads, ...beacons(tile.verts).map((p) => ({ ...p, y: p.y + ground(info.x + p.x, info.z + p.z) }))];
     const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
-    addPanetBlock(group,info,panet,ground,solids,props);
+    addPanetBlock(group,info,panet,ground,solids,props,ivySeason);
     addViauBlock(group,info,plans,ground,solids,props);
     if (!plain) addPlexApproach(group, info, ground, solids, props);
     const bridges = park.crossings(group, info, tile, ground, props);
@@ -190,7 +193,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     const viau = addViau(group,info,ground,solids,props,surface);
     const pitches = sports.add(group, info, tile);
     const forecourts = fuel.add(group, info, tile, ground, props);
-    const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
+    const solid = solids.addTile(panetCollision(tile,info,panet), info.x, info.z); const { parked, loose, posts } = solid;
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
     for (const r of runs) sidewalks.add(r);
     bixi.add(group, info, runs);

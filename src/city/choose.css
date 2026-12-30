@@ -5,24 +5,28 @@
 }
 .choose > button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .choose > button::after {
-  content: ''; flex: none; width: 7px; height: 7px; border: solid #d3c6ed;
+  content: ''; flex: none; width: 7px; height: 7px; border: solid var(--ui-muted,#c5bfd1);
   border-width: 0 1.7px 1.7px 0; transform: translateY(-2px) rotate(45deg); margin-inline: 2px;
 }
-.choose > button[aria-expanded=true] { border-color: var(--accent,#ffbc76) }
+.choose > button[aria-expanded=true] { border-color: var(--ui-accent,#ffbd85) }
 .choices {
   position: fixed; inset: auto; box-sizing: border-box; margin: 0; padding: 5px; overflow: auto;
-  background: #271f40; color: var(--cream); border: 1px solid #655484; border-radius: 11px;
-  box-shadow: 0 12px 32px #0b061b66, 0 2px 6px #0b061b55; overscroll-behavior: contain;
+  background: var(--ui-bg,#191725); color: var(--ui-text,#faf6ed);
+  border: 1px solid var(--ui-line,#ffffff24); border-radius: var(--ui-radius,10px);
+  font: 14px/1.4 system-ui,sans-serif; font-variant-numeric: tabular-nums; scroll-padding: 5px;
+  box-shadow: 0 10px 32px #100e204d; overscroll-behavior: contain;
   outline: none;
 }
 .choices button {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
-  text-align: left; padding: 8px 10px; background: transparent; border: 0; min-height: 38px;
+  text-align: left; padding: 8px 10px; background: transparent; border: 0; min-height: 40px; border-radius: 6px;
   font: inherit; color: inherit; cursor: pointer; overflow-wrap: anywhere;
 }
-.choices button[aria-checked=true] { color: var(--accent,#ffbc76) }
+.choices button[aria-checked=true] { color: var(--ui-accent,#ffbd85) }
 .choices button[aria-checked=true]::after { content: '✓'; font-weight: bold }
-.choices button:hover, .choices button:focus-visible { background: #453661; outline: none }
+.choices button:hover, .choices button:focus-visible { background: #ffffff12 }
+.choices button:focus-visible { outline: 2px solid var(--ui-accent,#ffbd85); outline-offset: -2px }
+@media (pointer:coarse) { .choices button { min-height: 44px } }
 @media (prefers-reduced-motion:no-preference) {
   .choices:popover-open { animation: reveal-choices .13s ease-out }
   @keyframes reveal-choices { from { opacity: 0; translate: 0 var(--slide) } }

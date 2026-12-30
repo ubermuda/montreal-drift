@@ -1,3 +1,4 @@
+import { drawViau } from './viau-shells.js';
 // MTL-80. Reuse the collision rings verbatim, once per owning tile.
 import { Mesh } from 'three';
 import { UNIT } from './format.js';
@@ -23,14 +24,33 @@ function wall(a,b) {
 }
 
 const viau = blockIndex(sites,directions);
-export function viauPlans(info,tile) { return blockPlans(info,tile,viau); }
+export function viauPlans(info,tile) {
+  return blockPlans(info,tile,viau).map(original=>{
+    const {site,walls} = original;
+    const front = walls[site.wall] ?? original.front;
+    const door = front.length*(site.entry ?? .5);
+    const reach = site.steps ? (site.style==='bo' ? 2.2 : .78) + .3*site.steps : 0;
+    const plan = {...original,front,door,reach,landing:front.point(door,reach)};
+    if (site.flight && site.flight!=='none') {
+      const side = site.flight==='left' ? -1 : 1;
+      plan.upper = front.point(door+side*(site.flight==='switch' ? .1 : 2.6),4.7);
+    }
+    if (site.garage) plan.garage = front.point(site.garage,0);
+    if (site.secondWall!=null || site.second) {
+      const wall = walls[site.secondWall] ?? front;
+      const u = wall.length*(site.second ?? .5);
+      plan.second = {wall,u,landing:wall.point(u,reach)};
+    }
+    return plan;
+  });
+}
 
 export function blockPlans(info,tile,{byId,files,directions}) {
   const file = info.file.split('/').pop();
   if (!files.has(file)) return [];
   const plans = [];
   let i = 0;
-  for (const n of tile.ringSizes) {
+  for (const [ringIndex,n] of tile.ringSizes.entries()) {
     const ring = Array.from({length:n},()=>[info.x+tile.corners[i++]/UNIT,info.z+tile.corners[i++]/UNIT]);
     const site = byId.get('fp:'+file.split('.')[0]+':'+footprintKey(signature(ring)));
     if (!site) continue;
@@ -42,7 +62,7 @@ export function blockPlans(info,tile,{byId,files,directions}) {
     if (!front || front.length<2) continue;
     const door = site.style==='plex' ? Math.max(site.minDoor || 0,front.length/6) : front.length/2;
     const reach = site.steps ? .78 + .3*site.steps : 0;
-    plans.push({site,ring,top,walls,front,door,reach,landing:front.point(door,reach)});
+    plans.push({site,ringIndex,ring,top,walls,front,door,reach,landing:front.point(door,reach)});
   }
   return plans;
 }
@@ -113,7 +133,7 @@ export function drawShell(s,plan,plans,ground,block) {
         s.prism(rect(door,stepWidth,k?edge-.30:0,edge),low,base-k*.155,C.rubble);
       }
       if (steps) block(rect(door,stepWidth,0,reach));
-      if (steps>=3) for(const side of [-1,1]){
+      if (steps>=3 || style==='school') for(const side of [-1,1]){
         const u=door+side*stepWidth/2;
         const rail = [[.06,base],[.78,base],[reach,grade]];
         rail.forEach(([d,y],j)=>{
@@ -170,7 +190,7 @@ export function drawShell(s,plan,plans,ground,block) {
 }
 
 export function addViauBlock(group,info,plans,ground,solids,material) {
-  return mountBlock(group,info,plans,ground,solids,material,drawShell,'MTL-80 · Viau');
+  return mountBlock(group,info,plans,ground,solids,material,drawViau,'MTL-80 · Viau');
 }
 
 export function mountBlock(group,info,plans,ground,solids,material,draw,name) {
