@@ -1,3 +1,4 @@
+import { mergeChurches } from '../src/city/church-inventory.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -118,6 +119,14 @@ test('fresh clone covers all live previews, claims and stores without counting e
     assert.equal(row.status,'Claimed');
     assert.equal(row.owner,owner);
   }
+  const before=rows.length;
+  mergeChurches({rows,notes},map.labels);
+  const churches=rows.filter(r=>r.category==='Churches');
+  assert.equal(churches.length,397);
+  assert.equal(rows.length-before,5);
+  assert.equal(churches.filter(r=>r.slug).length,4);
+  assert.ok(byId('model:landmark-basilica').aliases.includes('church:way:4320792'));
+  assert.equal(new Set(churches.flatMap(r=>[r.id,...r.aliases]).filter(id=>id.startsWith('church:'))).size,403);
 });
 
 test('an exterior paired with an opposite-wound courtyard survives once', async () => {
