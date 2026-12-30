@@ -7,6 +7,7 @@
 // Only the area around the player has traffic, so the size of the map costs nothing. Cars come and go out of sight.
 // Once touched, a car belongs to the collision code (solid.js), exactly like a parked car that got shoved. When it has
 // come to rest its driver pulls back into the lane, or gives up if the hit was hard or the car faces the wrong way.
+import { EMERGENCY, createDispatch, yieldSpeed } from './emergency.js';
 import { createBody } from './solid.js';
 
 /** hl, hw: half length and width in metres. often: relative weight. Optional roads restrict spawning and guide turns. */
@@ -14,6 +15,7 @@ export const KINDS = [
   { name: 'car', hl: 2.15, hw: 0.88, mass: 1.15, often: 0.5 }, { name: 'taxi', hl: 2.15, hw: 0.88, mass: 1.15, often: 0.17 },
   { name: 'suv', hl: 2.3, hw: 0.94, mass: 1.4, often: 0.18 }, { name: 'van', hl: 2.75, hw: 1, mass: 1.9, often: 0.15 },
   { name: 'bus', hl: 5.95, hw: 1.25, mass: 12, often: 0.065, roads: ['primary', 'secondary', 'trunk'], axle: 3 },
+  ...EMERGENCY,
 ];
 /** Cruising speed in km/h and how busy each kind of street is. Quiet streets stay mostly free for drifting. */
 const STREETS = {
@@ -31,10 +33,11 @@ const WRECKED = 7; // a hit that changes a car's speed by more than this, in m/s
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-function pickKind(lane, roll) {
+function pickKind(lane, roll, emergencyRate) {
+  const weight = k => k.bar ? k.often * emergencyRate : k.often;
   const eligible = KINDS.filter((k) => !k.roads || k.roads.includes(lane.kind));
-  let pick = roll * eligible.reduce((sum, k) => sum + k.often, 0);
-  return KINDS.indexOf(eligible.find((k) => (pick -= k.often) < 0) ?? eligible.at(-1));
+  let pick = roll * eligible.reduce((sum, k) => sum + weight(k), 0);
+  return KINDS.indexOf(eligible.find((k) => (pick -= weight(k)) < 0) ?? eligible.at(-1));
 }
 
 function path(points) {
@@ -149,7 +152,9 @@ function cross(a, b) {
 }
 
 /** map: the whole street network at once, or null when it comes in squares through add() and drop(). */
-export function createTraffic(map, solids, { scale = 1, seed = 1, bridge } = {}) {
+export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, params } = {}) {
+  const dispatch = createDispatch(seed);
+  let responding = null, emergencyRate = params?.emergencyRate ?? 1;
   const network = createNetwork(scale); let junctions = []; let lanes = []; let spots = []; const cars = []; let near = []; let nearX = Infinity; let nearZ = 0;
   const changed = () => { ({ junctions, lanes, spots } = network.all()); nearX = Infinity; };
   if (map) { network.add('all', map); changed(); }
@@ -195,7 +200,9 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge } = {})
   function letGo(c) { c.asking?.waiting.delete(c); c.asking = null; for (const t of c.holds) t.junction.held.delete(c); c.holds.length = 0; c.granted = c.ready = false; }
   function hold(c, turn) { c.granted = true; c.holds.push(turn); turn.junction.held.set(c, turn); }
   function offRoad(c) { letGo(c); const i = c.path.cars.indexOf(c); if (i >= 0) c.path.cars.splice(i, 1); }
-  function remove(c) { offRoad(c); solids.leave(c); cars.splice(cars.indexOf(c), 1); }
+  function remove(c) {
+    if (c === responding) { dispatch.reset(); responding = null; }
+    offRoad(c); solids.leave(c); cars.splice(cars.indexOf(c), 1); }
   /** Can the player see this spot? Not behind them, not behind a building, not deep in the fog. */
   function seen(x, z) {
     const dx = x - player.x; const dz = z - player.z; const d = Math.hypot(dx, dz); if (d > HAZY) return false;
@@ -207,7 +214,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge } = {})
     const spot = near[Math.floor(random() * near.length)]; const chance = random(); const roll = random(); if (!spot || chance > spot.lane.busy) return;
     const { lane, s, x, z } = spot; const d = Math.hypot(x - player.x, z - player.z); if (d < (anywhere ? 32 : 60) || d > FAR || deadEnd(lane) || solids.indoors(x, z)) return;
     if (lane.cars.some((o) => Math.abs(o.s - s) < 15) || blocks.some((o) => Math.hypot(o.x - x, o.z - z) < 9) || (!anywhere && seen(x, z))) return;
-    const kind = pickKind(lane, roll);
+    const kind = pickKind(lane, roll, emergencyRate);
     const { hl, hw, mass } = KINDS[kind];
     const c = Object.assign(createBody(hl, hw, mass), {
       id: made++, kind, long: hl, axle: KINDS[kind].axle ?? AXLE, paint: Math.floor(random() * 997), eager: 0.88 + random() * 0.24, state: 'drive', path: lane, last: null, route: [], s, speed: 0, push: 0, room: 1e9,
@@ -257,12 +264,15 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge } = {})
   }
   function think(c) {
     const { path: p } = c; const left = p.length - c.s - c.long; let limit = p.limit * c.eager; const next = c.route[0];
+    const yielding = yieldSpeed(c, responding, bridge);
+    if (yielding > 0) limit = Math.min(limit, yielding);
+    else c.ready = false;
     if (!p.turn && next) limit = Math.min(limit, Math.sqrt(next.entry ** 2 + 4 * Math.max(0, left)));
     let push = c.speed > limit ? Math.max(-BRAKE, (limit - c.speed) * 3) : PULL * (1 - (c.speed / limit) ** 4);
     const [front, gap] = leader(c); if (front) push = Math.min(push, follow(c, gap - c.long - front.long, front.speed, 2.2));
     if (!p.turn && next && !c.granted) {
       const first = !front || front.path !== p || front.granted; // nobody between here and the line still waiting
-      if (left < (c.speed * c.speed) / 4.4 + 9 && !(first && ask(c, next, left))) push = Math.min(push, follow(c, left + 0.8, 0, 0.8));
+      if (left < (c.speed * c.speed) / 4.4 + 9 && !(yielding > 0 && first && ask(c, next, left))) push = Math.min(push, follow(c, left + 0.8, 0, 0.8));
     }
     const block = obstacle(c); if (block) push = Math.min(push, follow(c, block[1], Math.max(-6, -block[0].vx * Math.sin(c.yaw) - block[0].vz * Math.cos(c.yaw)), 1.6));
     c.push = Math.max(-HARD, push); c.braking = c.push < -0.8 || (c.speed < 0.3 && c.push < 0.4);
@@ -303,17 +313,19 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge } = {})
   }
 
   return {
-    cars, get lanes() { return lanes; }, get junctions() { return junctions; },
+    cars, get responding() { return responding; }, get lanes() { return lanes; }, get junctions() { return junctions; },
     add(name, part) { network.add(name, part); changed(); },
     drop(name) { const gone = network.drop(name); for (const c of [...cars]) if (gone.has(c.path) || c.route.some((p) => gone.has(p)) || gone.has(c.last)) remove(c); changed(); },
     /** Call after step() and before solids.move(). count: how many cars to keep around the player. */
-    step(car, dt, count, worldScale = 1) {
+    step(car, dt, count, worldScale = 1, settings = params) {
+      emergencyRate = settings?.emergencyRate ?? 1;
       tick++; const v = (car.speed / 3.6) * worldScale;
       Object.assign(player, { deck: car.deck, x: car.x, z: car.z, yaw: car.heading + car.slide, vx: car.pushX - Math.sin(car.travel) * v, vz: car.pushZ - Math.cos(car.travel) * v });
       for (const c of cars) if (c.state === 'drive' && solids.moving(c)) { // someone hit it since the last step
         const hard = Math.hypot(c.vx - c.hadX, c.vz - c.hadZ); offRoad(c);
         Object.assign(c, { state: hard > WRECKED ? 'wreck' : 'hit', rest: 0, braking: true, offX: 0, offZ: 0, offYaw: 0 });
       }
+      responding = dispatch.step(cars, KINDS, dt, emergencyRate);
       blocks.length = 1; for (const c of cars) if (c.state !== 'drive') blocks.push(c);
       for (const c of solids.shoved) if (Math.hypot(c.x - player.x, c.z - player.z) < GONE) blocks.push(c);
       for (const c of [...cars]) {
@@ -335,7 +347,9 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge } = {})
       }
     },
     /** Fresh traffic around the player, some of it in plain view already. */
-    reset(car, count) {
+    reset(car, count, settings = params) {
+      emergencyRate = settings?.emergencyRate ?? 1;
+      dispatch.reset(); responding = null;
       for (const c of [...cars]) remove(c);
       for (const j of junctions) { j.held.clear(); j.waiting.clear(); }
       blocks.length = 1; nearX = Infinity; Object.assign(player, { deck: car.deck, x: car.x, z: car.z, yaw: car.heading, vx: 0, vz: 0 }); this.manage(count, true);

@@ -36,6 +36,10 @@ export const PARAMS = {
 
   traffic: ['Traffic', 'Cars around you', 36, 0, 80, 1, 'Moving cars within about 300 m, downtown page only. 0 is an empty city.'],
 
+  emergencyRate: ['Fleet', 'Emergency vehicles', 1, 0, 2, 0.1, 'Relative frequency of emergency vehicles and calls. Zero stops calls and new spawns.'],
+  sirenVolume: ['Fleet', 'Siren volume', 35, 0, 100, 5, 'Percent. Zero mutes sirens.'],
+  emergencyFlashes: ['Fleet', 'Flashing lights', 1, 0, 1, 1, 'Zero keeps emergency lights steady during calls.'],
+
   missGap: ['Heat', 'Near miss distance', 2, 0.3, 4, 0.1, 'Most metres of air between you and a moving car.'],
   missHeat: ['Heat', 'Heat per near miss', 25, 2, 100, 1, '% of the meter for a middling pass. Closer, faster and in a row gives more.'],
   threadBonus: ['Heat', 'Threading bonus', 1.5, 1, 5, 0.25, 'Between two moving cars: this many times what the two passes would give.'],
