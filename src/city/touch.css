@@ -1,6 +1,9 @@
 /* Keep the controls clear of the car, mini-map, home indicator and notch. */
 #touch-drive { display:none; }
-.city.touch #view, #touch-drive button { touch-action:none; -webkit-touch-callout:none; user-select:none; }
+/* Suppress double-tap zoom on the game and its tap targets, including
+   Safari. Keep pinch zoom and scrolling everywhere outside gesture pads. */
+.city, .city :where(#view, #hud, #map, #drive-nav, button, a, summary) { touch-action:manipulation; }
+.city.touch #view, #touch-drive button { -webkit-touch-callout:none; user-select:none; }
 .city.touch {
   --pedal: clamp(48px, min(16vw, 19dvh), 86px);
   --bottom: max(var(--edge), env(safe-area-inset-bottom));
@@ -18,7 +21,8 @@
 #touch-drive button {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   padding:0; height: var(--pedal); width: var(--pedal); flex-shrink:0; color: var(--ui-text);
-  font: 600 clamp(10px, 2.6vw, 13px) system-ui,sans-serif;
+  font: 600 clamp(11px, calc(var(--pedal) * .2), 13px)/1.1 system-ui,sans-serif;
+  touch-action:none;
   border: 1px solid #ffffff52; border-radius: 38%; background: var(--glass);
   pointer-events:auto; box-shadow: inset 0 1px #ffffff16; -webkit-tap-highlight-color: transparent;
 }

@@ -29,16 +29,16 @@ export function createTouchControls({ dismiss, blocked }) {
   const pedals = [
     ['left', 'Steer left', 'Tourner à gauche', ArrowLeft],
     ['right', 'Steer right', 'Tourner à droite', ArrowRight],
-    ['drift', 'Drift', 'Déraper', Wind],
-    ['brake', 'Brake', 'Freiner', ChevronDown],
-    ['throttle', 'Gas', 'Accélérer', ChevronUp],
+    ['drift', 'Drift', 'Drift', Wind, 'Drift (déraper)'],
+    ['brake', 'Brake', 'Frein', ChevronDown],
+    ['throttle', 'Gas', 'Gaz', ChevronUp, 'Gaz (accélérer)'],
   ];
   let mode = 'buttons', neutral = null, target = 0, turn = 0;
   let timeout, notice;
   function render() {
-    for (const [action, en, fr, glyph] of pedals) {
+    for (const [action, en, fr, glyph, accessibleFr = fr] of pedals) {
       const arrow = action === 'left' || action === 'right';
-      pads[action].setAttribute('aria-label', t(en,fr));
+      pads[action].setAttribute('aria-label', t(en,accessibleFr));
       pads[action].replaceChildren(icon(glyph, arrow ? 27 : 22), arrow ? '' : t(en,fr));
     }
     const active = mode === 'tilt';
