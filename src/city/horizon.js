@@ -22,6 +22,70 @@ export function setHorizon(camera, scale, see, fogFar) {
   return horizon;
 }
 
+// Both the street tiles and the simplified skyline approach the same
+// colours in their overlap. Clear air only reaches solid fog at the horizon.
+const sceneryShader = /* glsl */`
+  uniform float streets, horizon, cityScale, distantSnow;
+  uniform sampler2D roofs;
+
+  vec3 scenery(vec3 p, vec3 n, float d, float block, vec3 air) {
+    float day = smoothstep(.42, .86, air.g);
+    vec2 uvRoof = (p.xz + vec2(32500., 23000.)) / vec2(40800.,34800.);
+    float district = texture2D(roofs,uvRoof).r;
+    vec3 snow = mix(vec3(.47,.43,.66), vec3(.85,.87,.95), day);
+    vec3 grass = mix(vec3(.18,.25,.32), vec3(.36,.58,.41), day);
+    vec3 park = mix(grass, snow, distantSnow);
+    vec3 stone = mix(vec3(.18,.14,.31), vec3(.39,.41,.52), day);
+    vec3 roof = mix(stone + .09, snow, distantSnow*.7);
+    // Continue the faceted snow/grass treatment at neighbourhood scale.
+    // Use map coordinates so the facets stay put when the camera moves.
+    vec2 q = vec2(p.x + p.z*.5, p.z*.866) / 28.;
+    vec2 cell = floor(q) + step(fract(q).x, fract(q).y) * .5;
+    float facet = fract(sin(dot(cell, vec2(13.,37.))) * 753.) - .5;
+    vec3 land = mix(park, stone, .66*district) + facet*.075*(1. - smoothstep(600.,1800.,d));
+    vec3 building = mix(stone + n.x*.085, roof, step(.55, abs(n.y)));
+
+    // Keep floors aligned while both meshes are present. Fade window
+    // patterns before they become sub-pixel, and dim them during the day.
+    vec2 bay = vec2(dot(p.xz, vec2(.87,.53)) / 5., p.y / 4.);
+    float lit = step(.76, fract(sin(dot(floor(bay), vec2(13.,37.))) * 753.));
+    lit *= (1. - smoothstep(.18,.55,fwidth(bay.y))) * step(.45, fract(bay.y));
+    vec3 pane = mix(vec3(.48,.31,.13),vec3(-.12,-.105,-.07),day);
+    building += pane * lit * (1. - abs(n.y));
+    float contrast = .55 * (1. - smoothstep(0.,horizon,d)) / (1. + .0004 * max(0.,d-streets));
+    return mix(air, mix(land,building,block), contrast);
+  }
+`;
+
+// Three's Lambert shader already supplies the camera-relative position for
+// both static tiles and instanced trees. Use horizontal range like tile culling.
+// Retain normal short-range fog in bad weather or when no backdrop is visible.
+export function blendScenery(material, uniforms, tiled = false) {
+  const compile = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = shader => {
+    compile(shader);
+    Object.assign(shader.uniforms, uniforms);
+    shader.fragmentShader = sceneryShader + shader.fragmentShader.replace('#include <fog_fragment>', `
+      if (horizon <= streets) {
+        #include <fog_fragment>
+      } else {
+        vec3 delta = -vViewPosition * mat3(viewMatrix);
+        float d = length(delta.xz);
+        float mist = .45 * smoothstep(fogNear, streets*.8, d);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mist);
+        if (d > streets*.55) {
+          vec3 p = (delta + cameraPosition) / cityScale;
+          vec3 distant = scenery(p, normal * mat3(viewMatrix), d, ${tiled ? 'step(15.5,kind)' : '0.'}, fogColor);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, distant, smoothstep(streets*.55, streets, d));
+        }
+      }
+    `);
+  };
+  material.customProgramCacheKey = () => 'aerial-' + tiled + '-' + key;
+  return material;
+}
+
 // The terrain and every proxy share one draw per visible patch. Eight bytes
 // per block: int16 x,z and uint8 height,width,depth,rotation in half turns.
 export function createHorizon(root, buffer, terrain, scale) {
@@ -41,6 +105,7 @@ export function createHorizon(root, buffer, terrain, scale) {
     for (let bit = 0; bit < 8; bit++) mask[k*8+bit] = byte & (1<<bit) ? 255 : 0;
   }
   const coverage = new THREE.DataTexture(mask,816,696,THREE.RedFormat);
+  coverage.magFilter = THREE.LinearFilter;
   coverage.minFilter = THREE.LinearMipmapLinearFilter;
   coverage.generateMipmaps = true;
   coverage.needsUpdate = true;
@@ -65,29 +130,20 @@ export function createHorizon(root, buffer, terrain, scale) {
     index.push(start+4,start+5,start+6,start+4,start+6,start+7);
   }
 
-  // Match the ordinary fog at the street handoff. Distant silhouettes are
-  // darker than their ground and dissolve into the same live fog colour.
   const near = { value: 0 }, far = { value: 0 };
-  const material = new THREE.MeshBasicMaterial({ color: 0x271942 });
+  const uniforms = { streets: near, horizon: far, roofs: { value: coverage },
+    cityScale: { value: scale }, distantSnow: { value: 1 } };
+  const material = new THREE.MeshBasicMaterial();
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { streets: near, horizon: far, roofs: { value: coverage }, cityScale: { value: scale } });
-    shader.vertexShader = 'attribute float block; varying float vBlock; varying vec3 vEye, vMap;\n' + shader.vertexShader
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvBlock = block; vEye = mvPosition.xyz; vMap = position;');
-    shader.fragmentShader = 'uniform sampler2D roofs; uniform float streets, horizon, cityScale; varying float vBlock; varying vec3 vEye, vMap;\n' + shader.fragmentShader
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = 'attribute float block; varying float vBlock; varying vec3 vMap;\n' + shader.vertexShader
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvBlock = block; vMap = position;');
+    shader.fragmentShader = sceneryShader + 'varying float vBlock; varying vec3 vMap;\n' + shader.fragmentShader
       .replace('#include <fog_fragment>', `
         float d = length((cityScale * vMap).xz - cameraPosition.xz);
         if (d < streets || d > horizon) discard;
-        float weight = smoothstep(streets, streets + 230., d) * (1. - smoothstep(.38*horizon, horizon, d));
-        vec3 n = normalize(cross(dFdx(vEye), dFdy(vEye)));
-        vec2 uvRoof = (vMap.xz + vec2(32500., 23000.)) / vec2(40800.,34800.);
-        float district = texture2D(roofs,uvRoof).r;
-        float contrast = mix(.09 + .18 * district, .34 + n.x * .1, vBlock);
-        // A few warm bands on resolvable floors. Fade them before they shimmer.
-        vec2 bay = vec2(dot(vMap.xz, vec2(.87, .53)) / 5., vMap.y / 4.);
-        float lit = step(.76, fract(sin(dot(floor(bay), vec2(13., 37.))) * 753.));
-        lit *= (1. - smoothstep(.18,.55,fwidth(bay.y))) * step(.45, fract(bay.y));
-        gl_FragColor.rgb = mix(fogColor, gl_FragColor.rgb, contrast*weight);
-        gl_FragColor.rgb += vec3(.23,.14,.04) * vBlock * lit * weight;
+        vec3 n = normalize(cross(dFdx(vMap), dFdy(vMap)));
+        gl_FragColor.rgb = scenery(vMap, n, d, vBlock, fogColor);
       `);
   };
   const patches = [];
@@ -111,11 +167,13 @@ export function createHorizon(root, buffer, terrain, scale) {
     root.add(mesh);
     patches.push({ mesh, x:(x+CHUNK/2)*scale, z:(z+CHUNK/2)*scale });
   }
-  return (x,z,see,horizon) => {
+  const update = (x,z,see,horizon) => {
     near.value = see;
     far.value = horizon;
     for (const p of patches) {
       p.mesh.visible = horizon > see && Math.hypot(x-p.x,z-p.z) < horizon + (CHUNK*.71+190)*scale;
     }
   };
+  update.uniforms = uniforms;
+  return update;
 }
