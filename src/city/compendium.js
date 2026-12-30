@@ -216,6 +216,7 @@ export async function optionalInventory(modules, { liveBixi = false } = {}) {
       for (const row of batches[0]) {
         const face = surveyed.get(row.id);
         if (!face) continue;
+        if (face.customModel) row.customModel = true;
         extend(row, { sources:face.sources, contributors:[], components:[
           component('entrance', 'Mapped shop entrance', 'Procedural', 'Estimated', [face.evidence,...face.sources]),
         ] });

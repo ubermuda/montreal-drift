@@ -21,7 +21,6 @@
   </header>
   <section class="summary" aria-label="Inventory status">
     <div class="line"><h2 id="totals">Loading inventory…</h2><button id="about">How we count</button></div>
-    <div id="bar" aria-hidden="true"></div>
   </section>
   <div id="workspace" hidden>
     <aside>
@@ -36,13 +35,11 @@
         <div id="category"></div><div id="area"></div>
         <button class="copy" id="share" title="Copy link" aria-live="polite"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m10 14 4-4m-6 1-2 2a4 4 0 0 0 6 6l3-3m1-3 2-2a4 4 0 1 0-6-6L9 8"/></svg>Copy link</button>
       </div>
+      <div id="render" role="group" aria-label="In-game appearance"></div>
       <details class="advanced">
         <summary>More filters <span id="applied"></span></summary>
-        <p class="scope">Filter by contribution status. A place can already appear in the game and still need work.</p>
-        <div id="statuses" role="group" aria-label="Filter by status"></div>
-        <div class="dimensions" role="group" aria-label="Model details">
-          <div id="presence"></div><div id="fidelity"></div><div id="confidence"></div><div id="business" hidden></div>
-        </div>
+        <div class="dimensions"><div id="business" hidden></div></div>
+        <div id="statuses" role="group" aria-label="For contributors"></div>
         <div id="pilot" role="group" aria-label="Saint-Denis pilot" hidden></div>
       </details>
       <div class="line results"><h2 id="count" aria-live="polite"></h2><button id="clear">Clear filters</button></div>

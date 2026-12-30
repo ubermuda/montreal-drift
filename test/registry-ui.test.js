@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepare, results, starter } from '../src/city/registry-filters.js';
+import { gameState, prepare, results, starter } from '../src/city/registry-filters.js';
 
 const base = {category:'Buildings',address:'5, Place d’Armes', area:'Montréal', name:'Édifice', owner:'', query:'', slug:''};
 const rows = [
@@ -74,4 +74,20 @@ test('business tenants, game aliases, BIXI numbers and signed IDs are searchable
   assert.deepEqual(results(data,{q:'bixi'}),[station]);
   assert.deepEqual(results(data,{q:'9700'}),[station]);
   assert.deepEqual(results(data,{q:id}),[block]);
+});
+
+test('appearance follows rendered objects independently of claims and measurement evidence', () => {
+  const plain = { ...base, presence:'In game', fidelity:'Procedural', components:[{id:'door',name:'Door',confidence:'Confirmed'}] };
+  const data = prepare([
+    {...plain,id:'a',status:'Ready'},
+    {...plain,id:'b',status:'Site'},
+    {...plain,id:'c',status:'Claimed',customModel:true},
+    {...plain,id:'d',status:'In game',fidelity:'Hand-modelled'},
+  ]);
+  assert.deepEqual(data.summary.states,{Procedural:2,Modelled:2});
+  assert.deepEqual(results(data,{render:'Modelled',fidelity:'Procedural'}).map(r=>r.id),['c']);
+  assert.deepEqual(results(data,{render:'Procedural',status:'Site',presence:'In game'}).map(r=>r.id),['b']);
+  assert.equal(gameState({...plain,status:'Preview only'}),'Preview only');
+  assert.equal(gameState({...plain,customModel:true,presence:'Absent'}),'Not in game');
+  assert.equal(gameState({...plain,presence:'Unknown'}),'Unconfirmed');
 });
