@@ -142,7 +142,7 @@ git commit -m "Model Bain Schubert"
 git push -u origin HEAD
 ```
 
-On GitHub open a pull request from your branch to `ubermuda/montreal-drift` → `main`. Link your issue, summarize the change, include test results and attach game views for visible changes.
+On GitHub open a pull request from your branch to `ubermuda/montreal-drift` → `main`. Use the [PR template](.github/pull_request_template.md) to link your issue, summarize the change and report test results. For a site, include a tested preview link or local starting point and compare game views from the same camera before and after. Production shows the change only after merge and deployment. For other changes, remove the site section and attach screenshots if the change is visible.
 
 ## Submission checklist for buildings and streets
 
