@@ -61,6 +61,15 @@ try {
   assert.ok(await page.locator('#guide').isVisible());
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.activeElement.id==='drive-menu',null,{timeout:1500});
+  for (const [button,panel] of [['#gps-open','#gps-find'],['#toggle','#panel']]) {
+    await menu.tap();
+    await page.locator(button).tap();
+    await expanded(false);
+    await page.locator(panel).waitFor({timeout:2500});
+    await page.keyboard.press('Escape');
+    await page.locator(panel).waitFor({state:'hidden',timeout:2500});
+    await page.waitForFunction(()=>document.activeElement.id==='drive-menu',null,{timeout:1500});
+  }
   await menu.tap();
   assert.match(await fs.getAttribute('aria-label'),/Passer en plein écran/);
   await fs.tap();
@@ -73,7 +82,7 @@ try {
   await menu.tap();
   await page.setViewportSize({width:390,height:844});
   await menu.waitFor({state:'hidden'});
-  await page.waitForFunction(()=>!document.querySelector('#drive-nav').inert,null,{timeout:2000});
+  await page.waitForFunction(()=>document.querySelector('#drive-menu').getAttribute('aria-expanded')==='false' && !document.querySelector('#drive-nav').inert,null,{timeout:2000});
   await expanded(false);
 
   await page.addInitScript(()=>{
@@ -88,6 +97,7 @@ try {
   const help = page.locator('#fullscreen-help');
   await help.waitFor();
   assert.match(await help.innerText(),/Safari.*écran d’accueil/);
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#fullscreen-help')).opacity==='1');
   await shot('safari');
   await help.locator('button').tap();
   await help.waitFor({state:'hidden'});
