@@ -10,6 +10,7 @@ import { createInput } from '../input.js';
 import { createPanel } from '../panel.js';
 import { createCar3D, createTracks, createSpray, createChunks } from './car.js';
 import { pixelText } from './pixeltext.js';
+import { createLiveSettings } from './live.js';
 import { createSky } from './sky.js';
 import { loadCity } from './city.js';
 import { streamRoads } from './stream.js';
@@ -31,7 +32,7 @@ const num = (k, fallback) => { const v = Number(query.get(k)); return query.has(
 const params = defaults(); const settings = { cap: 0 };
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
-const scene = new THREE.Scene(); const { update: updateSky, setView } = createSky(scene);
+const scene = new THREE.Scene(); const { update: updateSky, setView, setConditions } = createSky(scene);
 const camera = new THREE.PerspectiveCamera(params.camFov, 1, 0.3, 1200);
 const resize = () => {
   renderer.setPixelRatio(num('dots', 1)); renderer.setSize(innerWidth, innerHeight, false);
@@ -71,6 +72,7 @@ async function drive() {
   const city = await loadCity(scene, { params, parkedDensity: params.parkedDensity, url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
   const ready = performance.now() - began;
   const traffic = createTraffic(null, city.solids, { scale, sidewalks: city.sidewalks, bridge: city.bridge, params }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
+  const updateLive = createLiveSettings({ scene, city, traffic, params, scale, camera }, panel, setConditions);
   const showTraffic = drawTraffic(scene, traffic, city, scale, params);
   const sirens = createSirens(params);
   const body = createCar3D(); scene.add(body.group);
@@ -175,6 +177,7 @@ async function drive() {
     const dt = Math.max(0, (t - last) / 1000); last = t; if (dt > 0) times.push(dt * 1000);
     roads.update(car.x, car.z); const here = city.ready(car.x, car.z); if (arriving && here && roads.ready(car.x, car.z, 400)) { arriving = false; traffic.reset(car, params.traffic); }
     const run = gps.typing || !here ? 0 : dt; // the city waits while an address is typed, and for the map on a slow connection
+    updateLive(car, Math.min(run, 0.1));
     controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
     const unit = traffic.responding;
     sirens(unit, unit && KINDS[unit.kind].name, car, run > 0);

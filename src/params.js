@@ -3,8 +3,12 @@
 //
 // The defaults come from playing Toronto Drift's starting coupe and timing
 // what its screen shows (speed readout and minimap rotation). See README.md.
+export const LIVE_GROUP = 'Montréal conditions';
 export const PARAMS = {
   // key: [group, label, default, min, max, step, hint]
+  liveTime: [LIVE_GROUP, 'Montréal time', 0, 0, 1, 1, 'Use the device clock for local daylight and night. Off keeps dusk.'],
+  liveWeather: [LIVE_GROUP, 'Station weather', 0, 0, 1, 1, 'Clouds, fog and precipitation only. Roads stay wintry.'],
+
   grip: ['Grip', 'Grip', 12, 2, 30, 0.5, 'How fast the car stops sliding sideways. Lower feels icier.'],
   driftGrip: ['Grip', 'Grip in a drift', 20, 1, 40, 0.5, 'Same, while Space is held in a turn. Lower runs wider.'],
 
@@ -97,7 +101,7 @@ export function clean(values) {
   for (const k of Object.keys(out)) {
     const n = values?.[k];
     if (typeof n === 'number' && Number.isFinite(n)) {
-      out[k] = Math.min(PARAMS[k][4], Math.max(PARAMS[k][3], n));
+      out[k] = PARAMS[k][0] === LIVE_GROUP ? Number(n === 1) : Math.min(PARAMS[k][4], Math.max(PARAMS[k][3], n));
     }
   }
   return out;

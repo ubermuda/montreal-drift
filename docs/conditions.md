@@ -1,0 +1,19 @@
+# Montréal conditions
+
+Open Tuning with **T** and expand **Montréal conditions**. Each switch starts off. **Live Montréal** requests all available layers together. **Winter dusk** turns them all off without changing car tuning. Individual changes persist on this browser. Pasting another player's tuning leaves these switches alone.
+
+## Clock and sky
+
+Montréal time uses the device clock and the `America/Toronto` time zone, including daylight saving. Lighting follows an estimate of the sun's direction at 45.50° N, 73.57° W from [NOAA's solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). The estimate uses UTC to avoid jumping at clock changes. The sky and shadows update each minute, including after a background tab resumes. The low sun angle is clamped for shadows, and night keeps some fill light for visibility. The switch works offline.
+
+## Station weather
+
+Data Source: [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/en/licence/). The [Montréal city page](https://api.weather.gc.ca/collections/citypageweather-realtime/items/qc-147?f=json) reports observations from Montréal-Trudeau (YUL). Only the current condition, temperature and observation timestamp are retained. The game requests a fixed public endpoint without geolocation, keys, cookies or player coordinates. The provider receives a browser request when weather is enabled.
+
+The game checks every 15 minutes and shares a small cache across tabs on the same origin when browser storage is available. After a failed check it retries in five minutes. The time and age in Tuning refer to the observation, including when it came from cache. Observations older than two hours, future timestamps, other stations and incomplete responses are rejected. Without a recent sample, default winter weather returns. The time switch remains independent.
+
+The airport can differ from downtown. Cloud, fog, rain, snow and intensity are artistic estimates from the station description. This is a driving game, not a weather advisory.
+
+## Verification
+
+Run `node --test test/conditions.test.js` for deterministic clock, lighting, cache and network tests. With the dev server running, set `BASE` to its origin and `PLAYWRIGHT` to an external playwright-core directory as for [shots.mjs](../tools/map/shots.mjs). Run `node tools/map/check-conditions.mjs` to test the switches in muted Chromium with a failed weather request. Append `--station` for an additional check against the real airport feed. Set `CHROMIUM` to an executable path if necessary.
