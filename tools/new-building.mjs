@@ -23,7 +23,9 @@ if (place.note.startsWith('Closest') || place.note.startsWith('Street')) stop(`T
 console.log(`Found: ${place.label} (${place.note.toLowerCase()})`);
 
 // 2. The building there: the outline around that place, or the nearest within 25 m, with the other parts of the same building.
-const near = exact?.near ?? await tilesNear(place.x, place.z, 120); const rings = near.flatMap((t) => footprints(t).map((ring, index) => ({ t, index, ring, away: outside(ring, place.x, place.z) }))).sort((a, b) => a.away - b.away);
+const near = exact?.near ?? await tilesNear(place.x, place.z, 120);
+const rings = near.flatMap((t) => footprints(t).map((ring, index) => ({ t, index, ring, away: outside(ring, place.x, place.z) })))
+  .filter(r => !exact || exact.eligible.has(r.index)).sort((a, b) => a.away - b.away);
 const hit = exact ? rings.find(r => r.index === exact.index) : rings[0];
 if (!hit || (!exact && hit.away > 25)) stop('There is no building there on the map');
 if (readMap().landmarks.some((l) => outside(hit.ring, l.x, l.z) < 0)) stop('This building already has a model in the game, in src/city/');

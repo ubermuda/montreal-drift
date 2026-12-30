@@ -1,7 +1,7 @@
 // Imported only by the contributor page. Game and gallery never fetch this index.
 import { PREVIEWS } from './registry.js';
 import { catalog } from './catalog.js';
-import { BRANDS } from './brands.js';
+import { STOREFRONTS } from './brands.js';
 import { assembleRegistry, decodeIndex } from './contribution-rows.js';
 import buildings from '../../docs/landmarks/buildings.tsv?raw';
 import outdoors from '../../docs/landmarks/outdoors.tsv?raw';
@@ -21,15 +21,10 @@ async function footprints() {
 
 export async function loadRegistry() {
   const city = import.meta.env.BASE_URL+'city/';
-  const [map,shops,bridges,index] = await Promise.all([
+  const [map,bridges,index] = await Promise.all([
     get(city+'map.json').then(r=>r.json()),
-    get(city+'stores.json').then(r=>r.json()),
     get(new URL('./bridges.json',import.meta.url)).then(r=>r.json()),
     footprints()
   ]);
-  const stores = shops.filter(s=>BRANDS[s.brand]).map(({brand,faces})=>{
-    const {name,address,x,z} = BRANDS[brand];
-    return {id:brand,name,address:address || '',x:x ?? faces[0].x,z:z ?? faces[0].z};
-  });
-  return assembleRegistry({ entries:catalog(map.landmarks,PREVIEWS), map, stores, bridges, buildings, outdoors, claims, index });
+  return assembleRegistry({ entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index });
 }

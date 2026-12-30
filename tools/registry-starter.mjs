@@ -24,9 +24,11 @@ export async function exactSite(query, directory = join(ROOT,'public/city')) {
   }
   const tile = readTile(buffer);
   const models = replacements([...transit,...buildings().map(slug=>({slug,info:readBuilding(slug)}))]);
-  const site = tileSites(info,tile,map,models,{}).find(s=>s.key===hash);
+  const sites = tileSites(info,tile,map,models,{});
+  const site = sites.find(s=>s.key===hash);
   if (!site) throw Error('Footprint no longer available. Refresh the registry.');
   if (site.covered.length) throw Error('Already covered by '+site.covered.join(', '));
   const { x,z,index } = site;
-  return { place:{ x,z,label:query,note:'Footprint',street:-1 }, near:[{ info,tile }], index };
+  const eligible = new Set(sites.filter(s=>!s.covered.length).map(s=>s.index));
+  return { eligible, place:{ x,z,label:query,note:'Footprint',street:-1 }, near:[{ info,tile }], index };
 }

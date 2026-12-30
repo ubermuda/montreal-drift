@@ -1,5 +1,5 @@
 // Registry only. This module also runs in Node without Vite, WebGL or the network.
-import { worldOutlines } from './plain.js';
+import { outside, worldOutlines } from './plain.js';
 
 function nearest(labels, x, z) {
   if (x == null || z == null) return '';
@@ -64,6 +64,8 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     models.set(slug,{id:'model:'+slug,name,category:kind,status,area:areaFor(x,z),
       address:info.address || '',query:'',slug,owner:info.author || '',x,z});
   }
+  const landmarks = entries.filter(e=>e.landmark?.ring.length)
+    .map(e=>({model:models.get(e.slug),ring:worldOutlines(e.info)[0]}));
   for (const [source,category] of [[buildings,'Building leads'],[outdoors,'Outdoor sites']]) {
     for (const fields of lines(source)) {
       const row = lead(fields,category);
@@ -78,6 +80,14 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
       leads.set(row.id,row);
       if (source===outdoors) continue;
       const fp = fields[8].split(';').map(key=>header.links[key]).find(Boolean);
+      if (!fp && row.x != null) {
+        const host = landmarks.find(l=>outside(l.ring,row.x,row.z)<0);
+        if (host) {
+          leads.delete(row.id);
+          if (!host.model.name.includes(row.name)) host.model.name += ' · '+row.name;
+          continue;
+        }
+      }
       if (fp) {
         if (!byFootprint.has(fp)) byFootprint.set(fp,[]);
         byFootprint.get(fp).push(row);
