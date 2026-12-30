@@ -133,13 +133,14 @@ export function tower() {
 
 // Preserve the original material's glow and procedural façades. The skyline stays
 // faint at street level and gradually loses contrast and opacity at the horizon.
-export function hazeMaterial(material, horizon) {
+export function hazeMaterial(material, horizon, prominent = false) {
   const before = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
   material.transparent = true;
   material.onBeforeCompile = shader => {
     before(shader);
     shader.uniforms.skylineRange = horizon;
+    shader.uniforms.prominent = { value: prominent };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         varying vec2 vSkyline;`)
@@ -148,13 +149,17 @@ export function hazeMaterial(material, horizon) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec2 vSkyline;
-        uniform float skylineRange;`)
+        uniform float skylineRange;
+        uniform bool prominent;`)
       .replace('#include <fog_fragment>', `
         #ifdef USE_FOG
           float nearHaze = smoothstep(fogNear, fogFar, vFogDepth);
           float heightHaze = mix(.94, .48, smoothstep(0., 70., vSkyline.x));
           float range = vSkyline.y / skylineRange;
-          float haze = mix(min(nearHaze, heightHaze), 1., smoothstep(.28, 1., range));
+          // The white Olympic roof and the cross are small in silhouette.
+          // Preserve their contrast until the last stretch of the sightline.
+          if (prominent) heightHaze = mix(.54, .24, smoothstep(0., 55., vSkyline.x)) * (1. - .55 * vGlow);
+          float haze = mix(min(nearHaze, heightHaze), 1., smoothstep(prominent ? .67 : .28, 1., range));
           gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, haze);
           gl_FragColor.a *= 1. - smoothstep(.78, 1., range);
         #endif`);
