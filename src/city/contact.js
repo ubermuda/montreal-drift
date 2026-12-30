@@ -14,8 +14,7 @@ function attitude(car, height) {
   car.bank = Math.atan(limit(slope(c,-s,.8), .5));
 }
 
-// On reset the destination deck must already have been selected. Lazy seeding
-// also handles a new GPS destination before the first physics tick.
+// Seed both restart and GPS from the destination deck before copying the pose.
 export function seatCar(car, height, worldScale = 1) {
   car.elevation = height(car.x, car.z);
   car.airborne = car.compression = 0;
@@ -37,7 +36,7 @@ export function driveCar(car, input, params, height, dt) {
   // speeds blend to rolling resistance instead, preserving flat-lot coasting.
   const grade = idle ? travelGrade(car,height) : 0;
   const rolling = idle && Math.abs(grade) > .018 && car.speed * grade <= 0;
-  const coast = rolling ? Math.min(params.coast, .5 + params.coast * (car.speed / 50) ** 2) : params.coast;
+  const coast = rolling ? Math.min(params.coast, .5 / params.worldScale + params.coast * (car.speed / 50) ** 2) : params.coast;
   step(car, input, params, dt, coast);
   gradeForce(car, height, dt, params.worldScale, rolling);
 }
@@ -53,7 +52,9 @@ export function contact(car, old, height, dt, worldScale = 1) {
   const gap = y-floor;
   const same = car.deck === old.deck;
   const slopeSpeed = (floor-old.elevation)/dt;
-  let flying = !!old.airborne;
+  // Ramp handoffs can differ by a few centimetres. A real drop off the
+  // end of a span still needs the flight solver even when the deck changes.
+  let flying = !!old.airborne || (!same && gap > 1 && old.deck > 0);
   if (!flying && gap > 0 && same && !corrected && speed > .1) {
     // A sustained loss of support, not a single bad sample. Require more
     // clearance than the suspension can absorb over the next 120 ms.
@@ -98,7 +99,8 @@ export function contact(car, old, height, dt, worldScale = 1) {
   const middle = distance > 0 ? height(car.x-dx*AXLE/distance,car.z-dz*AXLE/distance) : floor;
   // Both halves must support a climb. A single raised edge cannot impart
   // several metres per second of upward velocity to a level approach.
-  const tangent = Math.min((floor-behind)/run, (floor-middle)/AXLE, (middle-behind)/AXLE);
+  const recent = (floor - middle) / AXLE, approachGrade = (middle - behind) / AXLE;
+  const tangent = recent * approachGrade > 0 ? limit(recent, Math.abs(approachGrade)) : 0;
   car.vy = same && !corrected && Math.abs(tangent) < .65 ? limit(tangent * Math.min(speed,distance/dt), 25) : 0;
   if (old.airborne) {
     const impact = Math.max(0,car.vy-vy+GRAVITY*dt);

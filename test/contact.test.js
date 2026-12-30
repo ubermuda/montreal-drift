@@ -72,7 +72,7 @@ test('a ledge releases the car, in-air controls cannot redirect it, and the susp
   }
   assert.equal(log.at(-1).elevation,0);
   copyCar(car,{...createCar(),deck:1});
-  assert.equal(car.elevation,null);
+  assert.equal(car.elevation,0);
   assert.equal(car.airborne,0);
   assert.equal(car.vy,0);
   seatCar(car,()=>37);
@@ -100,4 +100,13 @@ test('sweep catches a narrow ridge between airborne step endpoints', () => {
   assert.equal(car.z,-.25);
   assert.equal(car.elevation,1);
   assert.equal(car.airborne,0);
+});
+
+test('a real drop beyond a deck end keeps world height instead of snapping to the lower road', () => {
+  const old = { ...createCar(), deck:1, elevation:20, speed:108 };
+  const car = { ...old, deck:0, z:-.25 };
+  contact(car,old,()=>12,STEP);
+  assert.equal(car.airborne,1);
+  assert.equal(car.elevation,20-.5*GRAVITY*STEP*STEP);
+  assert.equal(car.vy,-GRAVITY*STEP);
 });

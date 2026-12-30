@@ -94,7 +94,7 @@ async function drive() {
   const now = {}; let spin = 0; let puff = 0; let puffs = 0; let named = 0;
   function place({ x, z, heading, deck }) {
     const fresh = { ...createCar(), x, z, heading, deck, travel: heading, camYaw: heading };
-    fresh.elevation = city.bridge.height(deck)(x, z); fresh.vy = 0; fresh.airborne = false;
+    seatCar(fresh, city.bridge.height(deck), params.worldScale);
     copyCar(car, fresh); copyCar(prev, fresh);
     city.solids.reset(); traffic.reset(car, params.traffic); heat.reset(); fire.clear(); meter.clear();
     tracks.clear(); spray.clear(); chunks.clear(); loop.reset();
@@ -121,7 +121,6 @@ async function drive() {
 
   let controls = input.read();
   const tick = () => {
-    if (car.elevation === null) seatCar(car, height, params.worldScale);
     copyCar(prev, car);
     if (!car.airborne) heat.boost(car, controls, STEP, params);
     else heat.nitro = false;
@@ -159,7 +158,6 @@ async function drive() {
     const hit = city.solids.takeHit(); if (hit) crash(hit); for (const f of city.solids.takeFalls()) thud(f); for (const e of heat.takeEvents()) meter.tell(e); tracks.tick(time); city.moveLoose(alpha, time); showTraffic(alpha, time, car.x, car.z); jolt *= Math.exp(-dt * 7);
     for (const k in car) now[k] = prev[k] + (car[k] - prev[k]) * alpha;
     const yaw = now.heading + now.slide; const ms = (now.speed / 3.6) * params.worldScale;
-    if (car.elevation === null) seatCar(now, height, params.worldScale);
     body.group.position.set(now.x, now.elevation, now.z); body.group.rotation.set(now.pitch, yaw, now.bank, 'YXZ');
     body.groundLights(!car.airborne);
     body.lean.position.y = -now.compression;

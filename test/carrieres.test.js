@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createCar, step, STEP } from '../src/physics.js';
+import { createCar, STEP } from '../src/physics.js';
 import { defaults } from '../src/params.js';
 import { createCrossings } from '../src/city/crossings.js';
-import { terrain, drape, gradeForce } from '../src/city/elevation.js';
+import { terrain, drape } from '../src/city/elevation.js';
+import { contact, driveCar, seatCar } from '../src/city/contact.js';
 import { UNIT } from '../src/city/format.js';
 
 const ground = terrain(new Uint16Array(readFileSync('src/city/montreal.bin').buffer));
@@ -20,12 +21,15 @@ for (const [direction, x, z, heading] of [
 ]) test(`Saint-Denis passes beneath des Carrières ${direction} without catching the rail`, () => {
   const params = defaults();
   const car = { ...createCar(), x, z, heading, travel: heading, deck: crossing.spawn(x, z, heading) };
+  seatCar(car, crossing.height(car.deck));
   const input = { throttle: 1, brake: 0, steer: 0, drift: false };
   for (let i = 0; i < 4 / STEP; i++) {
     const old = { ...car };
-    step(car, input, params);
-    gradeForce(car, crossing.height(car.deck), STEP);
+    driveCar(car, input, params, crossing.height(car.deck), STEP);
     crossing.follow(car, old);
+    contact(car, old, crossing.height(car.deck), STEP);
+    assert.equal(car.airborne, 0);
+    assert.equal(car.elevation, ground(car.x, car.z));
     assert.equal(car.deck, 0);
     assert.ok(car.speed >= old.speed - .1);
   }
