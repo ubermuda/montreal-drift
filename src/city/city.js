@@ -20,6 +20,7 @@ import { addParkAmenities } from './park-amenities-hook.js';
 import { createParking } from './parking.js';
 import parkingUrl from './parking.json?url';
 import { createSolids } from './solid.js';
+import { dryGround } from './teleport.js';
 import { createStream } from './stream.js';
 import { createWreckage } from './wrecks.js';
 import { tumble } from './npc.js';
@@ -200,7 +201,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, own: [geo, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, geo, own: [geo, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     bixi.drop(info);
@@ -231,7 +232,12 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   return {
     setSeason, map, spawn, bridge, street, land, solids, sidewalks, bixi, stats, rest, buildings, get signals() { return signals; },
     /** For measuring: load everything within r metres of a place, wherever the car is. */
-    fill,
+    fill, bounds, prepare: stream.prepare,
+    hasTile: (x, z) => cells.has(nameOf(x, z)),
+    dry(x, z) {
+      const tile = stream.built.get(nameOf(x, z))?.result;
+      return !!tile && dryGround(tile.geo, x / scale - tile.info.x, z / scale - tile.info.z);
+    },
     /** Is there enough of the city around this place to drive on? */
     ready: (x, z, r = size) => stream.ready(x, z, r),
     /** Keeps the car on the map: the nearest allowed place to (x, z) for something that was at (px, pz). */

@@ -15,14 +15,44 @@ export function createStream({ cells, size, load, build, drop, ...reach }) {
   const coming = new Map(); const waiting = new Map(); const built = new Map(); const later = new Map(); // by key: AbortController, data, result, tries
   let list = []; let hereX = Infinity; let hereZ = 0; let x = 0; let z = 0; let turn = 0;
   const away = (c) => Math.hypot(c.x - x, c.z - z);
-  const around = (r, visit) => {
-    const i0 = Math.floor((x - r) / size); const i1 = Math.floor((x + r) / size); const j0 = Math.floor((-z - r) / size); const j1 = Math.floor((-z + r) / size);
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const key = `${i}_${j}`; const c = cells.get(key); if (c) visit(key, c); }
+  const absent = new Map();
+  const around = (r, visit, x0 = x, z0 = z, retry = false) => {
+    const i0 = Math.floor((x0 - r) / size); const i1 = Math.floor((x0 + r) / size); const j0 = Math.floor((-z0 - r) / size); const j1 = Math.floor((-z0 + r) / size);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const key = `${i}_${j}`; const c = cells.get(key) ?? (retry && absent.get(key)); if (c) visit(key, c); }
   };
+
+  // A second neighbourhood, only while checking a GPS destination. Keep the
+  // driver's normal stream running at its original location until commit.
+  const pinned = new Map();
+  async function prepare(px, pz, r, signal) {
+    signal.throwIfAborted();
+    const keys = [];
+    around(r, (key, c) => keys.push({ key, c }), px, pz, true);
+    const release = () => { for (const { key } of keys) if (pinned.get(key) === signal) pinned.delete(key); };
+    signal.addEventListener('abort', release, { once: true });
+    for (const { key } of keys) {
+      pinned.set(key, signal);
+      coming.get(key)?.abort(); coming.delete(key);
+    }
+    const missing = keys.filter(({ key }) => !built.has(key));
+    for (let i = 0; i < missing.length; i += AT_ONCE) {
+      const batch = missing.slice(i, i + AT_ONCE);
+      const data = await Promise.all(batch.map(({ key, c }) => waiting.get(key) ?? load(c, signal)));
+      for (const [j, { key, c }] of batch.entries()) {
+        signal.throwIfAborted();
+        if (!data[j]) throw new Error('Missing map square');
+        waiting.delete(key); later.delete(key);
+        if (absent.delete(key)) cells.set(key, c);
+        built.set(key, { c, result: build(c, data[j]) });
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+    }
+    signal.throwIfAborted();
+  }
 
   function start(key, c) {
     const stop = new AbortController(); coming.set(key, stop);
-    load(c, stop.signal).then((data) => { if (stop.signal.aborted) return; coming.delete(key); later.delete(key); if (data) waiting.set(key, data); else cells.delete(key); hereX = Infinity; }, () => {
+    load(c, stop.signal).then((data) => { if (stop.signal.aborted) return; coming.delete(key); later.delete(key); if (data) waiting.set(key, data); else { absent.set(key, c); cells.delete(key); } hereX = Infinity; }, () => {
       if (stop.signal.aborted) return;
       coming.delete(key); const tries = (later.get(key)?.tries ?? 0) + 1; later.set(key, { tries, at: turn + Math.min(600, 30 * 2 ** tries) }); // the connection failed: again in a moment
     });
@@ -37,19 +67,19 @@ export function createStream({ cells, size, load, build, drop, ...reach }) {
   const make = ({ key, c }) => { const data = waiting.get(key); waiting.delete(key); built.set(key, { c, result: build(c, data) }); };
 
   return {
-    built,
+    built, prepare,
     /** Other distances from now on: { fetch, near, far }. */
     resize(to) { if (to.near === near) return; ({ fetch, near, far } = to); hereX = Infinity; },
     /** Call every frame. Builds or drops at most one square. */
     update(px, pz) {
       x = px; z = pz; turn++;
       if (Math.hypot(x - hereX, z - hereZ) > size / 5 || turn % 30 === 0) look();
-      for (const o of list) { if (coming.size >= AT_ONCE) break; if (!coming.has(o.key) && !waiting.has(o.key) && !built.has(o.key) && cells.has(o.key) && !(later.get(o.key)?.at > turn)) start(o.key, o.c); }
-      const next = list.find((o) => waiting.has(o.key) && away(o.c) < near); if (next) { make(next); return; }
-      for (const [key, { c, result }] of built) if (away(c) > far) { built.delete(key); drop(result); return; }
+      for (const o of list) { if (coming.size >= AT_ONCE) break; if (!pinned.has(o.key) && !coming.has(o.key) && !waiting.has(o.key) && !built.has(o.key) && cells.has(o.key) && !(later.get(o.key)?.at > turn)) start(o.key, o.c); }
+      const next = list.find((o) => !pinned.has(o.key) && waiting.has(o.key) && away(o.c) < near); if (next) { make(next); return; }
+      for (const [key, { c, result }] of built) if (!pinned.has(key) && away(c) > far) { built.delete(key); drop(result); return; }
     },
     /** Is everything within r metres of this place built? */
-    ready(px, pz, r) { const keepX = x; const keepZ = z; x = px; z = pz; let ok = true; around(r, (key) => { ok &&= built.has(key); }); x = keepX; z = keepZ; return ok; },
+    ready(px, pz, r) { let ok = true; around(r, (key) => { ok &&= built.has(key); }, px, pz); return ok; },
     /** How many squares are wanted around the car right now. */
     wanted() { let n = 0; around(near, (key, c) => { if (away(c) < near) n++; }); return n; },
   };
