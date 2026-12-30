@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Saint-Denis tree profiles</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#211e39; color:#fffbf3; font:16px system-ui,sans-serif }
+  header { padding:1.5vw 2vw; display:flex; align-items:center; gap:1vw }
+  h1 { margin:0 auto 0 0; font-size:2vw; letter-spacing:-.04em }
+  button { border:0; border-radius:2em; padding:.6em 1em; background:#393757; color:inherit; font:inherit; font-size:1.15vw }
+  button[aria-pressed=true] { background:#ffd5ae; color:#281830 }
+  canvas { display:block; width:100% }
+  section { position:relative }
+  #names { position:absolute; inset:0; display:grid; grid-template-columns:repeat(6,1fr); grid-template-rows:repeat(3,1fr) }
+  p { margin:0; align-self:end; padding-bottom:1.05vw; text-align:center; font-weight:650; font-size:1.16vw; color:#2b1f40 }
+  footer { padding:1vw 2vw; font-size:1.05vw; color:#d7cfe6 }
+</style>
+<header><h1>Saint-Denis · Tree silhouettes</h1>
+<button>Winter</button><button>Summer</button><button>Autumn</button><button>Shaken</button><button>Variant 1</button></header>
+<section><canvas></canvas><div id="names"></div></section>
+<footer>MTL-62 &nbsp; / &nbsp; Montréal Drift &nbsp; · &nbsp; Profile comparison at equal height. Shapes and proportions are estimates.</footer>
+<script type="module">
+import * as THREE from 'three';
+import { propMaterial } from '../src/city/models.js';
+import { TREE_PROFILES, treeSilhouette } from '../src/city/tree-silhouettes.js';
+
+const labels = ['Maple','Silver maple','Honey locust','Ash','Hackberry','Oak',
+  'Kentucky coffeetree','Linden','Ginkgo','Elm','Columnar','Upright poplar',
+  'Crabapple','Tree lilac','Spruce','Pine','Birch','Generic'];
+const names = document.querySelector('#names');
+for (const name of labels) {
+  const p=document.createElement('p'); p.textContent=name; names.append(p);
+}
+const renderer = new THREE.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true});
+renderer.setSize(2160,1080,false);
+const camera = new THREE.OrthographicCamera(-24,24,12,-12,.1,100);
+camera.position.z=40;
+const material=propMaterial();
+let season=0, variant=0;
+const buttons=[...document.querySelectorAll('button')];
+function draw() {
+  const scene = new THREE.Scene();
+  scene.background=new THREE.Color(0xb8abd0);
+  scene.add(new THREE.HemisphereLight(0xfff6ff,0xbfa3df,1.68));
+  const sun=new THREE.DirectionalLight(0xffebd6,2.25);
+  sun.position.set(-4,7,3); scene.add(sun);
+  const rim=new THREE.DirectionalLight(0x9bbfff,1.75);
+  rim.position.set(3,4,-3); scene.add(rim);
+  const shadowMaterial=new THREE.MeshBasicMaterial({color:0x9687b5});
+  const shadow=new THREE.CircleGeometry(1,12);
+  TREE_PROFILES.forEach((name,i)=>{
+    const g=treeSilhouette(name,variant,{snowy:season!==3});
+    const {color}=g.attributes;
+    const tint=['spruce','pine'].includes(name) ? [.07,.28,.21] : season===2 ? [.77,.23,.09] : [.19,.46,.21];
+    if (season===1 || season===2) for (let j=0;j<color.count;j++) {
+      if (color.getZ(j)<.5 || color.getZ(j)<color.getX(j)) continue;
+      tint.forEach((value,k)=>color.array[j*3+k]*=value);
+    }
+    const tree=new THREE.InstancedMesh(g,material,1);
+    tree.position.set((i%6-2.5)*8,5.4-8*Math.floor(i/6),0);
+    tree.rotation.y=.35;
+    const base=new THREE.Mesh(shadow,shadowMaterial);
+    base.position.copy(tree.position); base.position.z=-3; base.scale.set(1.35,.13,1);
+    scene.add(tree,base);
+  });
+  renderer.render(scene,camera);
+  scene.traverse(o=>{if(o.isInstancedMesh) { o.dispose(); o.geometry.dispose(); }});
+  shadow.dispose(); shadowMaterial.dispose();
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===4 ? !!variant : i===season)));
+}
+buttons.forEach((b,i)=>b.onclick=()=>{if(i===4) variant=1-variant; else season=i; draw();});
+draw();
+</script>
+</html>
