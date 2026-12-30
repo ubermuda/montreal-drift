@@ -1,4 +1,5 @@
 // Registry only. This module also runs in Node without Vite, WebGL or the network.
+import { cycleRows } from './cycle-inventory.js';
 import { outside, worldOutlines } from './plain.js';
 
 import { footprint, leadDetails, linkSources, mapDetails, modelDetails, applyContributions, mergeInventory } from './compendium.js';
@@ -56,7 +57,7 @@ function replacements(entries, coverage) {
 }
 
 export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index,
-  inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
+  cycles = [], coverage, inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
   const { header, tiles } = index;
   const { covered, centres } = replacements(entries,header.coverage);
   const models = new Map();
@@ -169,6 +170,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   }
   const shops = stores.map(store => add('store:'+store.id,store.name,'Storefronts','In game',store.x,store.z,store.address));
   mergeInventory(rows, shops, inventory, areaFor, frontageIds);
+  for (const row of cycleRows(cycles,areaFor,coverage)) rows.push(row);
   for (const [name,x,z] of header.roads) {
     if (name==='Pont Jacques-Cartier') continue;
     add('street:'+name,name,'Streets','Site',x,z);
@@ -209,5 +211,10 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     'Streets group identical GPS names. Crossings group connected bridge paths. Site means the visual work needs review, even where a road or deck is drivable.',
     '© OpenStreetMap contributors (ODbL), Ville de Montréal (CC BY 4.0), Natural Resources Canada. See the data guide for sources and scope.'
   ];
+  if (cycles.length) {
+    const rev = cycles.filter(segment => segment.rev).length;
+    notes.push(cycles.length.toLocaleString('en-CA')+' municipal cycling segments include '+rev.toLocaleString('en-CA')+
+      ' REV segments. These counts describe individual links. A single route can include many links.');
+  }
   return {rows,notes};
 }

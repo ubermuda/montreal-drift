@@ -185,6 +185,7 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
       'Building leads':'These leads may refer to a tenant, a shared footprint or a former building.',
       Crossings:'Check the bridge, approaches and separate road levels. A crossing can already carry traffic.',
       Storefronts:'Business names come from source records. Game signs are fictional. Check current occupancy before starting.',
+      'Cycling segments':'Each result represents one municipal segment. A route can include many segments. Search a street, REV, winter or a facility type.',
       BIXI:'Station data comes from a snapshot. Dock shapes and orientation may be estimates.',
     };
     const hint = state.business ? 'Check business records and current occupancy. One address can have several tenants.'
@@ -319,6 +320,16 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
       if (source?.addressSource && source.addressSource!==source.url) {
         body.push(element('h4','Address source'),references([source.addressSource]));
       }
+    }
+    if (row.category === 'Cycling segments') {
+      const season = source.winter === null ? 'Four-season status unknown' :
+        source.winter ? 'Four-season designation' : 'Seasonal designation';
+      const drawn = {
+        full:'Rendered in the cycling layer.', partial:'Only part of this segment appears in the cycling layer.',
+        none:'Absent from the cycling layer.', unknown:'Rendering coverage unknown.',
+      };
+      body.push(element('p',season+' · About '+number(Math.round(source.metres))+' m'),
+        element('p',drawn[source.coverage]+' Coordinates mark the approximate midpoint.','quiet'));
     }
     if (source?.station_id != null) {
       body.push(stationInfo(row));
