@@ -21,6 +21,7 @@ const credits = people => (people || []).map(c => c.name + ' ' + c.role).join(' 
 export function prepare(rows) {
   const byId = new Map(), areas = new Set(), categories = new Map(), previews = new Set();
   const buckets = new Map(Object.keys(statuses).map(status => [status,[]]));
+  const pilot = { object:0, segment:0 };
   const models = { game:0, preview:0 }, businesses = new Set();
   for (const row of rows) {
     if (byId.has(row.id)) continue;
@@ -31,6 +32,7 @@ export function prepare(rows) {
       if (row.status === 'In game') models.game++;
       if (row.status === 'Preview only') models.preview++;
     }
+    if (row.pilot) pilot[row.pilot]++;
     if (row.area) areas.add(row.area);
     if (row.businessType) businesses.add(row.businessType);
     const category = categories.get(row.category) ?? { total:0, game:0, ready:0, present:0, procedural:0 };
@@ -58,20 +60,22 @@ export function prepare(rows) {
     }
     const label = row.id.startsWith('fp:') && row.name.endsWith(row.id) ? 'Building' : row.name;
     const query = row.query === row.id ? '' : row.query;
-    return fold([label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
+    return fold([row.pilot && 'Saint-Denis pilot '+row.pilot, label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
       row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name].join(' '));
   });
-  const summary = { counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
+  const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
   return { entries, index, parts, byId, summary };
 }
 
-export function results({entries,index,parts}, {q='',area,category,status,presence,fidelity,confidence,business}) {
+export function results({entries,index,parts}, {q='',area,category,status,presence,fidelity,confidence,business,pilot}) {
   // Treat a pasted registry ID as an identifier, preserving signs and punctuation.
   // Opaque footprint hashes must never match unrelated place names.
   const id = /^[a-z]+:/i.test(q.trim()) ? q.trim() : '';
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
-  if (!id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
-  return entries.filter((row,i) => (!status || row.status === status) && (!category || row.category === category)
+  if (!pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
+  return entries.filter((row,i) =>
+    (!pilot || (pilot === 'all' ? row.pilot : row.pilot === pilot)) &&
+    (!status || row.status === status) && (!category || row.category === category)
     && (!id || row.id.startsWith(id)) && (!area || row.area === area) && (!presence || row.presence === presence)
     && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)
     && (!confidence || row.components?.some(c => c.confidence === confidence))

@@ -212,3 +212,52 @@ export async function optionalInventory(modules, { liveBixi = false } = {}) {
   }
   return { inventory:batches.flat(), notes, frontageIds, unavailable };
 }
+
+// Only Compendium workers load the corridor supplements. A missing chunk
+// must not invalidate claims against the other inventories.
+const pilotTypes = { signs:'sign:', furniture:'furniture:', plexes:'plex:' };
+export async function loadPilots(modules) {
+  const notes = [], unavailable = [];
+  const batches = await Promise.all(Object.entries(pilotTypes).map(async ([key,prefix]) => {
+    const load = modules['./pilot-'+key+'.js'];
+    try {
+      const rows = await (await load()).loadPilotRows();
+      const ids = new Set();
+      return rows.map(row => {
+        if (!row.id.startsWith(prefix) || !text(row.id.slice(prefix.length)) || ids.has(row.id) ||
+            !text(row.name) || !text(row.category) || !['object','segment'].includes(row.kind) ||
+            !['In game','Research','Site'].includes(row.status) || !presences.includes(row.presence) ||
+            !fidelities.includes(row.fidelity) || !row.sources.length || !row.components.length) {
+          throw Error('Invalid pilot entry ' + row.id);
+        }
+        validateComponents(row);
+        ids.add(row.id);
+        return { area:'', address:'', x:null, z:null, ...row, owner:'', query:'', slug:'', pilot:row.kind };
+      });
+    } catch {
+      unavailable.push(prefix);
+      if (load) notes.push('Could not load Saint-Denis '+key+'. Counts exclude that supplement.');
+      return [];
+    }
+  }));
+  return { rows:batches.flat(), notes, unavailable };
+}
+
+// A mapped feature may already have a canonical footprint or catalogue ID.
+// Attach evidence to that entry without replacing its work status or geometry.
+export function mergePilot(rows, pilot) {
+  const targets = new Map();
+  for (const row of pilot) {
+    if (row.targetId) targets.set(row.targetId,null);
+    else rows.push(row);
+  }
+  if (!targets.size) return;
+  for (const row of rows) if (targets.has(row.id)) targets.set(row.id,row);
+  for (const item of pilot) {
+    if (!item.targetId) continue;
+    const row = targets.get(item.targetId);
+    if (!row) throw Error('Unknown pilot target '+item.targetId);
+    extend(row,item);
+    row.pilot = item.pilot;
+  }
+}

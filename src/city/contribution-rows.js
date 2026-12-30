@@ -1,7 +1,7 @@
 // Registry only. This module also runs in Node without Vite, WebGL or the network.
 import { outside, worldOutlines } from './plain.js';
 
-import { footprint, leadDetails, linkSources, mapDetails, modelDetails, applyContributions, mergeInventory } from './compendium.js';
+import { footprint, leadDetails, linkSources, mapDetails, modelDetails, applyContributions, mergeInventory, mergePilot } from './compendium.js';
 import contributions from '../../docs/landmarks/components.json' with { type: 'json' };
 
 function nearest(labels, x, z) {
@@ -56,7 +56,7 @@ function replacements(entries, coverage) {
 }
 
 export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index,
-  inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
+  pilot = [], inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
   const { header, tiles } = index;
   const { covered, centres } = replacements(entries,header.coverage);
   const models = new Map();
@@ -181,6 +181,8 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     const name = [...new Set(paths.map(p=>p.name).filter(Boolean))].join(' / ');
     add('crossing:'+id,name || 'Crossing · '+id,'Crossings','Site',x,z);
   }
+
+  mergePilot(rows, pilot);
 
   // A failed supplement must not strand unrelated claims or assessments.
   // Only skip IDs in the failed namespace. The offline checks remain strict.
