@@ -3,8 +3,8 @@ import { fold } from './registry-filters.js';
 
 const terms = {
   supermarket:'supermarché super marché supermarket grocery groceries épicerie',
-  depanneur:'dépanneur dép dépanneurs convenience store corner store',
-  fruiterie:'fruiterie fruits légumes greengrocer produce épicerie grocery',
+  depanneur:'dépanneur dép dépanneurs convenience store corner store groceries',
+  fruiterie:'fruiterie fruits légumes greengrocer produce épicerie grocery groceries',
   grocer:'épicerie épicier alimentation grocery groceries grocer',
 };
 const banners = [
@@ -122,6 +122,8 @@ export function annotateGroceries(rows) {
     const same = bySource.get(branches[provenance.sourceId]) || prior.find(other => {
       const d = distance(row,other);
       if (rank(row) === rank(other)) return false;
+      if (kind !== 'supermarket' && row.address.includes('·') && other.address.includes('·') &&
+          row.address.split('·')[1] !== other.address.split('·')[1]) return false;
       if (review.has(brand)) return d < 400;
       if (kind === 'supermarket' && brand && other.groceryKind === kind) return d < 200;
       if (number(row) && number(other) && number(row) !== number(other)) return false;
@@ -133,6 +135,7 @@ export function annotateGroceries(rows) {
       delete row.groceryBrand;
       for (const source of row.sources) if (!same.sources.includes(source)) same.sources.push(source);
       if (row.address && (!same.address || ['food:132322','food:123507','food:108173'].includes(provenance.sourceId))) {
+        same.provenance.originalAddress ??= same.address;
         same.address = row.address;
         same.provenance.addressSource = provenance.addressSource;
       }
@@ -145,7 +148,7 @@ export function annotateGroceries(rows) {
     prior.push(row);
     row.groceryTerms = [terms[kind],brand,brand === 'IGA' ? 'i g a iga extra' :
       brand === 'Metro' ? 'metro plus' : brand.replaceAll('-','')].join(' ');
-    row.components.push({ id:'grocery', name:'Grocery classification', fidelity:'Unknown', confidence:'Estimated',
+    row.components.push({ id:'grocery', name:'Grocery classification · '+kind, fidelity:'Unknown', confidence:'Estimated',
       evidence:[row.storeType, row.tenant, 'docs/groceries.md'], contributors:[] });
   }
   return rows;

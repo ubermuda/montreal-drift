@@ -70,6 +70,17 @@ export function prepare(rows) {
   return { entries, index, parts, byId, summary };
 }
 
+// A banner alone in Storefronts is a branch lookup. Global search still
+// includes transit, street names and unrelated tenants after the branches.
+const groceryQueries = new Map([
+  ['metro','Metro'], ['metro plus','Metro'], ['iga','IGA'], ['i g a','IGA'], ['iga extra','IGA'],
+  ['provigo','Provigo'], ['maxi','Maxi'], ['super c','Super C'], ['couche tard','Couche-Tard'],
+  ['couchetard','Couche-Tard'], ['depanneur','depanneur'], ['depanneurs','depanneur'],
+  ['dep','depanneur'], ['convenience store','depanneur'], ['corner store','depanneur'],
+  ['fruiterie','fruiterie'], ['greengrocer','fruiterie'], ['supermarche','supermarket'],
+  ['supermarket','supermarket'], ['epicerie','groceries'], ['grocery','groceries'], ['groceries','groceries'],
+]);
+
 export function results({entries,index,parts,byId}, {q='',area,category,status,presence,fidelity,confidence,business,pilot}) {
   // Treat a pasted registry ID as an identifier, preserving signs and punctuation.
   // Opaque footprint hashes must never match unrelated place names.
@@ -80,6 +91,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const direct = byId.get(id);
   const target = exact ? segment : direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') ? direct : null;
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
+  const grocery = groceryQueries.get(words.join(' '));
   const rev = category === 'Cycling segments' && words.includes('rev');
   if (!pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   const matches = entries.filter((row,i) =>
@@ -91,6 +103,13 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
     && (!confidence || row.components?.some(c => c.confidence === confidence))
     && (!rev || row.provenance.rev)
     && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
+  if (grocery) {
+    const branch = row => grocery === 'groceries' ? !!row.groceryKind :
+      row.groceryKind === grocery || row.groceryBrand === grocery;
+    const stores = matches.filter(branch);
+    if (category === 'Storefronts') return stores;
+    if (stores.length) return stores.concat(matches.filter(row => !branch(row) && !row.groceryDuplicateOf));
+  }
   // An avenue can have hundreds of Ready addresses bearing the park name.
   // Keep exact site names ahead of address-only hits without sorting the city.
   if (words.length > 1) {
