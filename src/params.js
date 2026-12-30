@@ -44,7 +44,7 @@ export const PARAMS = {
   reverseSpeed: ['Speed', 'Reverse top speed', 58, 10, 120, 1, ''],
   worldScale: ['Speed', 'Ground covered', 1, 0.5, 2, 0.05, 'Multiplies travel at a given engine speed. The speedometer shows actual road km/h.'],
 
-  view: ['View', 'Rendering distance', 480, 200, 2000, 20, 'Metres you can see before the haze closes. Farther is more work for the computer.'],
+  view: ['View', 'Rendering distance', 480, 200, 2000, 20, 'Detailed streets in metres. A lighter skyline continues beyond them and reaches farther from high ground.'],
 
   traffic: ['Traffic', 'Cars around you', 36, 0, 80, 1, 'Moving cars within about 300 m. 0 is an empty city.'],
 
