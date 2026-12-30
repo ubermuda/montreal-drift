@@ -1,3 +1,6 @@
+import { Check, ChevronDown } from 'lucide';
+import { icon } from '../icons.js';
+
 // A button and a radio menu, shared by the gallery and preview.
 export function choose(root, label, options, initial, pick) {
   root.classList.add('choose');
@@ -6,7 +9,8 @@ export function choose(root, label, options, initial, pick) {
   trigger.setAttribute('aria-haspopup', 'menu');
   trigger.setAttribute('aria-expanded', 'false');
   const title = document.createElement('span');
-  trigger.append(title);
+  trigger.append(title, icon(ChevronDown));
+  const check = icon(Check);
   const menu = document.createElement('div');
   menu.popover = 'auto';
   menu.className = 'choices';
@@ -37,6 +41,7 @@ export function choose(root, label, options, initial, pick) {
     title.textContent = trigger.title = name;
     trigger.setAttribute('aria-label', label + ', ' + name);
     items.forEach((item,i) => item.setAttribute('aria-checked', String(i === current)));
+    items[current].append(check);
   }
   function place() {
     const r = root.getBoundingClientRect();

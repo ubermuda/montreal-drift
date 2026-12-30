@@ -1,3 +1,5 @@
+import { RotateCcw, RotateCw, Volume2 } from 'lucide';
+import { iconMarkup } from '../icons.js';
 import * as THREE from 'three';
 import { createCar3D } from './car.js';
 import { createTrafficModel } from './npc.js';
@@ -64,9 +66,9 @@ export function mountVehiclePreview(container, kind) {
     </style>
     <canvas tabindex="0" role="img" aria-label="3D vehicle. Drag or use left and right arrows to rotate."></canvas>
     <div class="vehicle-tools">
-      <button type="button" aria-label="Rotate left">↶</button>
-      <button type="button" aria-label="Rotate right">↷</button>
-      <button type="button">Play horn</button>
+      <button type="button" aria-label="Rotate left">${iconMarkup(RotateCcw, 18)}</button>
+      <button type="button" aria-label="Rotate right">${iconMarkup(RotateCw, 18)}</button>
+      <button type="button">${iconMarkup(Volume2)}Play horn</button>
     </div>`;
   const canvas = root.querySelector('canvas');
   const [left, right, horn] = root.querySelectorAll('button');
