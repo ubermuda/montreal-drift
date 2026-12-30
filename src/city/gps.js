@@ -136,7 +136,9 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
       if (!search.hidden && enter && found.length) go(found[0]);
     } catch { if (mine === turn) { fill([]); note.textContent = 'The address list could not be loaded'; loading = null; } }
   }
+  let findingStart = false;
   function open() {
+    if (findingStart) { cancelTeleport?.(); sign.hidden = true; findingStart = false; }
     minimap.close(); box.hidden = false; stop.hidden = !to;
     input.value = ''; box.showModal(); input.focus(); look();
   }
@@ -194,6 +196,17 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   const side = () => (way.side > 0 ? 'On your right' : way.side < 0 ? 'On your left' : '');
 
   const gps = {
+    search(query) {
+      open();
+      input.value = query;
+      input.oninput();
+    },
+    notice(title, detail, seconds = 7) {
+      if (to || !box.hidden) return;
+      findingStart = seconds === Infinity;
+      tell('there', title, detail, '');
+      doneAt = performance.now()/1000 + seconds;
+    },
     /** While true the game should stand still. */
     get typing() { return !box.hidden; },
     /** Once a frame, with the car's place in the game and where its nose points. */
