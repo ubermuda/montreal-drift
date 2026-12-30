@@ -212,6 +212,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
       BIXI:'Station data comes from a snapshot. Dock shapes and orientation may be estimates.',
     };
     const hint = state.pilot ? 'Sherbrooke to Jean-Talon, nearby cross streets and residential blocks. Use Presence to filter out unplaced records.'
+      : state.business === 'Banks and ATMs' ? 'Search for a bank, caisse, ATM or guichet. Select In game under Presence to find fictional signs.'
       : state.business ? 'Check business records and current occupancy. One address can have several tenants.'
       : state.status ? statuses[state.status][1] : hints[state.category];
     $('hint').textContent = state.confidence
@@ -384,9 +385,11 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     }
     if (row.tenant) {
       if (row.tenant!==row.name) body.push(element('p','In-game sign · '+row.name));
-      body.push(element('p',[row.businessType,row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
+      const type = { bank:'Bank branch · Succursale', caisse:'Credit union · Caisse', atm:'ATM · Guichet automatique' }[row.bankKind];
+      body.push(element('p',[type || row.businessType,!type && row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
         source?.snapshot && 'Map snapshot · '+dateText(source.snapshot)].filter(Boolean).join(' · ')));
-      body.push(element('p','Current occupancy and entrance location need verification.','quiet'));
+      body.push(element('p',row.bankKind ? 'Mapped location only. Entrance position and current services are unverified.' :
+        'Current occupancy and entrance location need verification.','quiet'));
       if (source?.position) body.push(element('p','Location · '+source.position+(source.areaEstimated ? ' · Approximate area' : ''),'quiet'));
       if (source?.addressSource && source.addressSource!==source.url) {
         body.push(element('h4','Address source'),references([source.addressSource]));

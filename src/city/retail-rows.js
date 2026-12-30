@@ -1,4 +1,5 @@
 // Compendium worker only. Never send the full store inventory to the GPS.
+import { bankRows } from './bank-rows.js';
 import { cafeRows } from './cafe-rows.js';
 import { validateComponents } from './compendium.js';
 
@@ -50,5 +51,5 @@ export async function retailRows(stores, modules) {
       notes.push('Fuel coverage unavailable. Showing packaged store records.');
     }
   }
-  return {inventory,notes};
+  return { inventory:await bankRows(inventory,modules,notes), notes };
 }

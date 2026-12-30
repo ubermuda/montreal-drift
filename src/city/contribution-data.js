@@ -26,7 +26,7 @@ async function footprints() {
 }
 
 const pilots = import.meta.glob(['./pilot-signs.js', './pilot-furniture.js', './pilot-plexes.js']);
-const modules = import.meta.glob(['./*-inventory.js', './fuel.json', './cafe-frontages.js', './park-amenities.js', './procedural-storefronts.js', './*-presence.js']);
+const modules = import.meta.glob(['./*-inventory.js', './fuel.json', './cafe-frontages.js', './bank-index.js', './bank-frontages.js', './park-amenities.js', './procedural-storefronts.js', './*-presence.js']);
 
 async function hospitalInventory() {
   try {

@@ -64,7 +64,7 @@ export function prepare(rows) {
     const query = row.query === row.id ? '' : row.query;
     const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement,row.provenance?.reason].join(' ');
     return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
-      row.vehicleTerms,row.cultureTerms,row.churchTerms,row.groceryTerms,row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms,row.businessTerms].join(' '));
+      row.vehicleTerms,row.cultureTerms,row.churchTerms,row.groceryTerms,row.tenant,row.brand,row.storeType,row.bankKind ? null : row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms,row.businessTerms].join(' '));
   });
   const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
   return { entries, index, parts, byId, summary };
@@ -119,6 +119,18 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
     && (!paved || row.provenance?.surface !== 'unpaved')
     && (!railCodes.length || row.category !== 'Railway tracks' || railCodes.every(code => (' '+index[i]+' ').includes(' '+code+' ')))
     && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
+  // Keep institutions ahead of area names and unrelated tenants. For a
+  // generic type lookup, distinguish cash machines from staffed branches.
+  if (words.some(w => /^(banks?|banques?|caisses?|atms?|guichets?|gab|rbc|td|cibc|bmo|bnc|nbc|desjardins|scotiabank)$/.test(w))) {
+    const branches = /^(banks?|banques?)$/.test(query);
+    const atm = /^(atms?|guichets?( automatiques?)?|gab)$/.test(query);
+    const relevant = row => row.bankKind && (!branches || row.bankKind !== 'atm') && (!atm || row.bankKind === 'atm');
+    const first = matches.filter(relevant);
+    if (first.length) {
+      if (category === 'Storefronts' || business === 'Banks and ATMs') return first;
+      return first.concat(matches.filter(row => !row.bankKind));
+    }
+  }
   if (words.some(w => /^(library|libraries|bibliotheques?|museums?|musees?|banq|mbam|mmfa|mumaq)$/.test(w))) {
     const sites = matches.filter(row => row.cultureTerms);
     if (words.includes('banq')) sites.sort((a,b) => Number(/\bbanq\b/i.test(b.cultureTerms))-Number(/\bbanq\b/i.test(a.cultureTerms)));
