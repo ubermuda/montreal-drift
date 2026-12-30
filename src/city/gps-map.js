@@ -1,7 +1,7 @@
 import { clip, short } from './minimap.js';
 import { createView } from './gps-view.js';
 
-const ink = '#1d1740', cream = '#ffeccb', mint = '#4dff9e', coral = '#ff916c';
+const ink = '#191725', cream = '#faf6ed', landingColour = '#ffbd85', pickColour = '#c5bfd1';
 
 export function createGpsMap(canvas, minimap, car, roads, select) {
   const { view, point, pixel, move, centre, reset, resize } = createView(minimap.bounds);
@@ -22,7 +22,7 @@ export function createGpsMap(canvas, minimap, car, roads, select) {
     c.setTransform(ratio,0,0,ratio,0,0);
     c.fillStyle = overview ? '#365789' : ink; c.fillRect(0,0,w,h);
     c.save(); c.translate(w/2,h/2); c.scale(k,k); c.translate(-x,-z);
-    if (overview) for (const [colour,path] of overview.fills) { c.fillStyle = colour === ink ? '#241e48' : colour; c.fill(path); }
+    if (overview) for (const [colour,path] of overview.fills) { c.fillStyle = colour === '#1d1740' ? '#282535' : colour; c.fill(path); }
     c.lineCap = c.lineJoin = 'round';
     const streets = detail ?? overview?.streets ?? [];
     for (const street of streets) {
@@ -65,10 +65,10 @@ export function createGpsMap(canvas, minimap, car, roads, select) {
     dot(car,'#ff5073',6);
     if (requested && landing) {
       c.beginPath(); c.moveTo(...pixel(requested)); c.lineTo(...pixel(landing));
-      c.setLineDash([4,4]); c.lineWidth = 2; c.strokeStyle = mint; c.stroke(); c.setLineDash([]);
+      c.setLineDash([4,4]); c.lineWidth = 2; c.strokeStyle = landingColour; c.stroke(); c.setLineDash([]);
     }
-    if (requested) dot(requested,coral,8);
-    if (landing) dot(landing,mint,6);
+    if (requested) dot(requested,pickColour,8);
+    if (landing) dot(landing,landingColour,6);
     // Scale bar is measured against the same CSS-pixel transform as the pin.
     const m = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000].filter(d=>d*k<84).at(-1);
     if (!overview && !detail) {
@@ -76,7 +76,7 @@ export function createGpsMap(canvas, minimap, car, roads, select) {
       c.fillText('Overview unavailable · zoom for streets',w/2,h-54,w-20);
     }
     c.fillStyle = ink; c.fillRect(7,h-38,100,31); c.fillStyle = cream;
-    c.font = 'bold 11px monospace'; c.textAlign = 'left';
+    c.font = '600 12px system-ui'; c.textAlign = 'left';
     c.fillText(m >= 1000 ? m/1000+' km' : m+' m',15,h-26); c.fillRect(15,h-17,m*k,2);
   }
 

@@ -1,43 +1,33 @@
-#radio-open, #radio button, #radio input, #radio select {
-  color: var(--cream); background: #35295c; font: inherit; border: 1px solid var(--line);
-  border-radius: 7px; padding: 8px 12px; cursor: pointer; min-width: 0; min-height: 42px;
-}
 #radio-open {
-  position: fixed; right: 168px; top: 12px; min-height: 30px; max-width: 142px;
-  display: flex; align-items: center; gap: 8px; padding: 4px 9px;
+  position: fixed; right: 168px; top: 12px; min-height: 32px; max-width: 142px;
+  display: flex; align-items: center; gap: 7px; padding: 5px 10px; cursor: pointer;
+  background: var(--ui-bg,#191725); color: var(--ui-text,#faf6ed);
+  border: 1px solid var(--ui-line,#ffffff24); border-radius: var(--ui-radius,10px);
+  font: 500 13px system-ui, sans-serif;
 }
-#radio-open svg { flex: none; color: var(--hot); }
-#radio-open kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font: inherit; }
+#radio-open svg { flex: none; }
 #radio-open span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#radio-open.playing { border-color: var(--hot); }
-#radio { width: min(368px, 94vw); max-height: 92dvh; padding: 14px 20px 20px; color: var(--cream);
-  background: #211939; border: 1px solid #816381; border-radius: 16px; box-shadow: 0 18px 60px #100b27aa; }
-#radio::backdrop { background: #10092380; }
+#radio-open kbd { color: var(--ui-muted,#c5bfd1); font: inherit; }
+#radio-open.playing svg, #radio-open:hover { color: var(--ui-accent,#ffbd85); }
+#radio-open:focus-visible { outline: 2px solid var(--ui-accent,#ffbd85); outline-offset: 2px; }
+#radio { width: 354px; }
 #radio header, #radio .line { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-#radio header { justify-content: space-between; font-size: 18px; }
-#radio #radio-close { padding: 0; min-width: 42px; font-size: 22px; }
+#radio header { justify-content: space-between; font-size: 17px; }
+#radio #radio-close { padding: 0; min-width: 40px; font-size: 22px; background: none; border-color: transparent; }
 #radio select, #radio input, #radio .primary { flex: 1; }
-#radio select, #radio input[type=text] { background: #18102e; }
-#radio input[type=text] { width: 100%; margin: 6px 0 14px; cursor: text; }
+#radio select { background: var(--ui-bg,#191725); }
+#radio input[type=text] { margin: 6px 0 14px; }
 #radio input[type=range] { padding: 0; }
 #radio output { min-width: 4ch; text-align: right; }
-#radio input, #radio progress { accent-color: var(--hot); }
-#radio .display { position: relative; overflow: hidden; background: #140f29; border-radius: 9px; margin: 0 0 16px; padding: 15px 14px 24px; }
-#radio .display::after { content: ''; position: absolute; inset: auto 14px 0; height: 11px;
-  background: linear-gradient(90deg,transparent 58%,var(--hot) 58% 59%,transparent 59%),
-    repeating-linear-gradient(90deg,#af869a 0 1px,transparent 1px 32px),
-    repeating-linear-gradient(90deg,#755875 0 1px,transparent 1px 8px) bottom/100% 55% no-repeat; }
-#radio .display small { color: var(--hot); letter-spacing: .12em; }
-#radio .display strong { display: block; margin-top: 6px; font: bold 20px system-ui,sans-serif; overflow-wrap: anywhere; }
+#radio input, #radio progress { accent-color: var(--accent); }
+#radio .display { padding: 4px 0 14px; }
+#radio .display small { color: var(--muted); }
+#radio .display strong { display: block; margin-top: 4px; font-size: 16px; overflow-wrap: anywhere; }
 #radio progress { width: 100%; height: 6px; }
-#radio button.primary, #radio button[aria-pressed=true] { background: var(--hot); color: #23173c; font-weight: bold; }
-#radio .transport button { min-height: 46px; min-width: 25%; }
-#radio button:hover, #radio-open:hover { filter: brightness(1.18); }
-#radio :focus-visible, #radio-open:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
-#radio .shortcuts, #radio p { display: block; margin: 14px 0 0; color: #d4bed8; line-height: 1.5; font-size: 12px; }
-#radio [role=alert]:not(:empty) { color: var(--hot); margin-top: 10px; }
+#radio .transport button { min-width: 24%; }
+#radio .shortcuts { display: block; margin-top: 12px; color: var(--muted); font-size: 12px; }
+#radio [role=alert]:not(:empty) { color: var(--accent); margin-top: 10px; }
 @media (max-width: 620px) {
   #radio-open { max-width: min(126px, 100vw - 180px); }
   #radio-open kbd, #radio .shortcuts { display: none; }
-  #radio input[type=text] { font-size: 16px; }
 }

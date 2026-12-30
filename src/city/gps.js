@@ -3,8 +3,8 @@
 import { align } from './elevation.js';
 import * as THREE from 'three';
 import { createFollower, spot } from './route.js';
-import { pixelText } from './pixeltext.js';
 import { createPicker } from './gps-picker.js';
+import './city-dialog.css';
 import './gps.css';
 
 const MINT = 0x4dff9e;
@@ -161,7 +161,7 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   });
   let answered = ''; const fresh = () => answered === input.value;
   input.oninput = () => { const v = input.value; look().then(() => { if (v === input.value) answered = v; }); };
-  button.onclick = () => { button.blur(); if (box.hidden) open(); else close(); };
+  button.onclick = () => { if (box.hidden) open(); else close(); };
   box.addEventListener('pointerdown', e => {
     if (e.target !== box) return;
     const rect = box.getBoundingClientRect();
@@ -170,10 +170,13 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
 
   // --- The sign
   const icon = el('div', { className: 'turn' }); const lines = [el('div', { className: 'line' }), el('div', { className: 'line' })]; const foot = el('small'); const sign = el('div', { id: 'gps-sign', hidden: true }, icon, el('div', {}, ...lines), foot);
-  const big = pixelText(lines[0], 3, '#4dff9e'); const small = pixelText(lines[1], 2); document.body.append(sign, box); let drawn = '';
+  document.body.append(sign, box); let drawn = '';
   function tell(kind, first, second, third, now = false) {
     if (kind !== drawn) { drawn = kind; icon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${SIGNS[kind]}"/></svg>`; }
-    big(first); small(second || ' '); if (foot.textContent !== third) foot.textContent = third; sign.classList.toggle('now', now); sign.hidden = false;
+    if (lines[0].textContent !== first) lines[0].textContent = first;
+    if (lines[1].textContent !== second) lines[1].textContent = second;
+    if (foot.textContent !== third) foot.textContent = third;
+    sign.classList.toggle('now', now); sign.hidden = false;
   }
 
   // --- Guiding
