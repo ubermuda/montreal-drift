@@ -3,7 +3,8 @@
 // Address options: ?scale=1.2 widens the city, ?models shows the model line-up, ?x=&z=&heading= picks a start, ?fire relights the car whenever it goes out.
 import * as THREE from 'three';
 import { contact, driveCar, seatCar } from './contact.js';
-import { createCar, copyCar, STEP } from '../physics.js';
+import { createCar, copyCar, roadKmh, STEP } from '../physics.js';
+import { chaseView } from '../chase.js';
 import { createLoop } from '../loop.js';
 import { defaults } from '../params.js';
 import { createInput } from '../input.js';
@@ -194,16 +195,17 @@ async function drive() {
     fire.update(dt, time, heat.burning, heat.level, now.x, now.z, yaw, tx * ms, tz * ms, heat.nitro); meter.update(heat.shown(params), heat.burning, time, heat.nitro);
     geysers.update(dt, time, city.solids.hurt, now.x, now.z, spray.emit);
     puffs += count; spray.update(dt); chunks.update(dt); spray.mat.uniforms.h.value = (renderer.domElement.height * 0.5) / Math.tan((camera.fov * Math.PI) / 360);
-    const dist = params.camDist + params.camPull * Math.min(1.8, Math.abs(now.speed) / 100);
+    const kmh = roadKmh(now, params.worldScale, scale);
+    const { dist, height: eyeHeight } = chaseView(params, now.speed, kmh);
     const eyeX = now.x + Math.sin(now.camYaw) * dist, eyeZ = now.z + Math.cos(now.camYaw) * dist;
     const rise = Math.max(height(eyeX, eyeZ), now.elevation - 1.5) - now.elevation;
-    camera.position.set(eyeX, now.elevation + rise + params.camHeight, eyeZ);
+    camera.position.set(eyeX, now.elevation + rise + eyeHeight, eyeZ);
     camera.rotation.set(-0.06 - Math.atan2(rise, dist), now.camYaw, 0, 'YXZ');
     const wide = params.camFov + 9 * fire.jet; if (camera.fov !== wide) { camera.fov = wide; camera.updateProjectionMatrix(); }
     setView(params.view, camera); city.update(camera.position.x, camera.position.z, params.view, car.x, car.z); updateSky(time, camera, now, renderer.getPixelRatio()); render();
     gps.update(now.x, now.z, yaw, dt, time);
     minimap.update(now.x, now.z, yaw);
-    showSpeed(String(Math.round(Math.abs(now.speed))));
+    showSpeed(String(Math.round(kmh)));
     if (time - named > 0.25) { named = time; const name = city.solids.street(now.x, now.z); showStreet(name ?? ' '); minimap.street(name); }
   }
 
