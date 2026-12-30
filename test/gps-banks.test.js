@@ -41,3 +41,20 @@ test('a failed supplement uses the local graph then retries without duplicating 
   assert.deepEqual((await search('banks',0,0)).map(r=>r.id),['gps:bank:2:3']);
   assert.deepEqual((await search('RBC branch',0,0)).map(r=>r.id),['b']);
 });
+
+test('packaged bank destinations retain their IDs and map coordinates for GPS', async () => {
+  const { loadBanks } = await import('../src/city/bank-index.js');
+  const inventory = await loadBanks();
+  const search = businessSearch(()=>[],[],{bank:loadBanks});
+  for (const [query,kind] of [['banques','bank'],['guichets','atm'],['caisses','caisse']]) {
+    const row = inventory.find(r=>r.kind === kind);
+    assert.ok(row,kind);
+    const matches = await search(query,row.x,row.z);
+    assert.ok(matches.some(r=>r.id === row.id && r.away === 0 && r.street === -1));
+    assert.equal(new Set(matches.map(r=>r.id)).size,matches.length);
+  }
+  for (const brand of new Set(inventory.map(r=>r.brand).filter(Boolean))) {
+    const matches = await search(brand,0,0);
+    assert.ok(matches.some(m=>inventory.some(r=>r.id === m.id && r.brand === brand)),brand);
+  }
+});

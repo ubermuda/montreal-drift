@@ -8,6 +8,8 @@ const brands = [
   ['bnc', /\b(?:bnc|nbc|national bank(?: of canada)?|banque nationale(?: du canada)?)\b/],
   ['scotia', /\b(?:(?:banque )?scotia(?:bank)?|bank of nova scotia|banque de nouvelle ecosse)\b/],
   ['laurentian', /\b(?:laurentian bank|banque laurentienne|laurentian|laurentienne)\b/],
+  ['uni', /\buni\b/],
+  ['bmce', /\bbmce(?: bank)?\b/],
   ['desjardins', /\bdesjardins\b/],
 ];
 export function bankBrand(text) {
