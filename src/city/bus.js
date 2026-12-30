@@ -1,34 +1,35 @@
 // Montréal low-floor hybrid. +X is the nose, +Z the kerb. One merged body per fleet.
 import * as THREE from 'three';
+import { GLYPHS } from './pixeltext.js';
 import { box, paint } from './models.js';
 
 const blue = 0x146ac8, white = 0xf1f2ff, dark = 0x14162b, glass = 0x28365b, steel = 0x9196b2;
 const amber = 0xffb342;
 
-// Five rows of three LEDs. Flat quads keep the destination legible without a texture.
-const glyphs = {
-  2: [7, 1, 7, 4, 7], 4: [5, 5, 7, 1, 1], S: [7, 4, 7, 1, 7], H: [5, 5, 7, 5, 5],
-  E: [7, 4, 6, 4, 7], R: [6, 5, 6, 5, 5], B: [6, 5, 6, 5, 6], O: [7, 5, 5, 5, 7], K: [5, 5, 6, 5, 5],
-};
-function display(text, end, step) {
+// Flat LED quads, using the same lettering as street signs.
+function display(label, end, maxStep) {
+  const text = label.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 19);
+  const step = Math.min(maxStep, 2.22 / (text.length * 6));
   const points = [];
   for (const [i, letter] of [...text].entries()) {
-    if (letter === ' ') continue;
-    glyphs[letter].forEach((row, j) => {
-      for (let k = 0; k < 3; k++) if (row & (4 >> k)) {
-        const z = end * ((text.length * 4 - 2) / 2 - i * 4 - k) * step;
-        const y = 2.7 + (2 - j) * 0.064;
+    const glyph = GLYPHS[letter];
+    if (!glyph) continue;
+    for (let j = 0; j < 7; j++) {
+      const row = parseInt(glyph[j], 32);
+      for (let k = 0; k < 5; k++) if (row & (16 >> k)) {
+        const z = end * ((text.length * 6 - 2) / 2 - i * 6 - k) * step;
+        const y = 2.7 + (3 - j) * 0.046;
         const a = z + end * step * 0.46, b = z - end * step * 0.46;
-        for (const [u, v] of [[a, -1], [b, -1], [b, 1], [a, -1], [b, 1], [a, 1]]) points.push(end * 5.945, y + v * 0.029, u);
+        for (const [u, v] of [[a, -1], [b, -1], [b, 1], [a, -1], [b, 1], [a, 1]]) points.push(end * 5.945, y + v * 0.021, u);
       }
-    });
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   return paint(g, amber, 1);
 }
 
-export function bus() {
+export function bus({ route = '24', destination = 'SHERBROOKE' } = {}) {
   const parts = [
     box(11.82, 1.04, 2.43, 0, 0.91, 0, white),
     box(11.84, 0.39, 2.45, 0, 0.59, 0, blue),
@@ -41,7 +42,7 @@ export function bus() {
     box(0.09, 0.56, 2.46, 5.88, 0.72, 0, blue),
     box(0.09, 1.7, 2.46, -5.88, 1.63, 0, white),
     box(0.1, 0.87, 2.06, -5.885, 1.95, 0, dark),
-    display('24 SHERBROOKE', 1, 0.043), display('24', -1, 0.07),
+    display((route + ' ' + destination).trim(), 1, 0.04), display(route, -1, 0.05),
   ];
   for (const side of [-1, 1]) {
     parts.push(box(0.1, 0.24, 2.5, 5.9 * side, 0.46, 0, dark));
