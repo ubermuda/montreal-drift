@@ -2,13 +2,14 @@ import { Mesh, ShapeUtils, Vector2 } from 'three';
 import { Shape, C } from './shape.js';
 import { drape } from './elevation.js';
 import { PROP, UNIT } from './format.js';
+import { addCourt, driveway } from './panet-court.js';
 import { fixtures, beds, joins } from './panet-layout.js';
 import { along, across, position, c, s, nearPanet } from './panet-grade.js';
 
 const owns = (i,x,z) => x>=i.x-125 && x<i.x+125 && z>i.z-125 && z<=i.z+125;
 const types = {tree:PROP.BARE_TREE,street_lamp:PROP.LAMP,fire_hydrant:PROP.HYDRANT};
 const entrances = joins.map(([,x,z,width])=>[along(x,z),across(x,z),width]);
-const openings = (t,d) => t<10 || t>217 || (d>0 && (Math.abs(t-109)<6 || Math.abs(t-160)<4)) ||
+const openings = (t,d) => driveway(t,d) || t<10 || t>217 || (d>0 && (Math.abs(t-109)<6 || Math.abs(t-160)<4)) ||
   (d<0 && Math.abs(t-116)<1.8) || entrances.some(([a,b,w])=>b*d>0 && Math.abs(t-a)<w/2+.3);
 
 export function reservePanet(tile,info) {
@@ -94,6 +95,7 @@ export function addPanet(group,info,tile,ground,material) {
     }),[0,1,0],colour);
   }
   const rect=(a,b,u,v,col,h)=>patch([[a,u],[a,v],[b,v],[b,u]],col,h);
+  addCourt(shape,info,local,ground,corners,rect,patch);
   // Keep the existing sidewalks. Add the park apron and the mapped diagonal
   // path opposite Sainte-Rose. The unmarked Sainte-Catherine crossings stay bare.
   rect(5.65,44.2,3.65,18.55,C.stone);
@@ -110,7 +112,7 @@ export function addPanet(group,info,tile,ground,material) {
     for(let t=10;t<219;t+=2) {
       const d=side*3.96;
       if(!openings(t+1,d)) rect(t,t+1.98,d,d+side*.16,C.white,.04);
-      if(!(side>0 && (Math.abs(t-109)<6 || Math.abs(t-160)<4)))
+      if(!driveway(t,d) && !(side>0 && (Math.abs(t-109)<6 || Math.abs(t-160)<4)))
         rect(t,t+.038,side*4.2,side*5.6,C.slate,.034);
     }
     for (const t of [8.3,221.15]) rect(t-.75,t+.75,side*3.7,side*4.18,C.gold,.045);
