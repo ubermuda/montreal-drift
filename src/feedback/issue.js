@@ -30,8 +30,15 @@ export async function imageDigest(buffer) {
   return Array.from(new Uint8Array(digest),byte => byte.toString(16).padStart(2,'0')).join('');
 }
 
+export function driveLink({position}) {
+  if (!position) return null;
+  const {x,z,heading} = position;
+  return 'https://montreal-drift.pages.dev/?' + new URLSearchParams({x,z,heading});
+}
+
 export async function issuePreview(report) {
   const parts = issueSections(report).map(([label,text]) => '### ' + label + '\n\n' + literal(text));
+  if (report.position) parts.push('[Drive there]('+driveLink(report)+')');
   if (report.type === 'bug' && report.page === 'city') {
     const jpeg = Uint8Array.from(atob(report.screenshot.split(',')[1]),c => c.charCodeAt(0));
     const hash = await imageDigest(jpeg);
