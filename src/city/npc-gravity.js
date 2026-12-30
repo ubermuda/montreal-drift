@@ -1,4 +1,4 @@
-import { GRAVITY } from './gravity.js';
+import { GRAVITY, reboundSpeed } from './gravity.js';
 
 export const GROUNDED = {
   y:0, py:0, vy:0, roll:0, proll:0, rolling:0,
@@ -8,6 +8,35 @@ export const GROUNDED = {
 const flat = () => 0;
 export function support(bridge, deck) {
   return bridge?.height?.(deck) ?? bridge?.street ?? flat;
+}
+
+// Resolve the landing within this tick, before the grounded friction pass.
+// Sample the road normal only on touchdown, including crossfall.
+function rebound(c, height, dt, rise) {
+  const dx = (height(c.x+1,c.z) - height(c.x-1,c.z)) / 2;
+  const dz = (height(c.x,c.z+1) - height(c.x,c.z-1)) / 2;
+  const normal = Math.hypot(1,dx,dz);
+  const road = dx*c.vx + dz*c.vz;
+  // A deck switch, step or collision correction isn't a smooth landing.
+  if (normal >= 1.2 || Math.abs(rise - road*dt) > 0.025) return;
+  const closing = road - c.vy;
+  if (closing <= 0) return;
+  const impact = Math.sqrt(closing*closing + 2*GRAVITY*c.y);
+  const lift = reboundSpeed(impact/normal)*normal;
+  if (lift <= 0.15) return;
+
+  // Keep the heading. Project onto the uphill tangent when needed to
+  // pay for vertical speed, but never accelerate a vehicle downhill.
+  const horizontal2 = c.vx*c.vx + c.vz*c.vz;
+  const keep = horizontal2 ? Math.max(0,Math.min(1,1-road*(impact+lift)/(horizontal2+road*road))) : 1;
+  c.vx *= keep;
+  c.vz *= keep;
+  if (c.state === 'drive') c.speed *= keep;
+  const remaining = Math.max(0,dt - 2*c.y/(impact+closing));
+  c.vy = road*keep + lift - GRAVITY*remaining;
+  // Positive clearance keeps the body awake even for an exact end-of-tick hit.
+  c.y = Math.max(Number.EPSILON,(lift - GRAVITY*remaining/2)*remaining);
+  return true;
 }
 
 // The path planner supplies horizontal positions. Keep the previous contact's
@@ -34,11 +63,12 @@ export function contact(c, height, dt) {
     return;
   }
   c.grade = grade;
-  c.vy = grade ? rise / dt : 0;
-  c.y = 0;
   // Interpolate to the nearest upright orientation, even after a short flight.
   c.proll -= Math.round(c.proll / (2*Math.PI)) * 2*Math.PI;
   c.roll = c.rolling = 0;
+  if (c.y && rebound(c,height,dt,rise)) return;
+  c.vy = grade ? rise / dt : 0;
+  c.y = 0;
 }
 
 export function gradePull(grade) {
