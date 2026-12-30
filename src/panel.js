@@ -108,7 +108,7 @@ export function createPanel(root, params, settings, city = false) {
       reset.title = 'Reset to ' + initial;
       input.oninput = () => { params[key] = input.valueAsNumber; refresh(key); };
       input.onpointerup = () => input.blur();
-      input.ondblclick = () => reset.click();
+      input.ondblclick = () => { reset.click(); input.blur(); };
       row.append(output, reset, input);
     }
     if (hint) {
@@ -160,7 +160,26 @@ export function createPanel(root, params, settings, city = false) {
     empty.hidden = matches > 0 || !fps.hidden;
     root.scrollTop = 0;
   };
+  bindPanelControls(root, search);
+  function status(key, text) {
+    const output = rows.get(key)?.output;
+    if (output && output.textContent !== text) output.textContent = text;
+  }
+  return { refresh, status };
+}
+
+export function bindPanelControls(root, search) {
+  // A pointer click can leave focus on a button, summary or switch, or
+  // move it to a slider after reset. Keyboard activation keeps its focus.
+  root.addEventListener('click', e => {
+    const focused = root.ownerDocument.activeElement;
+    if (e.detail > 0 && focused !== search && root.contains(focused)) focused.blur();
+  });
   root.addEventListener('keydown', e => {
+    // WASD already drives from non-text controls. Return focus too, so the
+    // next Space or arrow reaches the car instead of activating a setting.
+    if (e.target !== search && !e.metaKey && !e.ctrlKey && !e.altKey &&
+        ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) e.target.blur();
     // Let keyup through so that controls held before focusing the panel release normally.
     if (e.target === search || ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].includes(e.code)) e.stopPropagation();
     if (e.key === 'Escape' && !e.isComposing) {
@@ -169,9 +188,4 @@ export function createPanel(root, params, settings, city = false) {
       else { document.getElementById('toggle').click(); document.getElementById('toggle').focus(); }
     }
   });
-  function status(key, text) {
-    const output = rows.get(key)?.output;
-    if (output && output.textContent !== text) output.textContent = text;
-  }
-  return { refresh, status };
 }
