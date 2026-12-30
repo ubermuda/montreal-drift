@@ -1,0 +1,1120 @@
+{
+  "store:osm:way:623920315": {
+    "distance": 0.005,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 8.3,
+        "turn": 2.595229,
+        "width": 5,
+        "x": -1227.721,
+        "z": -5863.851
+      }
+    ],
+    "name": "Rona",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/623920315",
+      "https://www.openstreetmap.org/node/11153254436"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:86981961": {
+    "distance": 0.002,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 7.3,
+        "turn": 1.161898,
+        "width": 5,
+        "x": -487.233,
+        "z": -4766.647
+      }
+    ],
+    "name": "Maxi",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/86981961",
+      "https://www.openstreetmap.org/node/9456040115"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:623918811": {
+    "distance": 0,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 9.41,
+        "turn": 5.731338,
+        "width": 5,
+        "x": -1238.055,
+        "z": -5885.769
+      }
+    ],
+    "name": "Maxi",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/623918811",
+      "https://www.openstreetmap.org/node/11153254438"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:812668181": {
+    "distance": 0.006,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 5.5,
+        "turn": 4.913017,
+        "width": 5,
+        "x": 4643.118,
+        "z": -10439.209
+      }
+    ],
+    "name": "Ultramar",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/812668181",
+      "https://www.openstreetmap.org/node/7590719863"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:3013603653": {
+    "distance": 0.021,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7.8,
+        "turn": 3.398656,
+        "width": 3.1,
+        "x": -1714.149,
+        "z": 5574.112
+      }
+    ],
+    "name": "Banque Nationale",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/3013603653"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:857909835": {
+    "distance": 0.027,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 6.3,
+        "turn": 0.06392,
+        "width": 5,
+        "x": -10545.122,
+        "z": 55.399
+      }
+    ],
+    "name": "Canadian Tire",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/857909835",
+      "https://www.openstreetmap.org/node/7998139083"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:544416187": {
+    "distance": 0.007,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 6.2,
+        "turn": 0.260414,
+        "width": 5,
+        "x": -1809.808,
+        "z": 5288.835
+      }
+    ],
+    "name": "Jean Coutu",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/544416187",
+      "https://www.openstreetmap.org/node/13092917884"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:12181016102": {
+    "distance": 0,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 22.09,
+        "turn": 6.221074,
+        "width": 5,
+        "x": 611.937,
+        "z": 4346.61
+      }
+    ],
+    "name": "Sushi Shop",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/12181016102"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:5585549213": {
+    "distance": 0,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 23.08,
+        "turn": 6.223781,
+        "width": 5,
+        "x": -134.146,
+        "z": 5975.805
+      }
+    ],
+    "name": "Pharmaprix",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/5585549213"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11973008735": {
+    "distance": 0.002,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 9.31,
+        "turn": 4.657574,
+        "width": 5,
+        "x": 558.522,
+        "z": 4281.347
+      }
+    ],
+    "name": "Dépanneur 7 Jours",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11973008735"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:361155463": {
+    "distance": 0.004,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 4.41,
+        "turn": 1.775541,
+        "width": 5,
+        "x": -12490.746,
+        "z": 6726.677
+      }
+    ],
+    "name": "Provi-Soir",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/361155463",
+      "https://www.openstreetmap.org/node/3656701813"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:1764213416": {
+    "distance": 0.003,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 10.5,
+        "turn": 0.254748,
+        "width": 3.91,
+        "x": -1854.926,
+        "z": 5116.443
+      }
+    ],
+    "name": "Bicycles Eddy",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/1764213416"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:2328318135": {
+    "distance": 0.006,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 9.55,
+        "turn": 1.51347,
+        "width": 5,
+        "x": -834.668,
+        "z": 4212.598
+      }
+    ],
+    "name": "Brasserie Côte St-Paul",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/2328318135"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:3746837929": {
+    "distance": 0.081,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 15.38,
+        "turn": 5.708196,
+        "width": 5,
+        "x": 740.177,
+        "z": -1495.864
+      }
+    ],
+    "name": "Sushi Sama",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/3746837929"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:3013603656": {
+    "distance": 0.006,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 8.7,
+        "turn": 0.257227,
+        "width": 5,
+        "x": -1786.297,
+        "z": 5378.903
+      }
+    ],
+    "name": "Fruiterie Shaana",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/3013603656"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:370734091": {
+    "distance": 0.006,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 9.98,
+        "turn": 2.604454,
+        "width": 5,
+        "x": 819.719,
+        "z": -1328.892
+      }
+    ],
+    "name": "DeSerres",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/370734091",
+      "https://www.openstreetmap.org/node/3744240148"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:13112961383": {
+    "distance": 0.006,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 9.41,
+        "turn": 3.398916,
+        "width": 3.63,
+        "x": -1873.252,
+        "z": 4968.263
+      }
+    ],
+    "name": "Chez Ping",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/13112961383"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:4224507295": {
+    "distance": 0.005,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 10.2,
+        "turn": 0.255354,
+        "width": 4.34,
+        "x": -1832.948,
+        "z": 5197.715
+      }
+    ],
+    "name": "NouLuv",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/4224507295"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:13112961385": {
+    "distance": 0.007,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 8.09,
+        "turn": 3.397194,
+        "width": 4.18,
+        "x": -1866.828,
+        "z": 4992.729
+      }
+    ],
+    "name": "Boom J's Cuisine",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/13112961385"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:5556965034": {
+    "distance": 0.001,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7.7,
+        "turn": 3.090303,
+        "width": 2.01,
+        "x": -1303.813,
+        "z": 4342.952
+      }
+    ],
+    "name": "Yo & Co",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/5556965034"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:7191942591": {
+    "distance": 0.01,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 9,
+        "turn": 1.506284,
+        "width": 5,
+        "x": -526.188,
+        "z": 4230.225
+      }
+    ],
+    "name": "Brûlerie Balance",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/7191942591"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:8749658363": {
+    "distance": 0.005,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 16.06,
+        "turn": 0.84824,
+        "width": 4.49,
+        "x": -14233.026,
+        "z": 4932.522
+      }
+    ],
+    "name": "The Loop",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/8749658363"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:10827810290": {
+    "distance": 0.01,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7,
+        "turn": 0.835604,
+        "width": 5,
+        "x": -341.507,
+        "z": 2749.556
+      }
+    ],
+    "name": "Trium",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/10827810290"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11229806278": {
+    "distance": 0.011,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 10.7,
+        "turn": 3.398289,
+        "width": 5,
+        "x": -1869.323,
+        "z": 4983.213
+      }
+    ],
+    "name": "Dollarium",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11229806278"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972598953": {
+    "distance": 0.004,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 9.8,
+        "turn": 0.255267,
+        "width": 5,
+        "x": -1871.61,
+        "z": 5052.648
+      }
+    ],
+    "name": "Umai Sushi & Poke",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972598953"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972598958": {
+    "distance": 0.155,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7,
+        "turn": 3.438191,
+        "width": 5,
+        "x": -1820.04,
+        "z": 5172.051
+      }
+    ],
+    "name": "Wuli",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972598958"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972599047": {
+    "distance": 0,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7.5,
+        "turn": 3.410541,
+        "width": 2.64,
+        "x": -1811.419,
+        "z": 5203.521
+      }
+    ],
+    "name": "PSP Corp.",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972599047"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972684532": {
+    "distance": 0.038,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 9.41,
+        "turn": 3.079307,
+        "width": 5,
+        "x": -1296.092,
+        "z": 4213.38
+      }
+    ],
+    "name": "Ongles Lena",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972684532"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972765788": {
+    "distance": 0.121,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 6.7,
+        "turn": 3.37425,
+        "width": 5,
+        "x": -1804.756,
+        "z": 5230.383
+      }
+    ],
+    "name": "Charcuterie Monk",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972765788"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972796881": {
+    "distance": 0.004,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 6.59,
+        "turn": 3.396293,
+        "width": 5,
+        "x": -1807.329,
+        "z": 5220.041
+      }
+    ],
+    "name": "Le Maître Barbier Latino",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972796881"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972820061": {
+    "distance": 0.001,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 10.2,
+        "turn": 3.40264,
+        "width": 5,
+        "x": -1784.216,
+        "z": 5295.413
+      }
+    ],
+    "name": "Les Binocles",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972820061"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972881458": {
+    "distance": 0.002,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7.5,
+        "turn": 0.260345,
+        "width": 2.06,
+        "x": -1739.255,
+        "z": 5556.997
+      }
+    ],
+    "name": "Abramo",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972881458"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972881636": {
+    "distance": 0.002,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 6.7,
+        "turn": 3.409959,
+        "width": 2.9,
+        "x": -1816.531,
+        "z": 5184.89
+      }
+    ],
+    "name": "Shooters Café",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972881636"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972945836": {
+    "distance": 0.001,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7.2,
+        "turn": 0.257324,
+        "width": 4.12,
+        "x": -1886.362,
+        "z": 4998.342
+      }
+    ],
+    "name": "J. M. Vallieres Decoration",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972945836"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972946585": {
+    "distance": 0,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 10.2,
+        "turn": 0.26523,
+        "width": 3.53,
+        "x": -1755.75,
+        "z": 5494.945
+      }
+    ],
+    "name": "Yen Sushi & Poké",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972946585"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11972964808": {
+    "distance": 0.043,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 10.2,
+        "turn": 3.392947,
+        "width": 5,
+        "x": -1817.902,
+        "z": 5179.664
+      }
+    ],
+    "name": "Galerie l'Onyx",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11972964808"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11973022857": {
+    "distance": 0.005,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 10.2,
+        "turn": 0.958259,
+        "width": 4.54,
+        "x": -1440.151,
+        "z": 5846.904
+      }
+    ],
+    "name": "Pasquale",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11973022857"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11973029270": {
+    "distance": 0.001,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 9.84,
+        "turn": 0.263595,
+        "width": 5,
+        "x": -1751.87,
+        "z": 5520.977
+      }
+    ],
+    "name": "Javo",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11973029270"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:11973049231": {
+    "distance": 0.006,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7.41,
+        "turn": 4.969279,
+        "width": 4.22,
+        "x": -1844.08,
+        "z": 5243.617
+      }
+    ],
+    "name": "Coiffure Mara",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/11973049231"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:12065389165": {
+    "distance": 0.005,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 10.3,
+        "turn": 3.401162,
+        "width": 5,
+        "x": -1786.54,
+        "z": 5286.687
+      }
+    ],
+    "name": "Coiffure et esthétique Rita",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/12065389165"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:12065389168": {
+    "distance": 0.007,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 9.59,
+        "turn": 0.258133,
+        "width": 5,
+        "x": -1778.949,
+        "z": 5406.78
+      }
+    ],
+    "name": "Monkee's",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/12065389168"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:12065397269": {
+    "distance": 0.001,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 9.3,
+        "turn": 0.25607,
+        "width": 5,
+        "x": -1776.65,
+        "z": 5415.519
+      }
+    ],
+    "name": "Burning Monk Tattoo",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/12065397269"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:12181016101": {
+    "distance": 0.015,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 22.09,
+        "turn": 1.37766,
+        "width": 5,
+        "x": 590.539,
+        "z": 4306.312
+      }
+    ],
+    "name": "L'Œufrier (Verdun)",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/12181016101"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:12368027290": {
+    "distance": 0.017,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 9.41,
+        "turn": 3.079307,
+        "width": 5,
+        "x": -1296.413,
+        "z": 4218.527
+      }
+    ],
+    "name": "Galerie d'art D.M Béland",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/12368027290"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:158547992": {
+    "distance": 0.021,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 14.7,
+        "turn": 4.285352,
+        "width": 5,
+        "x": 2331.838,
+        "z": -5482.176
+      }
+    ],
+    "name": "Village des Valeurs",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/158547992",
+      "https://www.openstreetmap.org/node/11901370623"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:13090669864": {
+    "distance": 0.003,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7.5,
+        "turn": 0.260345,
+        "width": 5,
+        "x": -1743.939,
+        "z": 5539.412
+      }
+    ],
+    "name": "Tabagie Variété Monk",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/13090669864"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:13090669866": {
+    "distance": 0.001,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7.5,
+        "turn": 0.260345,
+        "width": 5,
+        "x": -1742.059,
+        "z": 5546.47
+      }
+    ],
+    "name": "Hi-Tech 3",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/13090669866"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:13092918034": {
+    "distance": 0.006,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 10.3,
+        "turn": 3.401162,
+        "width": 5,
+        "x": -1787.172,
+        "z": 5284.309
+      }
+    ],
+    "name": "Saint Début",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/13092918034"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:13092918044": {
+    "distance": 0.002,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 11.3,
+        "turn": 3.400218,
+        "width": 2.64,
+        "x": -1782.076,
+        "z": 5303.439
+      }
+    ],
+    "name": "Palirhé",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/13092918044"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:13126074786": {
+    "distance": 0.001,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 7.25,
+        "turn": 0.254701,
+        "width": 2.26,
+        "x": -1847.165,
+        "z": 5150.881
+      }
+    ],
+    "name": "Bistro Kilimanjaro",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/13126074786"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:node:13126074793": {
+    "distance": 0.007,
+    "evidence": "Named business at entrance",
+    "faces": [
+      {
+        "top": 10.41,
+        "turn": 0.25484,
+        "width": 5,
+        "x": -1830.672,
+        "z": 5206.441
+      }
+    ],
+    "name": "Studio Celeste",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/node/13126074793"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:47330578": {
+    "distance": 0.053,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 7.91,
+        "turn": 5.566947,
+        "width": 5,
+        "x": -10492.235,
+        "z": 1587.334
+      }
+    ],
+    "name": "FedEx Centre de Service Mondial",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/47330578",
+      "https://www.openstreetmap.org/node/2484244328"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:129584971": {
+    "distance": 0.005,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 4.34,
+        "turn": 2.563046,
+        "width": 5,
+        "x": 597.47,
+        "z": -1475.318
+      }
+    ],
+    "name": "Cinéma Cineplex Odeon Quartier Latin",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/129584971",
+      "https://www.openstreetmap.org/node/11991201460"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:165384453": {
+    "distance": 0.001,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 5.7,
+        "turn": 2.594259,
+        "width": 3.38,
+        "x": -3377.937,
+        "z": -5529.292
+      }
+    ],
+    "name": "Deli Plus",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/165384453",
+      "https://www.openstreetmap.org/node/9351324263"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:314358086": {
+    "distance": 0.006,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 4.41,
+        "turn": 5.709703,
+        "width": 5,
+        "x": -4793.254,
+        "z": -11.77
+      }
+    ],
+    "name": "Super Dépanneur Relais",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/314358086",
+      "https://www.openstreetmap.org/node/11716988231"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:371060889": {
+    "distance": 0.002,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 7.09,
+        "turn": 5.725659,
+        "width": 5,
+        "x": 675.136,
+        "z": -1393.684
+      }
+    ],
+    "name": "Cinémathèque québécoise",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/371060889",
+      "https://www.openstreetmap.org/node/3746837937"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:1018942095": {
+    "distance": 0.001,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 6.5,
+        "turn": 5.744589,
+        "width": 2.41,
+        "x": -3052.455,
+        "z": -4807.637
+      }
+    ],
+    "name": "Pneus TB vente et installation",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/1018942095",
+      "https://www.openstreetmap.org/node/9398205528"
+    ],
+    "widthEstimated": true
+  },
+  "store:osm:way:1346029357": {
+    "distance": 0.007,
+    "evidence": "Single mapped main or shop entrance on named business way",
+    "faces": [
+      {
+        "top": 6.09,
+        "turn": 5.575257,
+        "width": 5,
+        "x": -7684.851,
+        "z": -5.759
+      }
+    ],
+    "name": "Ave Du Bark",
+    "snapshot": "2026-12-30T03:11:03Z",
+    "sources": [
+      "https://www.openstreetmap.org/way/1346029357",
+      "https://www.openstreetmap.org/node/11973448115"
+    ],
+    "widthEstimated": true
+  }
+}
