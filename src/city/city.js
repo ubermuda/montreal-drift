@@ -11,6 +11,7 @@ import { readTile, isTile, UNIT, PROP } from './format.js';
 import { createModels, propMaterial, LAMP, LAMP_HEAD, CAR, PAINTS, setParkedShape } from './models.js';
 import { splitBanks, bankMaterial } from './banks.js';
 import { createHalos, haloMaterial, poolMaterial } from './glow.js';
+import { loadRoadSurfaces, roadFinishes } from './road-surfaces.js';
 import { createSurface } from './surface.js';
 import { sidewalkRuns } from './sidewalks.js';
 import { createRailway } from './railway.js';
@@ -74,7 +75,7 @@ function createShore(cells, tile, material) {
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { camera, url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, railTracks] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, roads, railTracks] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
@@ -83,8 +84,10 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     loadCycleNetwork().catch(() => []),
     loadFurniture(), loadPark(),
     fetch(new URL('./sports.json', import.meta.url)).then(r => r.json()).catch(() => ({})),
+    loadRoadSurfaces().catch(() => ({ ways:[] })),
     loadRailTracks().catch(() => []),
   ]);
+  const finishRoad = roadFinishes(roads.ways, map.tileSize);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
   map.attribution += ' · Bus stop clearances derived from STM (CC BY 4.0)';
   map.attribution += ' · Property roll: Ville de Montréal (CC BY 4.0)';
@@ -147,7 +150,8 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const storefronts = buildTileStores(info, tile.verts, index, ground);
     if (storefronts) group.add(new THREE.Mesh(storefronts, props));
-    const { data, faces } = drape(tile.verts, index, info.x, info.z, ground);
+    const finish = finishRoad(info, tile.streets);
+    const { data, faces } = drape(tile.verts, index, info.x, info.z, ground, finish);
     bridge.restoreIce(data, info.x, info.z);
     const rails = railway.add(group, info, data, faces);
     geo.setAttribute('wall', new THREE.BufferAttribute(dressWalls(tile, data, finishes(info.x, info.z)), 2));
@@ -171,7 +175,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     for (const r of runs) sidewalks.add(r);
     bixi.add(group, info, runs);
     const signs = addSigns?.(group, info, ground);
-    const tracks = cycles.add(group, info, tile);
+    const tracks = cycles.add(group, info, tile, finish, surface);
     for (const p of tile.props) if (p.type === PROP.SIGNAL) signals.push({ solid, post: posts.get(p), x: (info.x + p.x) * scale, z: (info.z + p.z) * scale, turn: p.turn });
     trees.add(group, info, tile.props, posts, drawn, road);
     models.forEach((model, type) => {
