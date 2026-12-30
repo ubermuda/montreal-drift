@@ -9,18 +9,23 @@ Go and play it. Our code, models and art are our own, and the people behind Toro
 The streets, the outlines and nearly all the heights are real. Most of the buildings are still plain blocks. We want the
 island to feel like the actual Montreal, in our own art style, and that takes people who know their street.
 
-## Play your own audio
+## Radio
 
-In the city, press **J** or tap **Radio**. Name a station after a genre or playlist, choose one or more local audio files, then press **Play**.
-Use **+ New** for another station. Switch stations with the top menu, pick a track with the lower menu, or turn on **Shuffle**.
-Driving pauses while the radio is open. Close it with **Esc** or **×** to drive while listening.
+Press **J** or tap **Radio**, then **Play**. **K** starts or stops the selected station, even while driving.
+Use **[** and **]** to cycle between Old Forge Global (classical, opera and vintage records) and Piano (solo piano).
+Close with **Esc** or **×** to resume driving. Restarting or teleporting keeps playback going.
 
-While driving, **K** plays or pauses and **[** and **]** change tracks. Each station loops. Restarting or teleporting keeps playback going.
-Radio volume and mute are independent of horns and sirens. Volume is also in the tuning panel. Some phones use hardware volume controls.
+[Old Forge Radio](https://oldforge.tech/radio/) publishes the [Global](https://oldforge.tech/radio/old-forge-radio-global.m3u)
+and [Piano](https://oldforge.tech/radio/old-forge-radio-piano.m3u) playlists for third-party players and describes both as available worldwide.
+Global uses public-domain and CC0 recordings. Piano uses new performances rendered from public-domain scores.
+The game connects your browser directly to the station after Play or **K**. Switching between live stations while listening retunes immediately.
+The station receives your IP address. The game does not relay, record or store streams. Dub and Minimal open the official players in a new tab.
 
-Audio stays on your device. The radio works offline once the game has loaded. It accepts local audio such as MP3, WAV and M4A,
-subject to browser support. It reads no playlist links or remote streams. Removing a station leaves your files intact.
-Reloading clears all stations and playback. Only the radio volume is saved with your settings.
+If a station is offline, retry, change stations or choose **Local files**. Name a playlist and select audio such as MP3, WAV or M4A.
+Files stay on your device and work offline after the game loads. Select a track or use **Shuffle**. Each playlist loops.
+For files, **K** pauses or resumes and **[** and **]** change tracks. Switching between files and internet radio stops playback.
+Reloading clears local playlists and stops audio. Only radio volume is saved. Volume and mute are independent of horns and sirens.
+Some phones use hardware volume controls.
 
 ## GPS
 

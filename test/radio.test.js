@@ -19,11 +19,9 @@ function setup() {
   return { player, audio, active };
 }
 
-test('radio only accepts local files and waits for play', () => {
+test('local picker only accepts local files and waits for play', () => {
   const { player, audio, active } = setup();
   assert.equal(player.add('Bad', ['remote.mp3', new File([], 'list.m3u8')]), false);
-  player.toggle();
-  player.step(1);
   player.add('  Jazz ', [file('a'), file('b')]);
   assert.equal(player.station.name, 'Jazz');
   player.step(-1);
@@ -37,7 +35,7 @@ test('radio only accepts local files and waits for play', () => {
   assert.equal(active.size, 0);
   assert.equal(player.station.name, 'Station 2');
   player.toggle();
-  player.select(0);
+  player.select(2);
   assert.equal(audio.src, 'blob:a.wav');
   player.remove();
   assert.equal(active.size, 0);
@@ -89,4 +87,50 @@ test('local volume uses the tuning default, supports independent mute and honour
   assert.deepEqual(audio, { volume: .25, muted: true });
   applyVolume(audio, 0, false);
   assert.equal(audio.muted, true);
+});
+
+test('live tuning waits for play, cycles while active, stops and releases the stream', () => {
+  const { player, audio } = setup();
+  assert.equal(player.station.name, 'Old Forge Global');
+  player.remove();
+  player.step(-1);
+  assert.equal(audio.src, undefined);
+  player.toggle();
+  assert.equal(audio.src, 'https://radio.oldforge.tech/listen/piano/radio.mp3');
+  assert.equal(player.connecting, true);
+  audio.readyState = 4;
+  audio.onplaying();
+  assert.equal(player.connecting, false);
+  player.step(1);
+  assert.equal(audio.src, 'https://radio.oldforge.tech/listen/global/radio.mp3');
+  player.toggle();
+  assert.equal(audio.src, '');
+  player.step(1);
+  assert.equal(audio.src, '');
+  player.dispose();
+});
+
+test('live timeout, disconnect and retry never auto-reconnect or start a stream from files', t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const { player, audio, active } = setup();
+  player.toggle();
+  t.mock.timers.tick(15000);
+  assert.ok(player.error);
+  assert.equal(audio.src, '');
+  player.toggle();
+  audio.readyState = 4;
+  audio.onplaying();
+  t.mock.timers.tick(20000);
+  assert.equal(player.playing, true);
+  audio.ended = true;
+  audio.onended();
+  assert.equal(player.playing, false);
+  assert.ok(player.error);
+  player.add('Mix', [file('local')]);
+  player.toggle();
+  assert.equal(active.size, 1);
+  player.select(0);
+  assert.equal(active.size, 0);
+  assert.equal(audio.src, '');
+  assert.equal(player.playing, false);
 });
