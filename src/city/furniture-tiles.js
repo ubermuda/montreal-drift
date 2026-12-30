@@ -1,4 +1,5 @@
 // Optional local overlay. The record inventory is only for the Compendium.
+import { TREE_RADII } from './tree-silhouettes.js';
 import { estimateTree } from './tree-profile.js';
 import { PROP, UNIT } from './format.js';
 
@@ -21,8 +22,12 @@ export function applyFurniture(tile, info, patches) {
     const p = { type, x:x-info.x, z:z-info.z, variant:0, turn:0, scale };
     if (type <= PROP.BARE_TREE && typeof latin === 'string' && latin && Number.isFinite(limit) && limit > 0) {
       p.tree = estimateTree(latin, Number.isFinite(dhpCm) ? dhpCm : null, limit);
+      p.tree.width = Math.min(p.tree.spread, limit / TREE_RADII[p.tree.profile]);
+      p.scale = p.tree.height / 6;
       // Position, not stream order, determines orientation.
-      p.turn = (Math.imul(Math.round(x*100),73856093) ^ Math.imul(Math.round(z*100),19349663)) * Math.PI / 2147483648;
+      const seed = (Math.imul(Math.round(x*100),73856093) ^ Math.imul(Math.round(z*100),19349663));
+      p.turn = seed * Math.PI / 2147483648;
+      p.tree.variant = (seed >>> 12) & 1;
     }
     props.push(p);
   }

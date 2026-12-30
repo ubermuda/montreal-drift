@@ -124,7 +124,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
     const v = Math.hypot(a.vx, a.vz) || 1; const dx = a.vx / v; const dz = a.vz / v; const side = (p.x - a.x) * -dz + (p.z - a.z) * dx < 0 ? -1 : 1;
     for (const turn of [1.1, -1.1, 0.3, -0.3, 1.9, -1.9, 3.1]) {
       const s = Math.sin(turn * side); const c = Math.cos(turn * side); p.dirX = dx * c - dz * s; p.dirZ = dz * c + dx * s;
-      if (![0.3, 0.65, 1].some((k) => indoors(p.x + p.dirX * g.tall * p.size * k, p.z + p.dirZ * g.tall * p.size * k))) break;
+      if (![0.3, 0.65, 1].some((k) => indoors(p.x + p.dirX * p.tall * k, p.z + p.dirZ * p.tall * k))) break;
     }
     p.vy = g.pops ?? 0;
     Object.assign(p, { fx: p.x, fz: p.z, pfx: p.x, pfz: p.z, fvx: a.vx * (torn ? 0.6 : 0.3), fvz: a.vz * (torn ? 0.6 : 0.3) });
@@ -144,9 +144,9 @@ export function createSolids(scale = 1, bridge, params = {}) {
       const x = p.fx + p.fvx * dt; const z = p.fz + p.fvz * dt; const v = Math.hypot(p.fvx, p.fvz); const keep = v > 0 ? Math.max(0, v - 9 * dt) / v : 0;
       if (indoors(x, z)) p.fvx = p.fvz = 0; else { p.fx = x; p.fz = z; p.fvx *= keep; p.fvz *= keep; }
       if (p.up > 0) { p.tilt = Math.min(g.lies - 0.05, p.tilt + 1.2 * dt); continue; } // tips over in the air, and lands on its side
-      p.turning += (15 / (g.tall * p.size)) * Math.sin(p.tilt) * dt; p.tilt += p.turning * dt;
+      p.turning += (15 / p.tall) * Math.sin(p.tilt) * dt; p.tilt += p.turning * dt;
       if (p.tilt >= g.lies && p.turning > 0) {
-        p.tilt = g.lies; if (p.turning > 0.7) { falls.push({ type: p.type, x: p.fx, z: p.fz, dirX: p.dirX, dirZ: p.dirZ, tall: g.tall * p.size, power: p.turning }); p.turning *= -0.22; } else p.turning = 0;
+        p.tilt = g.lies; if (p.turning > 0.7) { falls.push({ type: p.type, x: p.fx, z: p.fz, dirX: p.dirX, dirZ: p.dirZ, tall: p.tall, power: p.turning }); p.turning *= -0.22; } else p.turning = 0;
       }
       if (p.turning === 0 && keep === 0) { p.fvx = p.fvz = 0; swaying.delete(p); }
     }
@@ -419,7 +419,11 @@ export function createSolids(scale = 1, bridge, params = {}) {
           const o = { home: { x, z }, dirX: 1, dirZ: 0, turn: p.turn, stale: false }; stand(o); put(coneGrid, o); cones.push(o); loose.push(o);
         } else if (POSTS[p.type]) {
           const [kind, radius] = POSTS[p.type]; const size = p.scale * scale; const o = { x, z, kind, type: p.type, radius: radius * size }; mine('posts', o)(cellAt(cell(x), cell(z)));
-          const g = GIVES[p.type]; if (g) { posts.set(p, Object.assign(o, upright, { size, turn: p.turn, at: g.at * p.scale, stale: false })); }
+          if (p.tree) {
+            o.tree = p.tree;
+            o.radius = 0.18 * p.tree.width * scale;
+          }
+          const g = GIVES[p.type]; if (g) { posts.set(p, Object.assign(o, upright, { size, tall:p.tree ? p.tree.height*scale : g.tall*size, turn: p.turn, at: g.at * p.scale, stale: false })); }
         }
       }
       streets.set(made, tile.streets.filter((t) => t[0]).map(([name, , width, line]) => ({ name, width: width * scale, line: line.map((v) => v * scale) })));
