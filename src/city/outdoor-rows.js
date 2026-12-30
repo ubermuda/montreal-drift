@@ -9,13 +9,28 @@ const supplements = [
   ['sports-inventory', 'sport:'],
 ];
 
+// Providers are sources. Only contributor handles belong in the credits lists.
+function attribute(row) {
+  const sources = new Set(row.sources);
+  function credits(list) {
+    return list.filter(person => {
+      if (person.name !== 'OpenStreetMap contributors') return true;
+      sources.add('© OpenStreetMap contributors · ' + person.role);
+      return false;
+    });
+  }
+  const contributors = credits(row.contributors);
+  const components = row.components.map(c => ({ ...c, contributors:credits(c.contributors) }));
+  return { ...row, contributors, components, sources:[...sources] };
+}
+
 export async function loadOutdoorInventory(modules) {
   const notes = [], unavailable = [];
   const batches = await Promise.all(supplements.map(async ([name, prefix]) => {
     const load = modules['./' + name + '.js'];
     if (!load) return [];
     try {
-      const rows = await (await load()).loadOutdoorRows();
+      const rows = (await (await load()).loadOutdoorRows()).map(attribute);
       const seen = new Set();
       for (const row of rows) {
         if (!row.id || seen.has(row.id) || !row.name || !row.category || !row.sources.length ||
@@ -44,18 +59,21 @@ export function mergeOutdoorRows(leads, models, inventory, areaFor) {
     sites.set(row.id, row);
     added.push(row);
   }
-  for (const row of models.values()) for (const alias of row.aliases || []) aliases.set(alias,row.id);
+  for (const row of models.values()) {
+    for (const alias of row.aliases || []) aliases.set(alias,row.id);
+  }
   for (const [number,name,area,x,z,type,lead] of parks) {
     const id = 'park:mtl:' + number;
-    const existing = lead && sites.get('lead:' + lead);
+    const legacy = 'lead:' + lead;
+    const existing = lead && sites.get(aliases.get(legacy) || legacy);
     const row = existing || { id,name,x,z,area:area || areaFor(x,z),address:'',owner:'',slug:'',query:'',
       status:'Site',presence:'Unknown',fidelity:'Unknown',sources:[],contributors:[],components:[] };
     if (existing) {
       aliases.set(id,row.id);
-      row.aliases = [id];
+      (row.aliases ??= []).push(id);
       if (row.x == null) Object.assign(row,{ x,z });
     } else add(row);
-    row.category = 'Parks';
+    if (!row.slug) row.category = 'Parks';
     row.outdoorTerms = [name,number,type].join(' ');
     const evidence = [city, 'NUM_INDEX ' + number + ' · ' + name + ' · ' + type + ' · docs/landmarks/parks.md'];
     row.sources = [...row.sources, ...evidence];

@@ -80,7 +80,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
       const model = models.get(row.slug);
       if (model) {
         linkSources(model, row);
-        if (source === outdoors) (model.aliases ??= []).push(row.id);
+        (model.aliases ??= []).push(row.id);
         if (!model.address) model.address = row.address;
         if (row.area) model.area = row.area;
         continue;
