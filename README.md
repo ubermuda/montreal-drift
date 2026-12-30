@@ -45,7 +45,7 @@ npm run dev
 ```
 
 The second command finds the building on the map and makes a folder with its measured outline and height. The page it names
-shows your model in its real street and changes as you save. Include the [full site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, ramps and changes in street level.
+shows your model in its real street and changes as you save. Before drawing, [review every requested frontage](CONTRIBUTING.md#review-every-requested-frontage) in real street-level photos. Include the [full site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, ramps and changes in street level.
 
 You don't have to write the model yourself. Open this folder in Claude Code or another coding assistant and say
 "model the building at 2146 place Dublin". [AGENTS.md](AGENTS.md) tells it how.
