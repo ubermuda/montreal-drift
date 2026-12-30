@@ -6,6 +6,14 @@ Choose a site with the [Montréal building-type checklist · Types de bâtiments
 
 For hospital campuses, shared addresses and visible entrances, see the [hospital site inventory](../hospitals.md).
 
+## Vehicles
+
+Search **Vehicles** by English or French name, role or exact ID. The 17 traffic types and player use `vehicle:<kind>` from [vehicleStats](../../src/city/vehicle-stats.js). The sedan uses `vehicle:car`. These records describe types, so they have no address, area or map position.
+
+The preview loads on selection. [Handling estimates](../handling.md#vehicle-handling-in-the-city) use default tuning. Launch and braking are in m/s², top speed in km/h and mass in tonnes. The sedan is the reference for traffic grip and sturdiness. Player comparisons use the player defaults.
+
+See the [fire engine on desktop](vehicle-desktop.png) and the [player car on mobile](vehicle-mobile.png).
+
 ## Read an object
 
 `loadRegistry()` in `src/city/contribution-data.js` returns `{ rows, notes }`. Keep the original ID even if a display name changes. Use a row ID plus a component ID to refer to one detail. Do not merge by address, coordinates, brand name or station number. The eight existing signs keep their `store:<key>` IDs and wall locations. The real business name is in `tenant`. The original `name` preserves the game sign. Other store IDs use `store:osm:<type>:<id>`. BIXI uses `bixi:<station_id>`.

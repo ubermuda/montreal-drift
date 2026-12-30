@@ -1,3 +1,4 @@
+import { startPreview, vehicleFacts } from './vehicle-details.js';
 import { choose } from './choose.js';
 import { dimensions, starter, statuses } from './registry-filters.js';
 
@@ -147,7 +148,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     place.append(button(row.tenant || row.name,open));
     const address = row.address === row.name ? '' : row.address;
     const sign = row.tenant && row.tenant!==row.name ? 'Game sign · '+row.name : '';
-    const subtitle = [row.pilot && 'Saint-Denis · '+row.kind,address,sign,row.businessType,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
+    const subtitle = [row.french !== row.name && row.french,row.role,row.pilot && 'Saint-Denis · '+row.kind,address,sign,row.businessType,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
     if (subtitle) place.append(element('p',subtitle,'location'));
     const area = element('span',[row.category,row.churchUse,row.area].filter(Boolean).join(' · '),'area');
     const action = row.slug ? link('Preview ↗','./preview.html?building='+encodeURIComponent(row.slug),'action')
@@ -195,6 +196,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     const label = state.business || state.category || pilotLabels[state.pilot] || 'All categories';
     $('count').textContent = label + ' · ' + number(count) + (count===1 ? ' result' : ' results');
     const hints = {
+      Vehicles:'Search in English or French. Select a vehicle to inspect its model and compare default handling estimates.',
       Footprints:'Each outline is a candidate. Verify the map geometry and check adjoining parts before claiming.',
       Streets:'Records group streets by name. Describe the exact segment and both approaches in your issue.',
       'Building leads':'These leads may refer to a tenant, a shared footprint or a former building.',
@@ -222,7 +224,14 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     if (detail) details(detail);
     else if (!state.id && dialog.open && dialog.dataset.entry) dialog.close();
   }
+  let stopPreview;
+  function releasePreview() {
+    stopPreview?.();
+    stopPreview = undefined;
+  }
+  dialog.addEventListener('close', () => { if (!dialog.open) releasePreview(); });
   function modal(title,...children) {
+    releasePreview();
     const h = element('h2',title);
     h.id = 'title';
     $('details').replaceChildren(h,...children);
@@ -325,8 +334,26 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     station.append(check,report);
     return station;
   }
+  function vehicleDetails(row,body) {
+    const viewer = element('section','Loading 3D preview…','vehicle-view');
+    viewer.setAttribute('aria-label',row.name+' preview');
+    const facts = element('dl','','vehicle-stats');
+    for (const [label,value] of vehicleFacts(row.stats)) {
+      const pair = element('div');
+      pair.append(element('dt',label),element('dd',value));
+      facts.append(pair);
+    }
+    const note = row.kind==='player'
+      ? 'Player defaults before tuning. Grip and sturdiness use the default settings as 1×.'
+      : 'Grip and sturdiness use the sedan as 1×. Traffic may drive below its top speed.';
+    body.push(element('p',[row.french!==row.name && row.french,row.role,row.status].filter(Boolean).join(' · ')),
+      viewer,element('h3','Gameplay estimates'),facts,element('p',note,'quiet'));
+    return viewer;
+  }
   function details(row) {
-    const body = [element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')),assessment(row)];
+    const body = [];
+    const viewer = row.category === 'Vehicles' && vehicleDetails(row,body);
+    if (!viewer) body.push(element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')),assessment(row));
     const source = row.provenance;
     if (row.relatedSites || row.sportsCount) {
       const related = element('div','','actions');
@@ -396,7 +423,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     if (row.slug) {
       actions.append(link('Open in 3D ↗','./preview.html?building='+encodeURIComponent(row.slug),'primary'));
     } else if (row.status==='In game') {
-      body.push(element('p','This feature is part of the city scene. Look for it in the game near the listed area.'));
+      if (!viewer) body.push(element('p','This feature is part of the city scene. Look for it in the game near the listed area.'));
       actions.append(link('Open game ↗',document.querySelector('.game').href,'primary'));
     } else {
       const site = (row.pilot && !row.query) || row.status==='Site' || /^(bixi|store):/.test(row.id);
@@ -423,6 +450,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
       link('Contribution guide ↗',document.querySelector('.guide').href));
     dialog.dataset.entry = row.id;
     modal(row.tenant || row.name,...body);
+    if (viewer) stopPreview = startPreview(viewer,row.kind);
     if (state.component) {
       const target = [...dialog.querySelectorAll('[data-component]')].find(node => node.dataset.component===state.component);
       if (target) {
@@ -448,6 +476,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
   function dismiss() {
     // Clear the ID before a new search can issue a request with the old selection.
     if (state.id) { state.id = state.component = ''; save('replaceState'); }
+    releasePreview();
     dialog.close();
   }
   dialog.querySelector('.close').onclick = dismiss;

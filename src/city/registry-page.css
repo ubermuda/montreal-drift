@@ -195,3 +195,12 @@ dialog dd { margin:0 }
 #pilot button { padding:8px 12px; font-size:14px; border:1px solid var(--line); border-radius:20px; color:var(--muted) }
 #pilot button:first-child { color:var(--accent); font-weight:600 }
 #pilot button:hover,#pilot button[aria-pressed=true] { border-color:var(--accent); color:var(--cream); background:#413047 }
+
+.vehicle-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 8px; margin:12px 0 }
+.vehicle-stats dt { font-size:13px; color:var(--muted) }
+.vehicle-stats dd { font-size:18px; font-weight:650; font-variant-numeric:tabular-nums }
+.vehicle-view ~ .actions { margin-top:18px }
+@media(max-width:500px) {
+  .vehicle-stats { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  dialog .close { width:44px; height:44px }
+}

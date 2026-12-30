@@ -1,4 +1,5 @@
 // Registry only. This module also runs in Node without Vite, WebGL or the network.
+import { vehicleRows } from './vehicle-rows.js';
 import { mergeCulture } from './culture-rows.js';
 import { mergeOutdoorRows } from './outdoor-rows.js';
 import { mergeHospitals } from './hospital-rows.js';
@@ -223,6 +224,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     add('crossing:'+id,name || 'Crossing · '+id,'Crossings','Site',x,z);
   }
 
+  rows.push(...vehicleRows());
   const pilotNotes = mergePilot(rows, pilot);
 
   // A failed supplement must not strand unrelated claims or assessments.
