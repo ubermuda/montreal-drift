@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Group, PerspectiveCamera, ShaderLib } from 'three';
-import { COVERAGE_BYTES, createHorizon, horizonRange, setHorizon } from '../src/city/horizon.js';
+import { propMaterial } from '../src/city/models.js';
+import { createSurface } from '../src/city/surface.js';
+import { blendScenery, COVERAGE_BYTES, createHorizon, horizonRange, setHorizon } from '../src/city/horizon.js';
 
 test('street detail remains independent of altitude, map scale and actual weather fog', () => {
   for (const scale of [.5, 1, 3]) for (const see of [200, 480, 2000]) {
@@ -52,4 +54,36 @@ test('the island skyline is bounded, terrain-backed and leaves Place Ville Marie
   assert.ok(visible().length && streets.every(mesh => !mesh.visible));
   show(-30000, 5000, 480, 480);
   assert.equal(visible().length, 0);
+});
+
+test('street walls, trees and distant terrain use one seasonal handoff through weather changes', () => {
+  const root = new Group();
+  const show = createHorizon(root, new ArrayBuffer(0), () => 0, 1.5);
+  const compile = (material, source) => {
+    const shader = { ...source, uniforms: {} };
+    material.onBeforeCompile(shader);
+    return shader;
+  };
+  const walls = compile(blendScenery(createSurface(), show.uniforms, true), ShaderLib.lambert);
+  const trees = compile(blendScenery(propMaterial(), show.uniforms), ShaderLib.lambert);
+  const far = compile(root.children[0].material, ShaderLib.basic);
+  assert.match(walls.fragmentShader, /step\(15.5,kind\)/);
+  assert.doesNotMatch(trees.fragmentShader, /step\(15.5,kind\)/);
+  assert.match(walls.fragmentShader, /facade\(mod\(finish/);
+  assert.match(trees.fragmentShader, /vGlow/);
+  for (const shader of [walls, trees, far]) {
+    for (const key of ['streets', 'horizon', 'cityScale', 'distantSnow', 'roofs']) {
+      assert.equal(shader.uniforms[key], show.uniforms[key]);
+    }
+    assert.match(shader.fragmentShader, /scenery\(/);
+  }
+  show(0, 0, 480, 8000);
+  show.uniforms.distantSnow.value = 0;
+  assert.equal(far.uniforms.distantSnow.value, 0);
+  assert.equal(trees.uniforms.horizon.value, 8000);
+  show(0, 0, 480, 480);
+  assert.ok(root.children.every(mesh => !mesh.visible));
+  for (const shader of [walls, trees]) {
+    assert.match(shader.fragmentShader, /if \(horizon <= streets\) \{\s*#include <fog_fragment>/);
+  }
 });

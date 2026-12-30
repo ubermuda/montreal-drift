@@ -3,7 +3,7 @@ import { panetCollision } from './panet-portals.js';
 import * as THREE from 'three';
 import { dressWalls, readFacades } from './facade.js';
 import facadeUrl from './facades.bin?url';
-import { createHorizon, setHorizon } from './horizon.js';
+import { blendScenery, createHorizon, setHorizon } from './horizon.js';
 import skylineUrl from './skyline.bin?url';
 import gridUrl from './montreal.bin?url';
 import { terrain, drape, liftGeometry, align } from './elevation.js';
@@ -118,7 +118,9 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const drawnMap = onMap?.(bounds, map); // draws each tile on the minimap as it arrives
   const background = createHorizon(root, skyline, terrain(new Uint16Array(grid)), scale);
   const showLandmarks = createLandmarks(root, map.landmarks, scale, ground); createStores(root, url, ground); const buildings = createBuildings(root, scale, plain, ground);
-  const models = createModels(); const surface = createSurface(); const props = propMaterial(); const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
+  const models = createModels(); const surface = blendScenery(createSurface(), background.uniforms, true);
+  const props = blendScenery(propMaterial(), background.uniforms);
+  const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
   drawCrossings(root, bridge, surface.deckMaterial);
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge, params);
@@ -138,6 +140,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const ivySeason = new THREE.Vector2(1,0);
   function setSeason(state) {
     ivySeason.set(state.snowCover,state.foliage);
+    background.uniforms.distantSnow.value = state.snowCover;
     surface.setSeason(state);
     railway.setSeason(state);
     sports.setSeason(state);
