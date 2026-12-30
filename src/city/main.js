@@ -1,7 +1,7 @@
 // The city page. The car, its controls and its numbers come straight from the handling prototype.
 // Drawn at one dot per CSS pixel and enlarged without smoothing: the chunky pixels are part of the look (?dots=2 for sharp).
 // Address options: ?scale=1.2 widens the city, ?models shows the model line-up, ?x=&z=&heading= picks a start, ?fire relights the car whenever it goes out.
-import { gamePosition } from './feedback-data.js';
+import { createFeedbackCapture } from './feedback-capture.js';
 import { openFeedback } from './feedback.js';
 import * as THREE from 'three';
 import { contact, driveCar, seatCar } from './contact.js';
@@ -119,7 +119,9 @@ async function drive() {
   const loop = createLoop(STEP);
   const home = { x: num('x', city.spawn.x), z: num('z', city.spawn.z), heading: num('heading', city.spawn.heading) };
   const now = {}; let spin = 0; let puff = 0; let puffs = 0; let named = 0;
-  function place({ x, z, heading, deck }) {
+  const capture = createFeedbackCapture({ canvas: renderer.domElement, render, car, scale, city });
+  function place({ x, z, heading, deck }, reason = 'teleport') {
+    capture.event(reason);
     stopHorns();
     const fresh = { ...createCar(), x, z, heading, deck, travel: heading, camYaw: heading };
     seatCar(fresh, city.bridge.height(deck), params.worldScale);
@@ -132,7 +134,7 @@ async function drive() {
   const { resolveTeleport, teleport } = jump;
   const restart = () => {
     jump.cancel();
-    place({ ...home, deck: city.bridge.spawn(home.x, home.z, home.heading) });
+    place({ ...home, deck: city.bridge.spawn(home.x, home.z, home.heading) }, 'restart');
     arriving = true;
   };
   const tools = bindDriveTools($, minimap, resize);
@@ -147,8 +149,8 @@ async function drive() {
     $('controls').focus();
     input.clear();
     horns.reset();
-    feedback = openFeedback({ position: gamePosition(car, scale), street: city.solids.street(car.x, car.z) });
-    feedback.addEventListener('close', () => { feedback = null; }, { once: true });
+    feedback = openFeedback({ page: 'city', ...capture.snapshot() });
+    feedback.addEventListener('close', () => { input.clear(); feedback = null; }, { once: true });
   };
   $('view').addEventListener('wheel', (e) => { e.preventDefault(); params.camDist = Math.min(20, Math.max(4, params.camDist + e.deltaY * 0.01)); panel.refresh('camDist'); }, { passive: false });
   restart();
@@ -168,6 +170,7 @@ async function drive() {
     const [x, z] = city.keep(car.x, car.z, prev.x, prev.z);
     if (x !== car.x || z !== car.z) { car.x = x; car.z = z; car.speed *= 0.97; }
     contact(car, prev, height, STEP, params.worldScale);
+    if (!!car.airborne !== !!prev.airborne) capture.event(car.airborne ? 'launch' : 'land');
     const aim = car.heading + car.slide * params.camSlide;
     // Knocked round by a crash, the view follows more slowly so it does not whip about.
     const lag = params.camLag + Math.min(1, Math.abs(car.spin) / 2) * 0.3;
@@ -176,6 +179,7 @@ async function drive() {
 
   /** Snow thrown up where the car hit something, a shake through the body, and the load off a tree. */
   function crash(hit) {
+    if (hit.power > 1.5) capture.event('collision');
     const hard = Math.min(1, hit.power / 18); const yaw = car.heading + car.slide;
     for (let n = Math.round((2 + hard * 16) * params.impactSnow * season.snowCover); n > 0; n--) chunks.emit(hit.x, hit.z, hit.nx * (1 + hard * 4), hit.nz * (1 + hard * 4), 0.5);
     for (let n = Math.round((2 + hard * 14) * params.impactSnow * season.snowCover); n > 0; n--) spray.emit(hit.x, hit.z, hit.nx * (1 + hard * 3), hit.nz * (1 + hard * 3), 0.5 + hard * 0.9);
@@ -253,6 +257,7 @@ async function drive() {
     updateLive(car, Math.min(run, 0.1));
     controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
     if (run > 0 && dt < .5 && !document.hidden && document.hasFocus()) {
+      capture.sample(car, controls, scale, heat.burning);
       horns.update(controls.horn, car, traffic, Math.min(run, .1));
     } else stopHorns();
     const unit = traffic.responding;
