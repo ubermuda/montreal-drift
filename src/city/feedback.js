@@ -7,6 +7,39 @@ import { feedbackData, sendFeedback } from './feedback-data.js';
 
 document.getElementById('report').prepend(icon(Bug));
 
+// Presets only edit the same two public fields the player can type into.
+const bugTypes = [
+  ['Gap between building and ground', 'The base of the building floats above the ground. It should meet the terrain.'],
+  ['Missing building', 'A building is missing at this location.'],
+  ['Wrong building', 'The building here does not match the real one.'],
+  ['Gap in road or terrain', 'There is a gap in the driving surface where the ground should be continuous.'],
+  ['Invisible collision', 'My car hit an invisible obstacle where the way looked clear.'],
+  ['Car stuck', 'My car got stuck here and could not drive away.'],
+  ['Unexpected launch', 'The car suddenly went airborne where I expected it to stay on the road.'],
+  ['Traffic issue', 'Traffic behaved unexpectedly here.'],
+  ['Visual issue', 'Something in this scene is not rendering correctly.'],
+];
+
+function bugPresets(fields) {
+  for (const [title, details] of bugTypes) fields.preset.add(new Option(title, details));
+  let previous;
+  function restore(index) {
+    fields.preset.selectedIndex = index;
+    previous = fields.preset.selectedOptions[0];
+  }
+  fields.preset.onchange = () => {
+    const option = fields.preset.selectedOptions[0];
+    for (const [field, key] of [[fields.title,'text'], [fields.details,'value']]) {
+      if (!field.value.trim() || (previous.value && field.value === previous[key])) {
+        field.value = option.value ? option[key] : '';
+        field.setCustomValidity('');
+      }
+    }
+    previous = option;
+  };
+  return restore;
+}
+
 // Only draft text survives closing the dialog. Reopening freezes fresh evidence.
 const drafts = new Map();
 export function openFeedback(context) {
@@ -78,12 +111,29 @@ function setup(dialog, context, key) {
     fields.location.value = (address || '').slice(0, 200);
   }
   const initialPlace = fields.location.value;
-  const draft = drafts.get(key);
-  if (draft) {
-    for (const field of ['title','details','location','type']) fields[field].value = draft[field];
+  const restorePreset = bugPresets(fields);
+  // The HUD always starts on Bug, even if the player was drafting a model request.
+  const saved = drafts.get(key) || {};
+  let type = context.initialType || saved.last || 'bug';
+  function remember() {
+    if (fields.title.value || fields.details.value || fields.location.value !== initialPlace) {
+      saved[type] = { preset:fields.preset.selectedIndex, title:fields.title.value, details:fields.details.value, location:fields.location.value };
+      saved.last = type;
+    } else delete saved[type];
   }
+  function restore() {
+    fields.type.value = type;
+    const draft = saved[type];
+    restorePreset(draft?.preset ?? 0);
+    fields.title.value = draft?.title ?? '';
+    fields.details.value = draft?.details ?? '';
+    fields.location.value = draft?.location ?? initialPlace;
+    for (const input of [fields.title,fields.details,fields.location]) input.setCustomValidity('');
+  }
+  restore();
   function prompts() {
     const model = fields.type.value === 'model';
+    find('[data-bug-type]').hidden = model;
     fields.title.placeholder = model ? 'Which place or object?' : 'What went wrong?';
     find('[data-prompt]').textContent = model ? 'What should the model include?' : 'What happened and what did you expect?';
     fields.details.placeholder = model ? 'Describe distinctive features or the location.' : 'Include the steps to reproduce it.';
@@ -99,7 +149,9 @@ function setup(dialog, context, key) {
   form.oninput = e => {
     e.target.setCustomValidity('');
     if (e.target.name === 'type') {
-      fields.location.setCustomValidity('');
+      remember();
+      type = fields.type.value;
+      restore();
       prompts();
     }
   };
@@ -107,10 +159,9 @@ function setup(dialog, context, key) {
   for (const button of dialog.querySelectorAll('[data-close]')) button.onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
     dialog.remove();
-    if (success.hidden && (fields.title.value || fields.details.value || fields.location.value !== initialPlace)) {
-      drafts.set(key, { type:fields.type.value, title:fields.title.value,
-        details:fields.details.value, location:fields.location.value });
-    } else drafts.delete(key);
+    if (success.hidden) remember();
+    if (saved.bug || saved.model) drafts.set(key, saved);
+    else drafts.delete(key);
   });
   function show(panel, title) {
     form.hidden = panel !== form;
@@ -186,7 +237,8 @@ function setup(dialog, context, key) {
     try {
       const result = await sendFeedback({ ...data, preview, publish:true, consentVersion:CONSENT_VERSION });
       if (result.id) {
-        drafts.delete(key);
+        delete saved[type];
+        delete saved.last;
         find('[data-receipt]').textContent = 'Queued for public GitHub posting. Your reference is ' + result.id + '.';
         show(success, 'Issue queued');
         return;
