@@ -144,12 +144,14 @@ async function drive() {
     if (code === 'KeyR') restart();
     tools(code);
   } });
-  $('report').onclick = () => {
+  $('report').onclick = $('hud-report').onclick = event => {
+    const shortcut = event.currentTarget === $('hud-report');
     $('guide').hidePopover();
-    $('controls').focus();
+    $('attribution').hidePopover();
+    if (!shortcut) $('controls').focus();
     input.clear();
     horns.reset();
-    feedback = openFeedback({ page: 'city', ...capture.snapshot() });
+    feedback = openFeedback({ page: 'city', initialType: shortcut ? 'bug' : undefined, ...capture.snapshot() });
     feedback.addEventListener('close', () => { input.clear(); feedback = null; }, { once: true });
   };
   $('view').addEventListener('wheel', (e) => { e.preventDefault(); params.camDist = Math.min(20, Math.max(4, params.camDist + e.deltaY * 0.01)); panel.refresh('camDist'); }, { passive: false });

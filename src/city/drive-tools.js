@@ -1,5 +1,5 @@
 import {
-  Activity, BookOpen, CarFront, ChevronRight, ExternalLink, Gamepad2, Images, MapPlus, Menu,
+  Activity, BookOpen, Bug, CarFront, ChevronRight, ExternalLink, Gamepad2, Images, MapPlus, Menu,
   Navigation, Radio, RotateCcw, SlidersHorizontal, SteeringWheel, Volume2, Wind, X, Zap,
 } from 'lucide';
 import { icon } from '../icons.js';
@@ -11,6 +11,7 @@ export function addDriveIcons() {
   };
   document.getElementById('controls').prepend(icon(Menu, 18));
   document.getElementById('toggle').prepend(icon(SlidersHorizontal, 18));
+  document.getElementById('hud-report').prepend(icon(Bug, 18));
   for (const item of document.querySelectorAll('#guide [data-icon]')) item.prepend(icon(controls[item.dataset.icon]));
   for (const summary of document.querySelectorAll('#guide summary')) summary.append(icon(ChevronRight));
   for (const close of document.querySelectorAll('[popover] button[popovertargetaction="hide"]')) close.append(icon(X, 20));
@@ -33,7 +34,7 @@ export function bindDriveTools(get, minimap, resize) {
   }
   function closePanel() { if (!panel.hidden) togglePanel(); }
   toggle.onclick = togglePanel;
-  for (const id of ['controls', 'sources']) get(id).addEventListener('click', () => {
+  for (const id of ['controls', 'sources', 'hud-report']) get(id).addEventListener('click', () => {
     closePanel();
     minimap.close();
   });

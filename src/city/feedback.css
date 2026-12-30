@@ -27,11 +27,12 @@
 #feedback fieldset { display: flex; margin: 0; padding: 0; min-width: 0; border: 0; gap: 6px }
 #feedback legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
 #feedback label { display: grid; gap: 5px; font-weight: 550 }
-#feedback :is(button,input,textarea,fieldset label) {
+#feedback :is(button,input,textarea,select,fieldset label) {
   box-sizing: border-box; min-width: 0; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line);
   border-radius: var(--radius); background: #ffffff09; color: inherit; font: inherit; cursor: pointer;
 }
 #feedback :is(input[type=text],textarea) { width: 100%; font: 16px/1.35 system-ui; cursor: text; resize: vertical }
+#feedback label select { width: 100%; background-color: #302d40; font-weight: 500 }
 #feedback ::placeholder { color: var(--muted); font-size: 14px; opacity: .85 }
 #feedback :is(button,fieldset label) { font-weight: 600 }
 #feedback fieldset label { position: relative; flex: 1; text-align: center; align-items: center; padding: 6px }
@@ -43,7 +44,7 @@
 #feedback .send { background: var(--accent); color: #191725 }
 #feedback button:disabled { opacity: .65; cursor: wait }
 #feedback button:enabled:hover { filter: brightness(1.12); border-color: var(--muted) }
-#feedback :is(input,textarea,button):focus-visible, #feedback fieldset label:has(:focus-visible) {
+#feedback :is(input,textarea,select,button):focus-visible, #feedback fieldset label:has(:focus-visible) {
   outline: 2px solid var(--accent) !important; outline-offset: 2px;
 }
 #feedback [role=alert] { color: var(--accent) }
@@ -75,3 +76,7 @@
 #feedback [data-account] strong { flex: 1 1 180px; min-width: 0 }
 #feedback [data-account] p { width: 100% }
 #feedback [data-issue] { color: var(--accent); text-decoration: underline }
+@media (max-width: 360px) {
+  #feedback label select { padding-inline: 6px; font-size: 13px }
+  #feedback [name=title] { padding-inline: 7px; letter-spacing: -.03em }
+}
