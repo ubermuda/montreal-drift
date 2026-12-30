@@ -114,6 +114,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 }
 .city #guide { inset: calc(var(--edge) + 54px) auto auto var(--edge); }
 .city #attribution { inset: auto var(--edge) calc(var(--edge) + 32px) auto; }
+.city #attribution .repo { margin: 0 14px 0 auto; padding-block: 8px; font-size: 14px; }
 .city [popover] header { display: flex; justify-content: space-between; align-items: center; font-size: 17px; }
 .city [popover] button { background: none; border: none; border-radius: 8px; margin: -5px -10px -5px 0; width: 42px; height: 42px; font-size: 23px; }
 .city #guide dl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 7px; }

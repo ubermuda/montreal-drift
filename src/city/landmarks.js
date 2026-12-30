@@ -214,10 +214,15 @@ function sunlife(ring) {
 }
 
 /** The Bell Centre: a brick block on a glass street front, with a dark glass box over the ice. */
-function bell(ring) {
+function bell(ring, _blocks, footing = 0) {
   const s = new Shape(); const band = (grow) => ring.map(([x, z]) => [x * grow, z * grow]); const brick = 0x8c4c52; const dark = 0x2f3158;
-  s.light(0, 14, 0.35); s.prism(ring, 0, 9, C.stone, null); s.light(9, 34, 0.35, 0xffa070); s.prism(ring, 9, 29, brick, null); s.light(); s.prism(band(1.004), 9, 10, C.trim, C.trim); s.prism(band(1.004), 29, 30.4, C.trim, C.trim);
+  s.light(0, 14, 0.35); s.prism(ring, footing, 9, C.stone, null); s.light(9, 34, 0.35, 0xffa070); s.prism(ring, 9, 29, brick, null); s.light(); s.prism(band(1.004), 9, 10, C.trim, C.trim); s.prism(band(1.004), 29, 30.4, C.trim, C.trim);
   s.prism(ring, 30.4, 45, dark, C.snow); s.prism(band(1.003), 45, 45.9, 0x5c8cff, C.snow); // a blue line round the roof
+  // Saint-Antoine has a lower row of glazed doors and panes below the
+  // brickwork. Stay on the two street-facing edges, clear of the side lane.
+  if (footing < 0) s.windows(ring, [[-2.8, 1.75, 'flat'], [-.92, .56, 'flat']], {
+    every: 2.8, w: 2.55, lit: .8, hex: 0x283958, skip: (x, z, nx) => nx > -40,
+  });
   const front = (x, z, nx) => nx > 1 && x > 70; s.windows(ring, [[0.8, 6.2, 'flat']], { every: 5.6, w: 4.4, lit: 0.72 }); s.windows(ring, [[13, 1.8, 'flat'], [18, 1.8, 'flat'], [23, 1.8, 'flat']], { every: 5.4, w: 3.2, lit: 0.45, skip: front });
   s.windows(ring, [[31.6, 5.6, 'flat'], [38.2, 5.6, 'flat']], { every: 5.2, w: 4.7, lit: 0.16, hex: 0x6f86d8 });
   // The front on the avenue: a tall glass hall, the big screen and banners in the team's red, white and blue.
@@ -391,7 +396,9 @@ export function createLandmarks(root, list = [], scale = 1, ground) {
     // The east side of the cross drops 0.5 m across the plinth. The coarse
     // distant hillside sits another 5 m below it. Extend only its eight walls
     // below both grades, keeping the surveyed height and gallery unchanged.
-    const footing = l.model === 'cross' && inCity ? -8 : 0;
+    // At the Bell Centre the terrain drops 3.83 m from the centre to
+    // Saint-Antoine. Extend only its ground-floor prism along the same ring.
+    const footing = inCity ? ({ cross: -8, bell: -4.5 }[l.model] ?? 0) : 0;
     const shape = LANDMARKS[l.model](l.ring, l.blocks, footing).build();
     const paint = prominent.has(l.model) ? summit : shape.attributes.wall ? towers : silhouettes.has(l.model) ? haze : material;
     const skyline = paint !== material;
