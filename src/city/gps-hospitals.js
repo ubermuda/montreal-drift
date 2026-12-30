@@ -1,15 +1,16 @@
 import { closest } from './route.js';
-import { loadHospitals } from './hospitals.js';
 
 const fold = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('œ','oe')
   .replace(/[^a-z0-9]+/g,' ').trim();
-const ignored = new Set(['de','du','des','la','le','l','the','d','near','nearby','me','proche']);
+const ignored = new Set(['nearest','closest','de','du','des','la','le','l','the','d','near','nearby','me','proche']);
+const labels = {facility:'Hospital site',campus:'Campus',pavilion:'Pavilion','long-term care':'Long-term care'};
 const generic = new Set(['hospital','hospitals','hopital','hopitaux']);
 const words = text=>fold(text).split(' ').filter(w=>w && !ignored.has(w));
 
 // Prefer a documented approach. CHUM entrance anchors are estimates based on
 // the plaza and pavilion D frontages, and the municipal 1051 address.
 const anchors = {
+  'glen-decarie':[-2321,3092],
   'chum-1000-saint-denis':[1049,-1158],
   'chum-1001-sanguinet':[1117,-1070],
   'chum-1051-sanguinet':[1107,-1086],
@@ -38,20 +39,21 @@ export function hospitalSearch(base, data, sites) {
   for (const site of sites) {
     const parent = sites.find(s=>s.id===site.campusId);
     const names = [site.name,...site.aliases,parent?.name || ''].join(' ');
-    const access = site.access.length ? site.access : site.sharedLocation ? parent.access : [];
-    candidates.push({site, access:access[0], id:site.id, label:site.name, tokens:words(names+' '+site.address)});
+    const access = site.access[0] ?? (parent?.id === 'hospital:51235406' ? parent.access[0] : null);
+    candidates.push({site, access, id:site.id, label:site.name, tokens:words(names+' '+site.address)});
     for (const a of site.access) candidates.push({site, access:a, id:site.id+':'+a.id,
       label:site.name.split(' – ')[0]+' · '+a.label, tokens:words(names+' '+a.label+' entrance entrée'+(a.id==='chum-1001-sanguinet'?' emergency':'')), entrance:true});
   }
   return (query,x,z) => {
-    const terms = words(query), text = fold(query);
+    const text = fold(query);
+    const terms = words(text);
     const hospital = terms.some(w=>generic.has(w));
     const keys = terms.filter(w=>!generic.has(w));
     if (!hospital && (text.length < 3 || /^\d/.test(query.trim()) || !keys.length)) return base(query,x,z);
     const matches = [];
     for (const row of candidates) {
       if (row.entrance && !keys.length) continue;
-      if (!keys.length && (row.site.kind!=='facility' || row.site.sharedLocation)) continue;
+      if (!keys.length && (row.site.campusId || row.site.kind==='long-term care')) continue;
       if (!keys.every(w=>row.tokens.some(t=>t.startsWith(w)))) continue;
       const {site,id,label} = row;
       const away = Math.hypot(site.x-x,site.z-z);
@@ -64,7 +66,7 @@ export function hospitalSearch(base, data, sites) {
       row.road ??= approach(data,row.site,row.access);
       if (!row.road) continue;
       const {x:px,z:pz} = row.road;
-      results.push({id,label,note:(row.entrance ? 'Entrance' : row.site.kind)+' · estimated approach',
+      results.push({id,label,note:(row.entrance ? 'Entrance' : labels[row.site.kind])+' · estimated approach',
         x:px,z:pz,street:-1,away:Math.hypot(px-x,pz-z)});
       if (results.length===6) break;
     }
@@ -78,6 +80,9 @@ export function hospitalSearch(base, data, sites) {
 }
 
 export async function withHospitals(base,data) {
-  try { return hospitalSearch(base,data,await loadHospitals()); }
+  try {
+    const { loadHospitals } = await import('./hospitals.js');
+    return hospitalSearch(base,data,await loadHospitals());
+  }
   catch { return base; }
 }

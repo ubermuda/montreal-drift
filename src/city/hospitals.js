@@ -22,10 +22,9 @@ const access = {
 };
 
 const campus = {
-  51223295:'51235406', 51235703:'51235406', 51248250:'51233013', 51233070:'51222800',
+  51223279:'51235406', 51223295:'51235406', 51235703:'51235406', 51248250:'51233013', 51233070:'51222800',
 };
 const otherGlenFacilities = [
-  ['children','Hôpital de Montréal pour enfants',["Montreal Children's Hospital",'MCH']],
   ['chest','Institut thoracique de Montréal',['Montreal Chest Institute']],
   ['cedars','Centre du cancer des Cèdres',['Cedars Cancer Centre']],
 ];
@@ -37,7 +36,7 @@ export async function loadHospitals() {
     const entrances = (access[code] || []).map(([id,label,street,source])=>({id,label,street,source}));
     const sources = ['Installations, Fichier des établissements (M02), Ministère de la Santé et des Services sociaux · CC BY 4.0 · 2026-12-07 · '+code, directory];
     if (code === '51235703') sources.push('https://www.shrinerschildrens.org/en/locations/canada/patients-and-families/getting-here');
-    if (code === '51235406' || code === '51223295') sources.push(glen);
+    if (['51235406','51223279','51223295'].includes(code)) sources.push(glen,glenAccess);
     return { ...site, id:'hospital:'+code, campusId:campus[code] ? 'hospital:'+campus[code] : null,
       kind, access:entrances, estimated:true, sources:[...new Set([...sources,...entrances.map(a=>a.source)])] };
   });

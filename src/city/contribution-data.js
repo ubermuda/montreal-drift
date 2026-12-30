@@ -25,7 +25,7 @@ const pilots = import.meta.glob(['./pilot-signs.js', './pilot-furniture.js', './
 const modules = import.meta.glob(['./*-inventory.js', './park-amenities.js', './procedural-storefronts.js', './cycle-presence.js']);
 
 // Keep the renderer and its three.js dependency out of the Compendium worker.
-const hasEntrances = Object.keys(import.meta.glob('./hospital-entrances.js')).length > 0;
+const entrances = import.meta.glob('./hospital-entrances.json',{ eager:true, import:'default' });
 
 async function hospitalInventory() {
   try {
@@ -81,7 +81,7 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
   if (bikes.note) extra.notes.push(bikes.note);
   const data = assembleRegistry({
     hospitals:hospitals || [],
-    visibleEntrances:hasEntrances ? ['chum-1000-saint-denis','chum-1001-sanguinet'] : [],
+    visibleEntrances:entrances['./hospital-entrances.json'] || [],
     outdoorRows:parks.rows, cycles:bikes.cycles, cyclePresence:bikes.cyclePresence,
     entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index,
     inventory:extra.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,

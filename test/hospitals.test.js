@@ -16,7 +16,7 @@ const chum = 'hospital:51236297';
 test('Montréal hospital inventory separates installations from co-located facilities', () => {
   assert.equal(sites.length,44);
   assert.equal(new Set(sites.map(s=>s.id)).size,44);
-  assert.equal(sites.filter(s=>s.sharedLocation).length,3);
+  assert.equal(sites.filter(s=>s.sharedLocation).length,2);
   const access = sites.flatMap(s=>s.access);
   assert.equal(new Set(access.map(a=>a.id)).size,8);
   for (const s of sites) {
@@ -31,7 +31,7 @@ test('Compendium preserves CHUM model and historical IDs, evidence and actual en
     status:'In game',presence:'In game',sources:[],components:[]};
   const leads = new Map([['lead:L293',{area:'Montréal',sources:[]}]]);
   const aliases = new Map();
-  const added = mergeHospitals(sites,leads,new Map([['landmark-chum',model]]),aliases,['chum-1000-saint-denis']);
+  const added = mergeHospitals(sites,leads,new Map([['landmark-chum',model]]),aliases,[{hospitalId:chum,id:'chum-1000-saint-denis'}]);
   const index = prepare([model,...added]);
   assert.equal(index.byId.get(chum),model);
   assert.equal(index.byId.get('lead:L293').id,'hospital:51223295');
@@ -62,7 +62,7 @@ test('hospital search preserves ordinary queries and accepts English and French'
     assert.deepEqual(find(q,0,0)[0],base(q,0,0)[0],q);
   }
   assert.equal(find('Jewish General Hospital',0,0)[0].id,'hospital:51233013');
-  assert.equal(find('Montreal Children’s Hospital',0,0)[0].id,'hospital:glen:children');
+  assert.equal(find('Montreal Children’s Hospital',0,0)[0].id,'hospital:51223279');
   assert.equal(find('hôpitaux',0,0)[0].id,find('hospital',0,0)[0].id);
   assert.equal(find('CHUM',0,0).filter(r=>r.label==='CHUM').length,0);
 });

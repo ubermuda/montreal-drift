@@ -6,6 +6,7 @@
 {"code":"51219228","name":"Hôtel-Dieu de Montréal","lead":"L753","aliases":[],"address":"3840, rue Saint-Urbain","area":"Montréal","missions":["CHSGS"],"x":-534,"z":-1406},
 {"code":"51222800","name":"CHU Sainte-Justine","lead":"L281","aliases":["Sainte Justine"],"address":"3175, chemin de la Côte-Sainte-Catherine","area":"Montréal","missions":["CHSGS"],"x":-4192,"z":-222},
 {"code":"51223246","name":"Hôpital Grace Dart","lead":"","aliases":[],"address":"6085, rue Sherbrooke Est","area":"Montréal","missions":["CHSLD"],"x":1931,"z":-8583},
+{"code":"51223279","name":"Hôpital de Montréal pour enfants","lead":"","aliases":["Montreal Children's Hospital","MCH"],"address":"1001, boulevard Décarie","area":"Montréal","missions":[],"x":-2353,"z":3215},
 {"code":"51223287","name":"Hôpital neurologique de Montréal","lead":"L2631","aliases":["The Neuro","Montreal Neurological Hospital"],"address":"3801, rue University","area":"Montréal","missions":["CHSGS"],"x":-792,"z":-862},
 {"code":"51223295","name":"Hôpital Royal Victoria","lead":"L293","aliases":["Royal Victoria Hospital","RVH"],"address":"1001, boulevard Décarie","area":"Montréal","missions":[],"x":-2336,"z":3170},
 {"code":"51224392","name":"Hôpital de LaSalle","lead":"L623","aliases":[],"address":"8585, terrasse Champlain","area":"Montréal","missions":["CHSGS","CHSLD"],"x":-4089,"z":8936},

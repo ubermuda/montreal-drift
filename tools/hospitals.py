@@ -15,6 +15,7 @@ review = """
 51219228|Hôtel-Dieu de Montréal|L753
 51222800|CHU Sainte-Justine|L281|Sainte Justine
 51223246|Hôpital Grace Dart
+51223279|Hôpital de Montréal pour enfants||Montreal Children's Hospital|MCH
 51223287|Hôpital neurologique de Montréal|L2631|The Neuro|Montreal Neurological Hospital
 51223295|Hôpital Royal Victoria|L293|Royal Victoria Hospital|RVH
 51224392|Hôpital de LaSalle|L623
