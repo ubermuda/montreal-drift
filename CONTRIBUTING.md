@@ -1,5 +1,7 @@
 # Adding to the city
 
+Working with a coding agent? Follow the [agent checklist](CONTRIBUTING-agents.md) from checkout through cleanup.
+
 [Choose a task anywhere in the city](docs/contribute-city.md) for examples, focused tests and ways to help without coding.
 
 First time here? [Try a model locally](#try-a-model-locally), then [find and claim a place](#find-and-claim-a-place).
