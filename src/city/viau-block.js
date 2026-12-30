@@ -30,7 +30,7 @@ export function blockPlans(info,tile,{byId,files,directions}) {
   if (!files.has(file)) return [];
   const plans = [];
   let i = 0;
-  for (const n of tile.ringSizes) {
+  for (const [ringIndex,n] of tile.ringSizes.entries()) {
     const ring = Array.from({length:n},()=>[info.x+tile.corners[i++]/UNIT,info.z+tile.corners[i++]/UNIT]);
     const site = byId.get('fp:'+file.split('.')[0]+':'+footprintKey(signature(ring)));
     if (!site) continue;
@@ -42,7 +42,7 @@ export function blockPlans(info,tile,{byId,files,directions}) {
     if (!front || front.length<2) continue;
     const door = site.style==='plex' ? Math.max(site.minDoor || 0,front.length/6) : front.length/2;
     const reach = site.steps ? .78 + .3*site.steps : 0;
-    plans.push({site,ring,top,walls,front,door,reach,landing:front.point(door,reach)});
+    plans.push({site,ringIndex,ring,top,walls,front,door,reach,landing:front.point(door,reach)});
   }
   return plans;
 }
@@ -113,7 +113,7 @@ export function drawShell(s,plan,plans,ground,block) {
         s.prism(rect(door,stepWidth,k?edge-.30:0,edge),low,base-k*.155,C.rubble);
       }
       if (steps) block(rect(door,stepWidth,0,reach));
-      if (steps>=3) for(const side of [-1,1]){
+      if (steps>=3 || style==='school') for(const side of [-1,1]){
         const u=door+side*stepWidth/2;
         const rail = [[.06,base],[.78,base],[reach,grade]];
         rail.forEach(([d,y],j)=>{
