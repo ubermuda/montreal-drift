@@ -96,6 +96,7 @@ test('live tuning waits for play, cycles while active, stops and releases the st
   player.step(-1);
   assert.equal(audio.src, undefined);
   player.toggle();
+  assert.equal(audio.crossOrigin, undefined);
   assert.equal(audio.src, 'https://radio.oldforge.tech/listen/piano/radio.mp3');
   assert.equal(player.connecting, true);
   audio.readyState = 4;
