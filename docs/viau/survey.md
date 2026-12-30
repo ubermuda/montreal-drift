@@ -265,4 +265,3 @@ The lane viewer snapped back to Viau. The [field study, figures 7–8](https://a
 **4901 Ontario Est** · Charcoal upper bays, sand-coloured base and two silver stair strips with shallow hoods before the change to buff brick.
 
 [December 2020 · 295° · 45.5586913, -73.5358025](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5586913,-73.5358025&heading=295&pitch=12) · [December 2020 · 295° · 45.5587566, -73.5357593](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5587566,-73.5357593&heading=295&pitch=12) · [December 2020 · 295° · 45.5588137, -73.5357215](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5588137,-73.5357215&heading=295&pitch=12)
-
