@@ -32,7 +32,7 @@
   border-radius: var(--radius); background: #ffffff09; color: inherit; font: inherit; cursor: pointer;
 }
 #feedback :is(input[type=text],textarea) { width: 100%; font: 16px/1.35 system-ui; cursor: text; resize: vertical }
-#feedback select { width: 100%; background-color: #302d40; font-weight: 500 }
+#feedback label select { width: 100%; background-color: #302d40; font-weight: 500 }
 #feedback ::placeholder { color: var(--muted); font-size: 14px; opacity: .85 }
 #feedback :is(button,fieldset label) { font-weight: 600 }
 #feedback fieldset label { position: relative; flex: 1; text-align: center; align-items: center; padding: 6px }
@@ -72,6 +72,6 @@
 #feedback article a { display: inline-flex; gap: 5px; align-items: center; width: fit-content; min-height: 40px; color: var(--accent) }
 #feedback article a:hover { text-decoration: underline }
 @media (max-width: 360px) {
-  #feedback select { padding-inline: 6px; font-size: 13px }
+  #feedback label select { padding-inline: 6px; font-size: 13px }
   #feedback [name=title] { padding-inline: 7px; letter-spacing: -.03em }
 }
