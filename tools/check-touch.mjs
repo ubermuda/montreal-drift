@@ -27,8 +27,16 @@ try {
     window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta,gamma}));
   },[beta,gamma]);
   const read = () => page.evaluate(()=>__city.touch.apply({steer:0}, .1));
-  await tilt.tap();
-  assert.match(await page.locator('#touch-status').innerText(),/Glisse plutôt/);
+  const showMenus = async () => {
+    if (await page.locator('body.driving').count()) await page.touchscreen.tap(192,315);
+  };
+  const toggleTilt = async () => {
+    await showMenus();
+    await page.locator('#controls').tap();
+    await tilt.tap();
+  };
+  await toggleTilt();
+  assert.match(await page.locator('#touch-status').innerText(),/inclinaison indisponible/i);
   const cdp = await page.context().newCDPSession(page);
   const point = async (selector,id) => {
     const b = await page.locator(selector).boundingBox();
@@ -37,53 +45,55 @@ try {
   const dispatch = (type,...touchPoints) => cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
   const gas = await point('[data-drive=throttle]',1);
   const drift = await point('[data-drive=drift]',2);
-  const start = await page.evaluate(()=>[__city.car.x, __city.car.z]);
+  const left = await point('[data-drive=left]',3);
+  const right = await point('[data-drive=right]',4);
+  const brake = await point('[data-drive=brake]',5);
+  const moved = () => page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const start = await page.evaluate(()=>[__city.car.x, __city.car.z, __city.car.heading]);
   await dispatch('touchStart',gas);
-  await page.waitForFunction(([x,z])=>Math.hypot(__city.car.x-x,__city.car.z-z)>1,start);
+  await dispatch('touchStart',gas,left);
+  await page.waitForFunction(([x,z,h])=>Math.hypot(__city.car.x-x,__city.car.z-z)>1 && __city.car.heading > h+.01,start);
   await page.evaluate(()=>__city.stop());
-  // Gas pressed before first activation can otherwise own drag steering
-  // for the entire turn. Activate the button without releasing the pedal.
+
+  // A drift with three fingers and with just two thumbs.
+  await dispatch('touchStart',gas,left,drift);
+  assert.deepEqual(await read(),{steer:1, throttle:1, drift:true});
+  await dispatch('touchCancel');
+  assert.deepEqual(await read(),{steer:0});
+  await dispatch('touchStart',right);
+  await dispatch('touchStart',right,gas);
+  await dispatch('touchMove',right,{...drift,id:gas.id});
+  await moved();
+  assert.deepEqual(await read(),{steer:-1, throttle:1, drift:true});
+  await dispatch('touchMove',right,gas);
+  await moved();
+  assert.deepEqual(await read(),{steer:-1, throttle:1});
+  await dispatch('touchEnd');
+  await dispatch('touchStart',brake);
+  assert.equal((await read()).brake,1);
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  assert.deepEqual(await read(),{steer:0});
+  await dispatch('touchEnd');
+
   await page.evaluate(()=>window.granted = true);
-  await tilt.press('Enter');
-  await fire(40,0);
-  await fire(40,30);
+  await toggleTilt();
+  await dispatch('touchStart',gas); // awaiting the first sensor event
+  await fire(40, 0);
+  assert.deepEqual(await read(),{steer:0, throttle:1});
+  await fire(40, 30);
   const rolling = await read();
-  assert.ok(rolling.throttle && rolling.steer < -.5, JSON.stringify(rolling));
+  assert.ok(rolling.throttle && rolling.steer < -.5);
+  await dispatch('touchStart',gas,left);
+  assert.deepEqual(await read(),{steer:1, throttle:1});
+  await dispatch('touchEnd');
+  assert.ok((await read()).steer < -.5, 'arrows temporarily override tilt');
+  await dispatch('touchStart',gas);
   const heading = await page.evaluate(()=> {
     __city.renderer.setAnimationLoop(__city.frame);
     return __city.car.heading;
   });
   await page.waitForFunction(h=>__city.car.steer < -.2 && __city.car.heading < h-.01,heading);
   await page.evaluate(()=>__city.stop());
-  await dispatch('touchEnd');
-  await tilt.tap();
-  await dispatch('touchStart',gas);
-  await dispatch('touchStart',gas,drift);
-  await dispatch('touchMove',{...gas,x:gas.x-55},drift);
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  const turn = await read();
-  assert.equal(turn.throttle,1);
-  assert.ok(turn.drift && turn.steer > .5, JSON.stringify(turn));
-  const road = {x:150,y:400,id:4};
-  await dispatch('touchStart',gas,drift,road);
-  await dispatch('touchMove',gas,drift,{...road,x:215});
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  assert.ok((await read()).steer < -.5);
-  await dispatch('touchCancel');
-  assert.deepEqual(await read(),{steer:0});
-  await dispatch('touchStart',await point('[data-drive=brake]',3));
-  assert.equal((await read()).brake,1);
-  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
-  assert.deepEqual(await read(),{steer:0});
-  await dispatch('touchEnd');
-  await tilt.tap();
-  await dispatch('touchStart',gas); // awaiting the first sensor event
-  await fire(40, 5);
-  assert.deepEqual(await read(),{steer:0, throttle:1});
-  await fire(40, 30);
-  assert.ok((await read()).steer < -.5);
-  await dispatch('touchStart',gas,road);
-  assert.ok((await read()).steer < -.5, 'a resting finger must not block tilt');
   await dispatch('touchEnd');
   await page.evaluate(()=>{
     Object.defineProperty(screen.orientation,'angle',{value:90});
@@ -94,11 +104,12 @@ try {
   await fire(22,30);
   assert.ok((await read()).steer < -.5);
   // No sensor readings after the next rotation. The UI must fall back
-  // to drag instead of claiming that steering is still enabled.
+  // to arrows instead of claiming that steering is still enabled.
   await page.evaluate(()=>screen.orientation.dispatchEvent(new Event('change')));
   assert.equal(await tilt.getAttribute('aria-pressed'),'false');
   await page.waitForFunction(()=>!document.querySelector('#tilt').disabled,null,{timeout:5000});
-  assert.match(await page.locator('#touch-status').innerText(),/Glisse plutôt/);
+  assert.match(await page.locator('#touch-status').innerText(),/inclinaison indisponible/i);
+  await showMenus();
   await dispatch('touchStart',gas);
   await page.evaluate(()=>document.querySelector('#toggle').click());
   assert.deepEqual(await read(),{steer:0});
