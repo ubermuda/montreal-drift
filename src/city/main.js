@@ -59,7 +59,7 @@ async function drive() {
   const scale = Math.min(3, Math.max(0.5, num('scale', 1))); let minimap;
   const city = await loadCity(scene, { url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
   const ready = performance.now() - began;
-  const traffic = createTraffic(null, city.solids, { scale, bridge: city.bridge }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
+  const traffic = createTraffic(null, city.solids, { scale, sidewalks: city.sidewalks, bridge: city.bridge, params }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
   const showTraffic = drawTraffic(scene, traffic, city, scale);
   const body = createCar3D(); scene.add(body.group);
   const car = createCar(); const prev = createCar();
