@@ -9,6 +9,7 @@ import { terrain } from '../src/city/elevation.js';
 import { driveCar, seatCar, contact } from '../src/city/contact.js';
 import { createSolids } from '../src/city/solid.js';
 import { applyFurniture } from '../src/city/furniture-tiles.js';
+import { gateDepth, populateCourt } from '../src/city/panet-court.js';
 import { panetCollision,panetPortals } from '../src/city/panet-portals.js';
 import { panetPlans, addPanetBlock } from '../src/city/panet-block.js';
 import { reservePanet, addPanet } from '../src/city/panet.js';
@@ -38,6 +39,7 @@ test('Panet fixtures stream once, with open approaches and a clear drive in both
   for(const info of map.tiles.filter(t=>['5_7.tile','5_8.tile'].includes(t.file))){
     const tile=open(info);
     applyFurniture(tile,info,patches);
+    populateCourt(tile,info);
     reservePanet(tile,info);
     const plans=panetPlans(info,tile);
     for (const {site,landing,paths} of plans) {
@@ -70,14 +72,19 @@ test('Panet fixtures stream once, with open approaches and a clear drive in both
       assert.ok(props.every(([u,v])=>Math.hypot(u-p[0],v-p[1])>.55),id);
     }
   }
-  for(const {t,front,rear,width} of panetPortals){
+  for(const portal of panetPortals){
+    const {t,front,rear,width}=portal;
+    for(const offset of [-1.25,0,1.25]) assert.ok(solids.indoors(...position(t+offset,gateDepth(portal))));
     for(let d=rear-.8;d<front+.9;d+=.2)for(const offset of [-1.25,0,1.25])
-      assert.ok(!solids.indoors(...position(t+offset,d)),[t,d,offset].join());
+      if(Math.abs(d-gateDepth(portal))>.07) assert.ok(!solids.indoors(...position(t+offset,d)),[t,d,offset].join());
     for(const sign of [-1,1])assert.ok(solids.indoors(...position(t+sign*(width/2+.2),-14)));
   }
   const input={throttle:1,brake:0,steer:0,drift:false},params=defaults();
-  for(const {t,front,rear} of panetPortals)for(const sign of [-1,1]){
-    const start=sign<0?front+1:rear-1, end=sign<0?rear:front;
+  // Drive the private pavement behind the gate both ways. Separate impact
+  // probes in panet-court.test.js check the closed leaves from both sides.
+  for(const portal of panetPortals)for(const sign of [-1,1]){
+    const {t,rear}=portal, limit=gateDepth(portal)-3.5;
+    const start=sign<0?limit:rear-1, end=sign<0?rear:limit;
     const [x,z]=position(t,start), heading=Math.atan2(sign*s,-sign*c);
     const car={...createCar(),x,z,heading,travel:heading};
     seatCar(car,ground);
