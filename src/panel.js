@@ -62,7 +62,11 @@ export function createPanel(root, params, settings, city = false) {
     note.textContent = data === base ? 'Defaults restored.' : 'Values applied.';
     save();
   }
-  function refresh(key) { rows.get(key)?.show(); save(); }
+  function refresh(key) {
+    rows.get(key)?.show();
+    note.textContent = key === 'parkedDensity' ? 'Reload to update curb parking.' : 'Changes save automatically.';
+    save();
+  }
   for (const [key, [group, name, initial, min, max, step, hint]] of Object.entries(PARAMS)) {
     if (!city && !['Grip', 'Drift', 'Steering', 'Speed', 'Camera', 'Effects'].includes(group)) continue;
     if (!groups.has(group)) {
@@ -95,6 +99,8 @@ export function createPanel(root, params, settings, city = false) {
       output.textContent = +params[key].toFixed(3);
       row.classList.toggle('changed', params[key] !== initial);
       reset.disabled = params[key] === initial;
+      const changed = details.querySelectorAll('.changed').length;
+      details.firstChild.textContent = changed ? group + ' · ' + changed + ' changed' : group;
     };
     rows.set(key, { row, show, text: [group, name, hint, key].join(' ').toLowerCase() });
     show();
@@ -121,7 +127,7 @@ export function createPanel(root, params, settings, city = false) {
   };
   root.addEventListener('keydown', e => {
     // Let keyup through so that controls held before focusing the panel release normally.
-    if (e.target === search || ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(e.code)) e.stopPropagation();
+    if (e.target === search || ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].includes(e.code)) e.stopPropagation();
     if (e.key === 'Escape' && !e.isComposing) {
       e.stopPropagation();
       if (e.target === search && search.value) { e.preventDefault(); search.value = ''; search.oninput(); }

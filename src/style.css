@@ -14,7 +14,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 #toggle, #panel button, #panel input[type=search] { font: inherit; color: var(--cream); background: #35295c; border: 1px solid var(--line);
   border-radius: 6px; padding: 5px 9px; cursor: pointer; }
 #toggle { position: fixed; right: 12px; top: 12px; }
-#panel { position: fixed; right: 12px; top: 50px; bottom: 12px; width: min(302px, calc(100vw - 24px)); overflow-y: auto; background: #1d1636f5; overscroll-behavior: contain; scroll-padding-top: 144px;
+#panel { position: fixed; right: 12px; top: 50px; bottom: 12px; width: min(302px, calc(100vw - 24px)); overflow-y: auto; background: #1d1636f5; overscroll-behavior: contain; scroll-padding-top: 164px;
   border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 #panel[hidden] { display: none; }
 #panel [hidden] { display: none !important; }
