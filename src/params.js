@@ -8,7 +8,8 @@ const buses = !!import.meta.env?.VITE_STM_SNAPSHOT;
 export const available = key => key !== 'liveBuses' || buses;
 export const PARAMS = {
   // key: [group, label, default, min, max, step, hint]
-  liveTime: [LIVE_GROUP, 'Montréal time', 0, 0, 1, 1, 'Use the device clock for local daylight and night. Off keeps dusk.'],
+  sunny: [LIVE_GROUP, 'Sunny Montréal', 0, 0, 1, 1], // selected by preset, independent of the live switches
+  liveTime: [LIVE_GROUP, 'Montréal time', 0, 0, 1, 1, 'Use the device clock for local daylight and night. Off uses the preset time.'],
   liveWeather: [LIVE_GROUP, 'Station weather', 0, 0, 1, 1, 'Estimate seasonal snow cover, road appearance and grip from airport weather.'],
   liveTraffic: [LIVE_GROUP, 'Traffic slowdowns', 0, 0, 1, 1, 'Estimate delays near Québec road warnings and work zones.'],
   liveBuses: [LIVE_GROUP, 'STM bus positions', 0, 0, 1, 1, buses ? 'Estimate bus movement from recent STM reports.' : 'Feed unavailable. Buses use the local simulation.'],

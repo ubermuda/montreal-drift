@@ -1,4 +1,4 @@
-import { ClipboardPaste, Copy, RadioTower, RotateCcw, Snowflake } from 'lucide';
+import { ChevronRight, ClipboardPaste, Copy, RadioTower, RotateCcw, Snowflake, Sun } from 'lucide';
 import { icon } from './icons.js';
 import { LIVE_GROUP, PARAMS, available, defaults, clean } from './params.js';
 
@@ -42,7 +42,7 @@ export function createPanel(root, params, settings, city = false) {
       const data = JSON.parse(text);
       if (!data || !Object.keys(base).some(k => Number.isFinite(data[k]))) throw Error();
       // Pasting another player's tuning must never opt this browser into remote requests.
-      for (const key of liveKeys) data[key] = params[key];
+      for (const key of conditions) data[key] = params[key];
       apply(data);
     } catch { note.textContent = 'Check the pasted values and try again.'; }
   }, ClipboardPaste);
@@ -63,14 +63,28 @@ export function createPanel(root, params, settings, city = false) {
   root.append(fps);
   showCap();
 
-  const liveKeys = Object.keys(PARAMS).filter(key => PARAMS[key][0] === LIVE_GROUP);
-  const preset = el('div', { className: 'caps' });
-  function setPreset(value) {
-    for (const key of liveKeys) { params[key] = available(key) ? value : 0; rows.get(key).show(); }
-    note.textContent = value ? 'Check each source below for availability.' : 'Winter dusk restored.';
+  const conditions = Object.keys(PARAMS).filter(key => PARAMS[key][0] === LIVE_GROUP);
+  const liveKeys = conditions.filter(key => key !== 'sunny');
+  const preset = el('div', { className: 'caps presets' });
+  const presetSearch = 'live montréal live montreal sunny montréal sunny montreal summer midday dry winter dusk';
+  function setPreset(mode) {
+    params.sunny = Number(mode === 'sunny');
+    for (const key of liveKeys) params[key] = Number(mode === 'live' && available(key));
+    for (const key of liveKeys) rows.get(key).show();
+    note.textContent = mode === 'live' ? 'Check each source below for availability.'
+      : params.sunny ? 'Summer midday · Clear sky · Dry roads' : 'Winter dusk restored.';
     save();
   }
-  preset.append(button('Live Montréal', () => setPreset(1), RadioTower), button('Winter dusk', () => setPreset(0), Snowflake));
+  const liveButton = button('Live Montréal', () => setPreset('live'), RadioTower);
+  const sunButton = button(PARAMS.sunny[1], () => setPreset('sunny'), Sun);
+  const winterButton = button('Winter dusk', () => setPreset('winter'), Snowflake);
+  preset.append(liveButton, sunButton, winterButton);
+  function showPreset() {
+    const offline = liveKeys.every(key => !params[key]);
+    liveButton.setAttribute('aria-pressed', String(liveKeys.every(key => !!params[key] === available(key))));
+    sunButton.setAttribute('aria-pressed', String(offline && !!params.sunny));
+    winterButton.setAttribute('aria-pressed', String(offline && !params.sunny));
+  }
 
   function apply(data) {
     read(data);
@@ -85,16 +99,19 @@ export function createPanel(root, params, settings, city = false) {
     save();
   }
   for (const [key, [group, name, initial, min, max, step, hint]] of Object.entries(PARAMS)) {
+    if (key === 'sunny') continue;
     if (!city && !['Grip', 'Drift', 'Steering', 'Speed', 'Camera', 'Effects'].includes(group)) continue;
     if (!groups.has(group)) {
-      const details = el('details', { open: group === 'Grip' });
-      const summary = el('summary', { textContent: group });
+      const details = el('details', { open: group === (city ? LIVE_GROUP : 'Grip') });
+      const summary = el('summary');
+      summary.append(el('span', { textContent: group }), icon(ChevronRight));
       details.append(summary);
       if (group === LIVE_GROUP) details.append(preset);
       root.append(details);
       groups.set(group, details);
     }
     const details = groups.get(group);
+    const title = details.querySelector('summary span');
     const row = el('div', { className: 'setting' });
     const id = 'tune-' + key;
     const live = group === LIVE_GROUP;
@@ -132,6 +149,7 @@ export function createPanel(root, params, settings, city = false) {
     const show = () => {
       if (live) {
         input.checked = !!params[key];
+        showPreset();
         if (!input.checked) output.textContent = '';
       } else {
         input.value = params[key];
@@ -140,9 +158,9 @@ export function createPanel(root, params, settings, city = false) {
       row.classList.toggle('changed', params[key] !== initial);
       reset.disabled = params[key] === initial;
       const changed = details.querySelectorAll('.changed').length;
-      details.firstChild.textContent = changed ? group + ' · ' + changed + ' changed' : group;
+      title.textContent = changed ? group + ' · ' + changed + ' changed' : group;
     };
-    rows.set(key, { row, show, output, text: [group, name, hint, key, live ? 'live montréal montreal winter dusk' : ''].join(' ').toLowerCase() });
+    rows.set(key, { row, show, output, text: [group, name, hint, key, live ? presetSearch : ''].join(' ').toLowerCase() });
     show();
   }
   const empty = el('p', { textContent: 'No settings found.', hidden: true });
@@ -161,7 +179,7 @@ export function createPanel(root, params, settings, city = false) {
       if (q || previous) details.open = q ? !details.hidden : previous.has(details);
     }
     if (!q) previous = null;
-    preset.hidden = !!q && !'live montréal montreal winter dusk'.includes(q);
+    preset.hidden = !!q && !presetSearch.includes(q);
     fps.hidden = !!q && !'frame rate cap fps uncapped'.includes(q);
     empty.hidden = matches > 0 || !fps.hidden;
     root.scrollTop = 0;

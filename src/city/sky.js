@@ -1,6 +1,6 @@
 // Winter dusk: sky, clouds, lights, fog and falling snow for the city page.
 import * as THREE from 'three';
-import { SEE } from './glow.js';
+import { ROAD_GLOW, SEE } from './glow.js';
 
 const SUN = new THREE.Vector3(-0.74, 0.62, 0.42).normalize(); // the glow is in the west-south-west
 
@@ -76,6 +76,7 @@ export function createSky(scene) {
     const u = sky.material.uniforms;
     const day = position ? THREE.MathUtils.smoothstep(position.y, -0.02, 0.22) : 0;
     const night = position ? 1 - THREE.MathUtils.smoothstep(position.y, -0.18, -0.01) : 0;
+    ROAD_GLOW.value = 1 - day * (.94 - .36 * cloud);
     direction.copy(position ?? SUN);
     u.sun.value.set(direction.x, direction.z).normalize();
     u.altitude.value = direction.y; u.day.value = day; u.night.value = night; u.cover.value = cloud;
