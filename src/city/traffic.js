@@ -11,9 +11,9 @@ import { createBody } from './solid.js';
 
 /** hl, hw: half length and width in metres. often: relative weight. Optional roads restrict spawning and guide turns. */
 export const KINDS = [
-  { name: 'car', hl: 2.15, hw: 0.88, mass: 1.15, often: 0.5 }, { name: 'taxi', hl: 2.15, hw: 0.88, mass: 1.15, often: 0.17 },
+  { name: 'car', hl: 2.15, hw: 0.88, mass: 1.15, often: 0.5 }, { name: 'taxi', rate: 'taxiRate', hl: 2.15, hw: 0.88, mass: 1.15, often: 0.17 },
   { name: 'suv', hl: 2.3, hw: 0.94, mass: 1.4, often: 0.18 }, { name: 'van', hl: 2.75, hw: 1, mass: 1.9, often: 0.15 },
-  { name: 'bus', hl: 5.95, hw: 1.25, mass: 12, often: 0.065, roads: ['primary', 'secondary', 'trunk'], axle: 3 },
+  { name: 'bus', rate: 'busRate', hl: 5.95, hw: 1.25, mass: 12, often: 0.065, roads: ['primary', 'secondary', 'trunk'], axle: 3 },
 ];
 /** Cruising speed in km/h and how busy each kind of street is. Quiet streets stay mostly free for drifting. */
 const STREETS = {
@@ -31,10 +31,11 @@ const WRECKED = 7; // a hit that changes a car's speed by more than this, in m/s
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-function pickKind(lane, roll) {
+function pickKind(lane, roll, params) {
+  const weight = k => k.often * (params[k.rate] ?? 1);
   const eligible = KINDS.filter((k) => !k.roads || k.roads.includes(lane.kind));
-  let pick = roll * eligible.reduce((sum, k) => sum + k.often, 0);
-  return KINDS.indexOf(eligible.find((k) => (pick -= k.often) < 0) ?? eligible.at(-1));
+  let pick = roll * eligible.reduce((sum, k) => sum + weight(k), 0);
+  return KINDS.indexOf(eligible.find((k) => (pick -= weight(k)) < 0) ?? eligible.at(-1));
 }
 
 function path(points) {
@@ -207,7 +208,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, params
     const spot = near[Math.floor(random() * near.length)]; const chance = random(); const roll = random(); if (!spot || chance > spot.lane.busy) return;
     const { lane, s, x, z } = spot; const d = Math.hypot(x - player.x, z - player.z); if (d < (anywhere ? 32 : 60) || d > FAR || deadEnd(lane) || solids.indoors(x, z)) return;
     if (lane.cars.some((o) => Math.abs(o.s - s) < 15) || blocks.some((o) => Math.hypot(o.x - x, o.z - z) < 9) || (!anywhere && seen(x, z))) return;
-    const kind = pickKind(lane, roll);
+    const kind = pickKind(lane, roll, params);
     const { hl, hw, mass } = KINDS[kind];
     const c = Object.assign(createBody(hl, hw, mass), {
       id: made++, kind, long: hl, axle: KINDS[kind].axle ?? AXLE, paint: Math.floor(random() * 997), eager: 0.88 + random() * 0.24, state: 'drive', path: lane, last: null, route: [], s, speed: 0, push: 0, room: 1e9,

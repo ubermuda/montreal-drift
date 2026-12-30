@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PROP } from '../src/city/format.js';
 import { map, tiles, roads as streets } from './help/city.js';
 import { createSolids } from '../src/city/solid.js';
-import { createTraffic } from '../src/city/traffic.js';
+import { createTraffic, KINDS } from '../src/city/traffic.js';
 import { createCar, copyCar, step, STEP } from '../src/physics.js';
 import { createLoop } from '../src/loop.js';
 import { defaults } from '../src/params.js';
@@ -150,4 +150,23 @@ test('a cruising speed change reaches drivers already on the road', () => {
   params.trafficSpeed = 0.5;
   run(city, car, 30, 8);
   assert.ok(moving.some((c, i) => c.speed < speeds[i]));
+});
+
+test('fleet choices apply on the next spawn without changing the shared vehicle definitions', () => {
+  const params = defaults();
+  const { traffic } = street(params);
+  function fleet(rate) {
+    params.busRate = params.taxiRate = rate;
+    const names = new Set();
+    for (let i = 0; i < 20; i++) {
+      traffic.reset(at(0, 50, 0, 0), 20);
+      for (const c of traffic.cars) names.add(KINDS[c.kind].name);
+    }
+    return names;
+  }
+  const off = fleet(0), on = fleet(1);
+  for (const name of ['bus', 'taxi']) {
+    assert.ok(!off.has(name), name);
+    assert.ok(on.has(name), name);
+  }
 });

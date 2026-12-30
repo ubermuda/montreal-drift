@@ -40,6 +40,9 @@ export const PARAMS = {
   trafficSpeed: ['Traffic', 'Cruising speed', 1, 0.5, 1.25, 0.05, 'Multiplier for moving traffic. Drivers still brake for obstacles and turns.'],
   trafficGap: ['Traffic', 'Queue spacing', 2.2, 1.5, 6, 0.1, 'Metres between stopped vehicles in the same lane.'],
 
+  busRate: ['Fleet', 'Bus frequency', 1, 0, 2, 0.1, 'Relative chance on major roads. Press R to refresh traffic immediately.'],
+  taxiRate: ['Fleet', 'Taxi frequency', 1, 0, 2, 0.1, 'Relative chance for new vehicles. Zero stops new taxis.'],
+
   rebound: ['Collisions', 'Bounce', 1, 0, 2, 0.05, 'Multiplier for rebound from walls, cars and posts.'],
   scrape: ['Collisions', 'Scrape friction', 1, 0, 2, 0.05, 'Drag along walls and other surfaces. Zero lets you slide freely.'],
   spinTime: ['Collisions', 'Spin recovery', 0.28, 0.05, 0.7, 0.01, 'Seconds for crash spin to fade by about two thirds.'],
