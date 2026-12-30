@@ -7,6 +7,7 @@ import { paint, box, propMaterial, PAINTS } from './models.js';
 import { haloMaterial, SEE } from './glow.js';
 import { taxiTrim, streetPlow, garbageTruck, sidewalkTractor } from './fleet-models.js';
 import { createBeacons, fleetModels } from './emergency-models.js';
+import { civilianModels } from './civilian-models.js';
 import { bus } from './bus.js';
 import { KINDS } from './traffic.js';
 
@@ -41,6 +42,7 @@ const taxi = () => [...sedan(0xffbc2d), ...taxiTrim()];
 // Lamps are [height, distance from centre]. Fixed liveries use white instance tint.
 const MODELS = {
   ...fleetModels,
+  ...civilianModels,
   car: { make: sedan, lamps: [0.78, 0.62], paints: PAINTS },
   taxi: { make: taxi, lamps: [0.78, 0.62] },
   suv: { make: suv, lamps: [0.95, 0.7], paints: PAINTS },
@@ -94,7 +96,7 @@ export function drawTraffic(scene, traffic, city, scale = 1, params = {}) {
   const glass = copies(scene, new THREE.PlaneGeometry(1, 1).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial(), LENSES);
   const shine = copies(scene, new THREE.PlaneGeometry(2, 2), haloMaterial(), LENSES); shine.renderOrder = 2;
 
-  const o = new THREE.Object3D(); const colour = new THREE.Color(); const spot = new THREE.Matrix4(); let due = 0;
+  const o = new THREE.Object3D(); const colour = new THREE.Color(); const spot = new THREE.Matrix4(); const chassis = new THREE.Matrix4(); let due = 0;
   const raw = (hex, k = 1) => colour.setHex(hex, THREE.LinearSRGBColorSpace).multiplyScalar(k); // the glow shaders write their colour as it is
   const add = (mesh, c) => { mesh.setMatrixAt(mesh.count, o.matrix); mesh.setColorAt(mesh.count++, c); };
   const done = (mesh) => { mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; };
@@ -144,15 +146,15 @@ export function drawTraffic(scene, traffic, city, scale = 1, params = {}) {
         glow(halos, e[12], e[13], e[14], 2.5, raw(0xff8d14, 1.2));
       }
       if (c.responding && !flying && c.state === 'drive') beacons(o.matrix, KINDS[c.kind], time, params.emergencyFlashes ?? 1);
-      if (flying) continue; o.rotation.set(0, turn, 0, 'YXZ'); // its lamps go dark while it is in the air
+      if (flying) continue; // its lamps go dark while it is in the air
+      chassis.copy(o.matrix); // Mount all four lenses on the same slope as the body.
       const out = c.state !== 'drive'; const blink = out && (time * 1.4 + c.id * 0.37) % 1 < 0.5; const dead = c.state === 'wreck';
       for (const end of [-1, 1]) for (const s of [-side, side]) {
         const offset = end > 0 ? front : -long;
-        const px = cx + fx * offset - fz * s; const pz = cz + fz * offset + fx * s;
-        o.position.set(px, height(px, pz) + up, pz); o.updateMatrix(); add(lamps, colour.setHex(out ? (blink ? 0xffb43a : 0x4a2430) : end > 0 ? 0xffe6b0 : c.braking ? 0xff8a70 : 0xe03840));
+        o.position.set(offset, up, s).applyMatrix4(chassis); o.updateMatrix(); add(lamps, colour.setHex(out ? (blink ? 0xffb43a : 0x4a2430) : end > 0 ? 0xffe6b0 : c.braking ? 0xff8a70 : 0xe03840));
         if (out && !blink) continue;
         const size = out ? 1.6 : end > 0 ? 1.7 : c.braking ? 1.6 : 1.1;
-        glow(halos, px + fx * 0.1 * end, o.position.y, pz + fz * 0.1 * end, size, out ? raw(0xff9020, 0.9) : end > 0 ? raw(0xffc880, 0.6) : raw(0xff3038, c.braking ? 1 : 0.6));
+        glow(halos, o.position.x + fx * 0.1 * end, o.position.y, o.position.z + fz * 0.1 * end, size, out ? raw(0xff9020, 0.9) : end > 0 ? raw(0xffc880, 0.6) : raw(0xff3038, c.braking ? 1 : 0.6));
       }
       if (dead) continue;
       o.position.set(cx + fx * (long + 4.4), 0.05, cz + fz * (long + 4.4)); o.position.y += height(o.position.x, o.position.z); align(o, height, o.position.x, o.position.z, turn); o.scale.set(6, 1, 3.4); o.updateMatrix(); add(ground, raw(0xc88050, 0.62));

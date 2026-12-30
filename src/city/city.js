@@ -8,7 +8,7 @@ import { createCrossings, drawCrossings } from './crossings.js';
 import bridgesUrl from './bridges.json?url';
 import { PARAMS } from '../params.js';
 import { readTile, isTile, UNIT, PROP } from './format.js';
-import { createModels, propMaterial, LAMP, LAMP_HEAD, CAR, PAINTS } from './models.js';
+import { createModels, propMaterial, LAMP, LAMP_HEAD, CAR, PAINTS, setParkedShape } from './models.js';
 import { splitBanks, bankMaterial } from './banks.js';
 import { createHalos, haloMaterial, poolMaterial } from './glow.js';
 import { createSurface } from './surface.js';
@@ -148,8 +148,10 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
         if (type === PROP.CONE) drawn.set(loose[i], { many, i, x: info.x, z: info.z });
         const post = posts.get(p); if (post) drawn.set(post, { where, i });
         if (type !== CAR) return;
+        setParkedShape(many, i, parked[i]);
         many.setColorAt(i, colour.setHex(PAINTS[p.variant % PAINTS.length])); drawn.set(parked[i], { many, i, x: info.x, z: info.z });
       });
+      if (type === CAR) many.morphTexture.needsUpdate = true;
       many.computeBoundingSphere(); if (type === CAR || type === PROP.CONE) many.boundingSphere.radius += 40; group.add(many); // room to be shoved around
       if (type === LAMP) {
         const glow = new THREE.InstancedMesh(pool, pools, mine.length);
