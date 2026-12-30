@@ -40,7 +40,7 @@ def lines(feature):
 
 def alignment(line, street):
     if street is None:
-        return None, None
+        return None, None, None
     # Relative to the cycling line's digitization, not necessarily travel.
     samples = []
     for fraction in (0.25, 0.5, 0.75):
@@ -57,7 +57,10 @@ def alignment(line, street):
             side = 'right'
         if all(c < 0 for _, c in samples):
             side = 'left'
-    return side, offset
+    # Orientation of the road reference relative to the stored point order.
+    start, end = (street.project(line.interpolate(f, normalized=True)) for f in (0.25, 0.75))
+    orientation = None if abs(end-start) < line.length * 0.25 else (1 if end > start else -1)
+    return side, offset, orientation
 
 
 def generate(mtl, base, south):
@@ -86,7 +89,8 @@ def generate(mtl, base, south):
                          a['NBR_VOIE'], a['SEPARATEUR_CODE'], a['REV_AVANCEMENT_CODE'],
                          a['SAISONS4'], a['PROTEGE_4S'], a['ROUTE_VERTE'], a['SAS_VELO'],
                          a['COMPTEUR_CYLISTE'], a['AFFICHEUR_DYNAMIQUE'], a['LONGUEUR'],
-                         road['properties']['SENS_CIR'] if road else None]
+                         road['properties']['SENS_CIR'] if road else None,
+                         a['NOM_ARR_VILLE_CODE'], a['VILLE_MTL'], a['AVANCEMENT_CODE']]
             else:
                 key = 'lg-' + hashlib.sha256(json.dumps(f['geometry'], sort_keys=True).encode()).hexdigest()[:16]
                 street = None

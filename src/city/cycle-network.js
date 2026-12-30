@@ -10,9 +10,9 @@ const southTypes = {
 const flag = value => value === 'Oui' ? true : value === 'Non' ? false : null;
 
 function unpack({ labels, rows }) {
-  return rows.map(([key, part, attrs, side, offset, xy]) => {
+  return rows.map(([key, part, attrs, side, offset, orientation, xy]) => {
     const [street, streetId, borough, type, subtype, lanes, separator, revStatus, winter, protectedWinter,
-      routeVerte, bikeBox, counter, display, length, streetDirection] = attrs;
+      routeVerte, bikeBox, counter, display, length, streetDirection, boroughCode, city, status] = attrs;
     const south = key.startsWith('lg-');
     const typeLabel = south ? type : labels.TYPE_VOIE[type];
     const points = [];
@@ -27,7 +27,8 @@ function unpack({ labels, rows }) {
       kind: (south ? southTypes : types)[type] ?? 'other', points, type, typeLabel, subtype,
       subtypeLabel: south ? subtype : labels.TYPE_VOIE2[subtype] ?? null,
       separator: separator ?? null, separatorLabel: labels.SEPARATEUR[separator] ?? null,
-      lanes: lanes ?? null, streetDirection: streetDirection ?? null, side, offset,
+      lanes: lanes ?? null, streetDirection: streetDirection ?? null, orientation, side, offset,
+      boroughCode: boroughCode ?? null, inMontreal: flag(city), status: status ?? null,
       rev: ['PE', 'TR', 'EV', 'TM'].includes(revStatus), revStatus: revStatus ?? null,
       revLabel: labels.REV_AVANCEMENT[revStatus] ?? null, winter: flag(winter),
       protectedWinter: flag(protectedWinter), routeVerte: flag(routeVerte), bikeBox: flag(bikeBox),
