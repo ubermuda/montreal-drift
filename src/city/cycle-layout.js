@@ -36,13 +36,42 @@ function edges(points, fields) {
   return list;
 }
 
+// Géobase sometimes splits a short median into two one-way lines while
+// the tile has a single street. Match its axis only when both branches
+// share the exact same ends and stay on opposite sides of that axis.
+function medianPairs(rows) {
+  const pairs = new Map(), branches = new Map();
+  for (const row of rows) {
+    if (!row.rev || row.kind!=='protected' || row.subtype!=='40' || row.lanes!==2 || !row.orientation || !row.streetDirection) continue;
+    const [x,z]=row.points[0], [u,v]=row.points.at(-1);
+    const length=Math.hypot(u-x,v-z);
+    if (!length || length>70 || row.points.length<3) continue;
+    const direction=row.orientation*row.streetDirection;
+    if (!row.points.slice(1,-1).every(([a,b]) => {
+      const offset=direction*((u-x)*(b-z)-(v-z)*(a-x))/length;
+      return offset>0 && offset<5;
+    })) continue;
+    const key=[row.name,x,z,u,v].join('|');
+    const other=branches.get(key);
+    if (other && other.orientation*other.streetDirection===-direction) {
+      pairs.set(row,other);
+      pairs.set(other,row);
+    }
+    branches.set(key,row);
+  }
+  return pairs;
+}
+
 const key = (x,z) => Math.floor(x/250)*4096 + Math.floor(z/250);
 export function indexCycles(rows) {
-  const cells = new Map();
+  const cells = new Map(), pairs = medianPairs(rows);
   for (const row of rows) {
     const mode = alignment(row);
     if (!mode) continue;
-    for (const e of edges(row.points,{ row,mode })) {
+    const opposite = pairs.get(row);
+    if (opposite && row.orientation*row.streetDirection<0) continue;
+    const points = opposite ? [row.points[0],row.points.at(-1)] : row.points;
+    for (const e of edges(points,{ row,mode,opposite })) {
       for (let x=Math.floor((Math.min(e.x,e.u)-20)/250)*250; x<=Math.max(e.x,e.u)+20; x+=250) {
         for (let z=Math.floor((Math.min(e.z,e.v)-20)/250)*250; z<=Math.max(e.z,e.v)+20; z+=250) {
           const k = key(x,z);
@@ -68,6 +97,7 @@ function match(candidates,road,x,z) {
     if (e.mode === 'path' || Math.abs(dot(e,road)) < .96) continue;
     const d = distanceSquared(e,x,z);
     if (d >= best || d > (e.row.side ? road.half+1 : 2.5)**2) continue;
+    if (e.opposite && e.row.name!==road.name) continue;
     if (e.row.side && road.name && e.row.name !== road.name) continue;
     nearest = e; best = d;
   }
@@ -104,21 +134,40 @@ function streetEdges(tile) {
 // Reserve only well-supported paired lanes, never the ambiguous single side.
 export function reserveCycleLanes(candidates,tile,info) {
   if (!candidates?.some(e => e.mode==='paired') || !tile.props.some(p=>p.type===PROP.CAR)) return;
-  const roads = streetEdges(tile).filter(e => e.half>=4.9 && !skipRoad(e));
+  const roads = streetEdges(tile);
   tile.props = tile.props.filter(p => {
     if (p.type!==PROP.CAR) return true;
     const x=p.x+info.x, z=p.z+info.z;
     return !roads.some(e => {
+      if (skipRoad(e) || e.half<4.9) return false;
       const along = (x-e.x)*e.dx+(z-e.z)*e.dz;
       const across = Math.abs((z-e.z)*e.dx-(x-e.x)*e.dz);
       if (along<0 || along>e.length || across>e.half+.5 || across<e.half-3.7) return false;
       const hit = match(candidates,e,e.x+along*e.dx,e.z+along*e.dz);
-      return hit?.mode==='paired' && hit.row.winter===true;
+      return hit?.mode==='paired' && hit.row.winter===true && stripWidth(hit,roads,e,along)>0;
     });
   });
 }
 
 const skipRoad = e => ['service','motorway','trunk','raceway'].includes(e.kind);
+
+// An 11 m REV street has travel lines 2.55 m from the axis. Allow
+// another 1.15 m for the car and rounded map coordinates, even in tapers.
+export const innerLimit = row => row.rev ? 3.7 : 3;
+
+function stripWidth({row,mode},roads,e,along) {
+  const width = Math.min(row.kind==='lane' ? 1.6 : 2.05, e.half-.55-innerLimit(row));
+  if (width+1e-6 < (row.rev ? 1.25 : 1.35)) return 0;
+
+  // A one-way branch beside another carriageway cannot support a
+  // mirrored pair. At Rosemont that would cover the outside motor lane.
+  if (mode==='paired' && row.rev && row.streetDirection) {
+    const x=e.x+along*e.dx, z=e.z+along*e.dz;
+    if (roads.some(other => other!==e && other.name===e.name && Math.abs(dot(e,other))>.9 &&
+      distanceSquared(other,x,z)<12**2 && Math.abs((other.z-z)*e.dx-(other.x-x)*e.dz)>4)) return 0;
+  }
+  return width;
+}
 
 export function cycleStrips(candidates,tile,info,blocked) {
   const strips = [];
@@ -197,15 +246,14 @@ export function cycleStrips(candidates,tile,info,blocked) {
         place(e,row,s,t,0,1.7,paint.shared);
         continue;
       }
-      // Keep at least 6 m clear through the middle for motor traffic.
-      const width = Math.min(row.kind==='lane' ? 1.6 : 2.05, e.half-3.55);
-      if (width<1.35) continue;
+      const width = stripWidth(hit,roads,e,mid);
+      if (!width) continue;
       const buffer = ['M','D','S','J','C'].includes(row.separator);
       const style = row.rev ? paint.rev : buffer ? paint.buffer : paint[row.kind];
       const sign = (mode==='left' ? -1 : 1)*Math.sign(dot(hit,e));
       const offset = sign*(e.half-width/2-.55);
       place(e,row,s,t,offset,width,style);
-      if (mode==='paired') place(e,row,s,t,-offset,width,style);
+      if (mode==='paired') place(e,hit.opposite ?? row,s,t,-offset,width,style);
     }
   }
   for (const e of candidates) {
