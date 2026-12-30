@@ -3,6 +3,8 @@ import { panetCollision } from './panet-portals.js';
 import * as THREE from 'three';
 import { dressWalls, readFacades } from './facade.js';
 import facadeUrl from './facades.bin?url';
+import { createHorizon, setHorizon } from './horizon.js';
+import skylineUrl from './skyline.bin?url';
 import gridUrl from './montreal.bin?url';
 import { terrain, drape, liftGeometry, align } from './elevation.js';
 import { createCrossings, drawCrossings } from './crossings.js';
@@ -84,7 +86,7 @@ function createShore(cells, tile, material) {
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { camera, url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, roads, railTracks] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, roads, railTracks, skyline] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
@@ -95,6 +97,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     fetch(new URL('./sports.json', import.meta.url)).then(r => r.json()).catch(() => ({})),
     loadRoadSurfaces().catch(() => ({ ways:[] })),
     loadRailTracks().catch(() => []),
+    fetch(skylineUrl).then(r => r.ok ? r.arrayBuffer() : new ArrayBuffer(0)).catch(() => new ArrayBuffer(0)),
   ]);
   const finishRoad = roadFinishes(roads.ways, map.tileSize);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
@@ -113,6 +116,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const span = (k, side) => Math[side < 0 ? 'min' : 'max'](...map.tiles.map((t) => t[k] + (side * map.tileSize) / 2));
   const bounds = { x0: span('x', -1), z0: span('z', -1), x1: span('x', 1), z1: span('z', 1) }; // metres, before any stretching
   const drawnMap = onMap?.(bounds, map); // draws each tile on the minimap as it arrives
+  const background = createHorizon(root, skyline, terrain(new Uint16Array(grid)), scale);
   const showLandmarks = createLandmarks(root, map.landmarks, scale, ground); createStores(root, url, ground); const buildings = createBuildings(root, scale, plain, ground);
   const models = createModels(); const surface = createSurface(); const props = propMaterial(); const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
   drawCrossings(root, bridge, surface.deckMaterial);
@@ -292,7 +296,12 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     /** Call every frame: brings in the tiles ahead, drops those behind, and hides the ones that the fog hides anyway. */
     update(x, z, see, carX = x, carZ = z) {
       stream.resize(around(see)); stream.update(carX, carZ); stats.total = stream.wanted(); if (filled && stream.ready(carX, carZ, Math.min(see, 480))) { filled(); filled = null; }
-      for (const { result: t } of stream.built.values()) t.group.visible = Math.hypot(t.x - x, t.z - z) < see + reach; trees.update(camera); showLandmarks(x, z, see, performance.now() / 1000); buildings.update(x, z, see, around(see).near);
+      const horizon = setHorizon(camera, scale, see, scene.fog.far);
+      background(x, z, see, horizon);
+      for (const { result: t } of stream.built.values()) t.group.visible = Math.hypot(t.x - x, t.z - z) < see + reach;
+      trees.update(camera);
+      showLandmarks(x, z, see, performance.now() / 1000, horizon);
+      buildings.update(x, z, see, around(see).near);
     },
     /** Redraw everything that was hit; alpha blends between the last two physics steps. */
     moveLoose(alpha, time) {

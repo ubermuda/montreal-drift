@@ -7,11 +7,12 @@ const SUN = new THREE.Vector3(-0.74, 0.62, 0.42).normalize(); // the glow is in 
 export function createSky(scene) {
   const direction = SUN.clone();
   scene.fog = new THREE.Fog(0x7d4a8e, 50, 480);
+  const horizon = new THREE.Color().copyLinearToSRGB(scene.fog.color);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: 0 }, sun: { value: new THREE.Vector2(SUN.x, SUN.z).normalize() },
-      day: { value: 0 }, night: { value: 0 }, cover: { value: 0 }, altitude: { value: 0 } },
+      horizon: { value: horizon }, day: { value: 0 }, night: { value: 0 }, cover: { value: 0 }, altitude: { value: 0 } },
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 d; uniform float t, day, night, cover, altitude; uniform vec2 sun;
+    fragmentShader: `varying vec3 d; uniform float t, day, night, cover, altitude; uniform vec2 sun; uniform vec3 horizon;
       float hash(vec2 p){ p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }
@@ -32,7 +33,8 @@ export function createSky(scene) {
         c += vec3(.13, .07, .15) * smoothstep(.45, .8, cloud) * smoothstep(.02, .2, h) * (1.0 - .5 * h);
         vec3 grey = mix(vec3(.53,.44,.6), vec3(.73,.77,.83), day);
         c = mix(c, mix(grey,vec3(.19,.17,.29),night) * (.7 + .45*cloud), .83*cover);
-        gl_FragColor = vec4(c, 1.0);
+        // Carry the weather tint up from the distant terrain, even offshore.
+        gl_FragColor = vec4(mix(horizon, c, smoothstep(-.015, .075, h)), 1.0);
       }`,
   }));
   sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
@@ -84,6 +86,7 @@ export function createSky(scene) {
     ambient.color.setHex(0x9ba0ee).lerp(new THREE.Color(0xd9eaff), day).lerp(new THREE.Color(0x8388ce), night);
     ambient.intensity = 2.1 + .36 * day - .86 * night;
     scene.fog.color.setHex(0x7d4a8e).lerp(new THREE.Color(0xc4d7e7), day).lerp(new THREE.Color(0x241e49), night);
+    horizon.copyLinearToSRGB(scene.fog.color);
     visibility = fog ? .38 : 1;
     scene.fog.far = SEE.value * visibility;
     snow.visible = density > 0; snow.geometry.setDrawRange(0, Math.round(N * density));
