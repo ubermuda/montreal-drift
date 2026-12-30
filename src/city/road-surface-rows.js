@@ -8,7 +8,7 @@ const count = n => n.toLocaleString('en-CA');
 
 export function surfaceRows({ways, date}, areaFor) {
   return ways.map(([id,name,surface,,x,z,motor]) => {
-    const label = labels[finishes[surface]];
+    const label = surface === 'compacted' ? 'Estimated dirt finish' : labels[finishes[surface]];
     const present = matched.has(id);
     const source = 'https://www.openstreetmap.org/way/' + id;
     const evidence = ['OSM surface=' + surface + ' · ' + date.slice(0,10),source];
@@ -20,7 +20,7 @@ export function surfaceRows({ways, date}, areaFor) {
     }
     const appearance = ['Approximate midpoint. Colour, grain, snow and boundaries are estimates. No change to grip or routing.',
       present ? 'Matched at least one existing ground face or path strip. Partial gaps are possible.' :
-        'No match verified in the checked tiles. The segment may be outside the sample.'];
+        'No match verified in the checked tiles. Boundaries, short segments and changed streets may not match.'];
     if (surface === 'compacted') appearance.push('Compaction is mapped. Exact soil and aggregate content are unknown.');
     if (surface === 'unpaved') appearance.push('The source does not specify dirt or gravel.');
     return {
