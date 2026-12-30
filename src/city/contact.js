@@ -118,7 +118,10 @@ export function contact(car, old, height, dt, worldScale = 1) {
     // A full ledge releases immediately. For smaller changes require
     // sustained separation, so a single low sample cannot take steering away.
     flying = gap > 1;
-    if (!flying && vy-slopeSpeed > 2.2) {
+    // Short road decks use straight profile sections meeting at a sharp
+    // crown. Absorb the extra closing-rate change on ordinary deck grades.
+    const crown = car.deck > 0 && Math.max(Math.abs(vy),Math.abs(slopeSpeed)) <= .14*speed;
+    if (!flying && vy-slopeSpeed > (crown ? 4 : 2.2)) {
       const horizon = .12;
       const ax = dx*horizon/dt, az = dz*horizon/dt;
       const ahead = height(car.x+ax, car.z+az);
