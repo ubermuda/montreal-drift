@@ -105,15 +105,38 @@ export function drawYards(s,info,ground,corners,sizes) {
     slab(u,u+.7,v,v+.82,0,1,0x3b655b,cedar,true);
     slab(u-.05,u+.75,v-.05,v+.87,1,1.08,cedar,C.snow);
   }
+  // Bowed ornamental grasses on both sides of the Bō walk.
+  function grass(u,v,length) {
+    for (let i=0;i<length*6;i++) {
+      const a=u+i/6, b=v+.18*Math.sin(i*4.8);
+      if (!owns(info,a,b)) continue;
+      const high=.39+.26*Math.cos(i*6.71);
+      for(const d of [-1,1]) {
+        const blade=[pt(a-.095,b,0),pt(a+.095,b,0),pt(a+d*.23,b+.14,high)];
+        for (const z of [-1,1]) s.face(blade,[0,0,z],i%2?0x9d815e:0xb6986e);
+      }
+    }
+  }
+  grass(132,11.5,11.5);
+  grass(148,11.6,5);
+  grass(106.6,12.1,3.2);
+  grass(270.4,74.25,5.2);
+  // Short, gated black mesh return between the garage and first duplex.
+  for (let v=13;v<24;v+=2) {
+    if (!owns(info,189,v)) continue;
+    s.bar(pt(189,v,0),pt(189,v,1.56),.033,iron);
+    for(const y of [.14,1.54]) s.bar(pt(189,v,y),pt(189,v+2,y),.024,iron);
+    body(188.96,189.04,v,v+2);
+  }
   // Iron front fences stop at the lower door paths and upper flights.
-  for (const [a,b] of [[213.3,215.9],[217.7,220.6],[236.2,238.9],[240.7,241.35],
-    [243.7,246.45],[248.2,248.9],[251.4,254.1],[255.9,256.8]]) rail(a,b,8.75);
+  for (const [a,b] of [[215.15,215.95],[217.7,220.6],[236.2,238.9],
+    [243.7,246.45],[251.4,254.1]]) rail(a,b,8.75);
   hedge(197.7,199.4,9.9);
   hedge(265.3,268.7,9.2);
   hedge(274,281.9,9.4);
   for (const u of [183.4,189.5,196.7,207,218,233,247,261.5]) hedge(u,u+1.6,74.65,.82);
   for (const v of [36,48.5,60.8,73.1]) {
-    slab(292.05,292.9,v-.62,v+.62,-.05,.95,cedar,C.snow,true);
+    slab(292.98,293.62,v-.37,v+.37,-.05,.92,cedar,C.snow,true);
   }
 
   // Viau blind parking court. Screen beside the driveway, shelter toward Ontario.
@@ -128,6 +151,11 @@ export function drawYards(s,info,ground,corners,sizes) {
   slab(280.4,283.85,79.95,80.42,.34,.49,C.dark,C.trim,true);
   for (const u of [280.55,283.55]) slab(u,u+.09,80.12,80.22,-.02,.35,C.dark,C.tin);
 
+  // The blind Viau lot ends beside the lane, separated by planting.
+  for (let i=0;i<16;i++) {
+    const v=32+i*1.5;
+    slab(264.15,264.78,v,v+1.48,-.06,1.05+.15*Math.sin(i),cedar,C.snow,true);
+  }
   // Back gates at the duplexes, low pale panels, a padlocked steel fence
   // behind Bō. Leave the three garage doors and the travel strip clear.
   for (const [start,end] of [[107,184.5],[190.6,221.4],[235.6,240],[244,258.6]]) {
@@ -167,9 +195,20 @@ export function drawYards(s,info,ground,corners,sizes) {
     const wave=t=>261.7-.011*t+.36*Math.sin(.74*t);
     mark(wave(i/2+8),i/2+8,wave(i/2+8.5),i/2+8.5,.096,C.copper);
   }
+  for (const v of [10,11.4,13,16.5,17,21,23.5]) {
+    const u=261.66+.39*Math.sin(.74*v)+.38;
+    if (!owns(info,u,v)) continue;
+    const r=.095+.052*Math.sin(v*3);
+    s.face(Array.from({length:7},(_,i)=>pt(u+r*Math.sin(i*.898),v+r*Math.cos(i*.898),.026)),[0,1,0],C.copper);
+  }
   for (const u of [132,146,159,175,201,214,229,244]) {
     slab(u,u+1.45,45.6,46.22,-.04,.56,C.wood,C.snow,true);
-    for(let i=0;i<5;i++) mark(u+i*.27,45.5,u+i*.27+.27,45.5,.09,C.copper);
+    for(let i=0;i<5;i++) {
+      const v=45.59, a=u+i*.29;
+      if (!owns(info,a,v)) continue;
+      const h1=.27+.08*Math.sin(i*1.8),h2=.27+.08*Math.sin((i+1)*1.8);
+      s.face([pt(a,v,h1),pt(a+.29,v,h2),pt(a+.29,v,h2+.09),pt(a,v,h1+.09)],[0,0,1],C.copper);
+    }
     hedge(u+.1,u+1.4,47.2,.62);
   }
   for(let i=0;i<5;i++) {
