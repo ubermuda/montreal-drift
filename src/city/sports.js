@@ -4,14 +4,14 @@ import { drape } from './elevation.js';
 import { layout } from './sports-layout.js';
 import { outside } from './plain.js';
 import { UNIT } from './format.js';
-import fields from './sports.json' with { type: 'json' };
+
 
 const grass = 0, hard = 1, sand = 2, clay = 3, white = 4, steel = 5, orange = 6;
 const palette = [0x518766, 0x387e92, 0xd1ae83, 0xb06646, 0xfff8e5, 0x364254, 0xff653b];
 const snowy = [0xa7baca, 0x899ec0, 0xc4bbc6, 0xb69fa5, ...palette.slice(4)];
 const tau = 2 * Math.PI;
 
-export function createSports(ground) {
+export function createSports(ground, fields) {
   const snow = { value: 1 };
   const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true });
   material.onBeforeCompile = shader => {
@@ -32,8 +32,8 @@ export function createSports(ground) {
     const ring = Array.from({ length: points.length/2 }, (_,i) => points.slice(2*i,2*i+2));
     const xs = ring.map(p => p[0]), zs = ring.map(p => p[1]);
     const tile = v => Math.floor(v/250)*250+125;
-    for (let x=tile(Math.min(...xs));x<=Math.max(...xs);x+=250) {
-      for (let z=tile(Math.min(...zs));z<=Math.max(...zs);z+=250) {
+    for (let x=tile(Math.min(...xs));x<=tile(Math.max(...xs));x+=250) {
+      for (let z=tile(Math.min(...zs));z<=tile(Math.max(...zs));z+=250) {
         const key = String([x,z]);
         if (!footprints.has(key)) footprints.set(key,[]);
         footprints.get(key).push(ring);

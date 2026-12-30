@@ -69,7 +69,7 @@ const around = (see) => { const near = Math.max(1000, see + 300); return { fetch
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes, network, furniture] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes, network, furniture, fields] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
@@ -77,6 +77,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     fetch(facadeUrl).then((r) => r.arrayBuffer()).then(readFacades).catch(() => () => undefined),
     loadCycleNetwork().catch(() => []),
     loadFurniture(),
+    fetch(new URL('./sports.json', import.meta.url)).then(r => r.json()).catch(() => ({})),
   ]);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
   map.attribution += ' · Bus stop clearances derived from STM (CC BY 4.0)';
@@ -99,7 +100,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge, params);
   const sidewalks = new Set();
-  const sports = createSports(ground);
+  const sports = createSports(ground, fields);
   const bixi = createBixi(props, ground, scale, solids, sidewalks);
   const addSigns = await createSigns(map.tileSize).catch(() => null);
   const cycles = createCycleTracks(network, ground, (x,z) => bridge.onDeck(x,z,2) || solids.indoors(x*scale,z*scale));
