@@ -181,9 +181,20 @@ def municipal(folder):
             yield stamps[filename], dict(type=source, id=key, lon=float(lon), lat=float(lat), tags=tags), clean(name), clean(kind)
 
 
+def branch_group(key):
+    # Use short keys only for candidate lookup. Matching still checks the address.
+    return re.sub(r'^(?:boulangerie|patisserie|pharmacie|epicerie|depanneur|librairie|brasserie)(?=.{5})', '', key)
+
+
 def same_branch(a, b):
     if a['nameKey'] != b['nameKey']:
-        return False
+        # Require one unprefixed name. Pharmacy X and Bakery X are different.
+        if branch_group(a['nameKey']) not in (a['nameKey'], b['nameKey']):
+            return False
+        if a['type'] == b['type'] or not a['number'] or a['number'] != b['number']:
+            return False
+        if not a['street'] or a['street'] != b['street']:
+            return False
     if a['type'] != b['type'] and {a['type'], b['type']} & {'mtl', 'food'}:
         if any(a[k] and b[k] and a[k] != b[k] for k in ('unit', 'number')):
             return False
@@ -210,7 +221,7 @@ def same_branch(a, b):
 def distinct(rows):
     groups = defaultdict(list)
     for row in sorted(rows, key=lambda r: (BUSINESS_TYPES.index(r['type']), r['id'])):
-        matches = groups[row['nameKey']]
+        matches = groups[branch_group(row['nameKey'])]
         match = next((r for r in matches if same_branch(row, r)), None)
         if match is None:
             matches.append(row)

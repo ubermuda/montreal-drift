@@ -1,6 +1,6 @@
 # Business locations in the Compendium
 
-The December 2026 snapshot contains 41,524 location records in playable tiles, including the eight [modelled stores](stores.md). 37,300 have at least a street. These are leads for modelling. A named warehouse can identify a site without identifying its tenants. Office towers, industrial parks, upper floors, shared units and businesses outside Montréal’s municipal survey are particularly incomplete. No source verifies every current occupant.
+The December 2026 snapshot contains 41,441 location records in playable tiles, including the eight [modelled stores](stores.md). 37,217 have at least a street. These are leads for modelling. A named warehouse can identify a site without identifying its tenants. Office towers, industrial parks, upper floors, shared units and businesses outside Montréal’s municipal survey are particularly incomplete. No source verifies every current occupant.
 
 ## Sources and reuse
 
@@ -16,7 +16,7 @@ Use `await loadStores()` from **src/city/store-inventory.js** in the Compendium.
 
 IDs use `store:osm:<type>:<id>`, `store:mtl:<premise ID>` or `store:food:<business_id>`. They survive spelling and coordinate edits while the source identity persists. A premises ID can outlive a tenant. Replacement source IDs and changes to the preferred match need review on refresh. Positions use map metres, approximate area labels and mapped or municipal points. Way and relation centres can lie outside the premises.
 
-OSM takes priority over premises, then food records. Matching folds accents and case, removes some corporate suffixes, and compares distances. Between sources we accept up to 15 m or 50 m with equal civic numbers, rejecting conflicting numbers and units. Within a source we also consider levels, references and streets. Alternate keys and address origins stay in provenance. Nearby branches may still merge and aliases can remain separate. Conflicting labels are leads. Vacancies, inactive tags, private access, likely practitioner names, contact strings and domestic or mobile food categories are screened. Matching closed food records suppress older survey leads unless an open record exists. Operator changes alone do not establish closure. Source labels may contain eponymous trade names. Never add owner or contact data.
+OSM takes priority over premises, then food records. Matching folds accents and case, removes some corporate suffixes, and compares distances. Between sources we accept up to 15 m or 50 m with equal civic numbers, rejecting conflicting numbers and units. Selected extra prefixes such as Boulangerie require the same street and number. Within a source we also consider levels, references and streets. Alternate keys and address origins stay in provenance. Nearby branches may still merge and aliases can remain separate. Conflicting labels are leads. Vacancies, inactive tags, private access, likely practitioner names, contact strings and domestic or mobile food categories are screened. Matching closed food records suppress older survey leads unless an open record exists. Operator changes alone do not establish closure. Source labels may contain eponymous trade names. Never add owner or contact data.
 
 ## Refresh
 

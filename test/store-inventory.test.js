@@ -69,7 +69,9 @@ test('eight hand-modelled identities keep their sign, address and primary wall c
 });
 
 test('independent businesses, multiple branches and incomplete addresses are represented', () => {
-  assert.ok(rows.some(r => r.tenant === 'Fairmount Bagel' && r.address.startsWith('74 ')));
+  const bagels = rows.filter(r => /fairmount bagel/i.test(r.tenant));
+  assert.equal(bagels.filter(r => r.address.startsWith('74 ')).length, 1);
+  assert.ok(bagels.some(r => r.address.startsWith('65 ')));
   const cafes = rows.filter(r => r.tenant === 'Tim Hortons');
   assert.ok(new Set(cafes.map(r => r.address)).size > 20);
   assert.equal(cafes.filter(r => r.modeled).length, 1);
