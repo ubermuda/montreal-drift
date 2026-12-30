@@ -7,6 +7,8 @@ assert.ok(['127.0.0.1','localhost'].includes(base.hostname));
 const browser = await chromium.launch({ executablePath:process.env.CHROMIUM, args:['--mute-audio','--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({ hasTouch:true, serviceWorkers:'block' });
+  // Keep the English checks explicit. The initial language is French.
+  await page.addInitScript(() => localStorage.setItem('drift-welcome-language','en'));
   const errors = [], requests = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', route => {

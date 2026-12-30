@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { clip, short } from './minimap.js';
 import { createView } from './gps-view.js';
 
@@ -73,7 +74,7 @@ export function createGpsMap(canvas, minimap, car, roads, select) {
     const m = [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000].filter(d=>d*k<84).at(-1);
     if (!overview && !detail) {
       c.font = 'bold 12px system-ui'; c.fillStyle = cream;
-      c.fillText('Overview unavailable · zoom for streets',w/2,h-54,w-20);
+      c.fillText(t('Overview unavailable · zoom for streets', 'Aperçu indisponible · zoome pour voir les rues'),w/2,h-54,w-20);
     }
     c.fillStyle = ink; c.fillRect(7,h-38,100,31); c.fillStyle = cream;
     c.font = '600 12px system-ui'; c.textAlign = 'left';

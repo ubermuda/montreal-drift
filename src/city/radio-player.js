@@ -3,10 +3,10 @@ export const formats = '.mp3,.wav,.m4a,.ogg,.oga,.aac,.flac,.opus,.webm';
 
 // Published third-party player URLs from https://oldforge.tech/radio/
 const live = [
-  { name: 'Old Forge Global', genre: 'Classical, opera & vintage 78s', stream: 'https://radio.oldforge.tech/listen/global/radio.mp3' },
-  { name: 'Old Forge Piano', genre: 'Solo classical piano', stream: 'https://radio.oldforge.tech/listen/piano/radio.mp3' },
-  { name: 'Old Forge Sound System', genre: 'Instrumental dub & drum and bass', stream: 'https://radio.oldforge.tech/listen/dub/radio.mp3' },
-  { name: 'Old Forge Minimal', genre: 'Microhouse & minimal techno', stream: 'https://radio.oldforge.tech/listen/minimal/radio.mp3' },
+  { name: 'Old Forge Global', genre: 'Classical, opera & vintage 78s', genreFr: 'Classique, opéra et anciens 78 tours', stream: 'https://radio.oldforge.tech/listen/global/radio.mp3' },
+  { name: 'Old Forge Piano', genre: 'Solo classical piano', genreFr: 'Piano classique en solo', stream: 'https://radio.oldforge.tech/listen/piano/radio.mp3' },
+  { name: 'Old Forge Sound System', genre: 'Instrumental dub & drum and bass', genreFr: 'Dub instrumental et drum and bass', stream: 'https://radio.oldforge.tech/listen/dub/radio.mp3' },
+  { name: 'Old Forge Minimal', genre: 'Microhouse & minimal techno', genreFr: 'Microhouse et techno minimale', stream: 'https://radio.oldforge.tech/listen/minimal/radio.mp3' },
 ];
 
 const extensions = new Set(formats.split(','));
@@ -19,20 +19,20 @@ export function applyVolume(audio, level, muted) {
 
 // Plain media playback exposes MediaError codes and play() rejections, not
 // HTTP status or the listener's location. Never infer a regional block here.
-function playbackError(live, mediaError, rejection) {
-  const retry = live ? 'Retry or choose another station.' : 'Try another track or format.';
-  if (rejection?.name === 'NotAllowedError') return 'Your browser blocked playback. Allow audio for this site and try again.';
-  if (rejection?.name === 'AbortError' || mediaError?.code === 1) return 'Playback was interrupted. Try again.';
-  if (live && mediaError?.code === 2) return 'Network error. Check your connection and retry.';
-  if (mediaError?.code === 3) return 'Your browser couldn’t decode the audio. ' + retry;
-  if (mediaError?.code === 4 || rejection?.name === 'NotSupportedError') return 'Your browser couldn’t play this source. ' + retry;
-  return (live ? 'Couldn’t play this stream. ' : 'Playback failed. ') + retry;
+function playbackError(t, live, mediaError, rejection) {
+  const retry = live ? t('Retry or choose another station.', 'Réessaie ou choisis une autre station.') : t('Try another track or format.', 'Essaie une autre piste ou un autre format.');
+  if (rejection?.name === 'NotAllowedError') return t('Your browser blocked playback. Allow audio for this site and try again.', 'Ton navigateur a bloqué la lecture. Autorise le son pour ce site et réessaie.');
+  if (rejection?.name === 'AbortError' || mediaError?.code === 1) return t('Playback was interrupted. Try again.', 'La lecture a été interrompue. Réessaie.');
+  if (live && mediaError?.code === 2) return t('Network error. Check your connection and retry.', 'Erreur réseau. Vérifie ta connexion et réessaie.');
+  if (mediaError?.code === 3) return t('Your browser couldn’t decode the audio. ', 'Ton navigateur n’a pas pu décoder le son. ') + retry;
+  if (mediaError?.code === 4 || rejection?.name === 'NotSupportedError') return t('Your browser couldn’t play this source. ', 'Ton navigateur n’a pas pu lire cette source. ') + retry;
+  return (live ? t('Couldn’t play this stream. ', 'Impossible de lire ce flux. ') : t('Playback failed. ', 'La lecture a échoué. ')) + retry;
 }
 
-export function createPlayer(audio, render, urls = URL) {
+export function createPlayer(audio, render, urls = URL, t = en => en) {
   const stations = [...live];
   let station = stations[0], order = [], index = 0, shuffle = false, serial = 0;
-  let url, playing = false, error = '', attempt = 0;
+  let url, playing = false, errorMessage = null, attempt = 0;
 
   let timeout;
   audio.preload = 'none';
@@ -44,7 +44,7 @@ export function createPlayer(audio, render, urls = URL) {
     timeout = null;
     ++attempt;
     playing = false;
-    error = '';
+    errorMessage = null;
     if (!url) return;
     audio.pause();
     audio.removeAttribute('src');
@@ -55,13 +55,14 @@ export function createPlayer(audio, render, urls = URL) {
 
   function failed(message) {
     release();
-    error = message;
+    // Resolve on render so switching language never restarts a stream.
+    errorMessage = message;
     render();
   }
 
   function play() {
     if (!station) return;
-    error = '';
+    errorMessage = null;
     const request = ++attempt;
     if (!url) {
       url = station.stream || urls.createObjectURL(station.files[order[index]]);
@@ -70,14 +71,15 @@ export function createPlayer(audio, render, urls = URL) {
     playing = true;
     if (station.stream) buffering();
     audio.play().catch(reason => {
-      if (request === attempt) failed(playbackError(!!station.stream, audio.error, reason));
+      const mediaError = audio.error;
+      if (request === attempt) failed(() => playbackError(t, !!station.stream, mediaError, reason));
     });
     render();
   }
 
   function buffering() {
     if (!playing || !station.stream || timeout != null) return;
-    timeout = setTimeout(() => failed('No audio after 15 seconds. Retry or choose another station.'), 15000);
+    timeout = setTimeout(() => failed(() => t('No audio after 15 seconds. Retry or choose another station.', 'Aucun son après 15 secondes. Réessaie ou choisis une autre station.')), 15000);
     render();
   }
 
@@ -136,10 +138,10 @@ export function createPlayer(audio, render, urls = URL) {
   };
   audio.onended = () => {
     if (!audio.ended || !playing) return;
-    if (station.stream) failed('The stream ended. Retry or choose another station.');
+    if (station.stream) failed(() => t('The stream ended. Retry or choose another station.', 'La diffusion est terminée. Réessaie ou choisis une autre station.'));
     else step(1);
   };
-  audio.onerror = () => { if (url && audio.error) failed(playbackError(!!station.stream, audio.error)); };
+  audio.onerror = () => { const mediaError = audio.error; if (url && mediaError) failed(() => playbackError(t, !!station.stream, mediaError)); };
   audio.onpause = () => { if (playing && audio.paused && !audio.ended && !audio.error) pause(); };
 
   return {
@@ -149,7 +151,7 @@ export function createPlayer(audio, render, urls = URL) {
     get connecting() { return timeout != null; },
     get playing() { return playing; },
     get shuffle() { return shuffle; },
-    get error() { return error; },
+    get error() { return errorMessage?.() ?? ''; },
     add(name, selection) {
       const files = Array.from(selection).filter(f => f instanceof File &&
         extensions.has(f.name.slice(f.name.lastIndexOf('.')).toLowerCase()));

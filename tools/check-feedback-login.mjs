@@ -8,6 +8,8 @@ const browser = await chromium.launch({executablePath:process.env.CHROMIUM,args:
 try {
   const context = await browser.newContext({hasTouch:true,serviceWorkers:'block'});
   const page = await context.newPage();
+  // Keep the English checks explicit. The initial language is French.
+  await page.addInitScript(() => localStorage.setItem('drift-welcome-language','en'));
   const errors = [], reports = [];
   let login = null, status = 201;
   page.on('pageerror', error => errors.push(error.message));

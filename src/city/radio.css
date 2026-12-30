@@ -34,3 +34,8 @@
 #radio #radio-uk-note { margin: 6px 0 12px; }
 #radio-uk { width: 100%; }
 #radio-uk .ui-icon { margin-left: 5px; }
+
+@media (max-width: 390px) {
+  #radio-player > .line:first-child { flex-wrap: wrap; }
+  #radio-stations, #radio-new { flex-basis: 100%; }
+}

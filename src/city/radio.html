@@ -1,47 +1,47 @@
-<button id="radio-open" aria-haspopup="dialog" aria-keyshortcuts="J" aria-label="Open radio">
+<button id="radio-open" aria-haspopup="dialog" aria-keyshortcuts="J" aria-label="Open radio" data-fr-aria-label="Ouvrir la radio">
   <span>Radio</span><kbd>J</kbd>
 </button>
 <dialog id="radio" aria-labelledby="radio-title">
-  <header><strong id="radio-title">Radio</strong><button id="radio-close" aria-label="Close radio" autofocus></button></header>
+  <header><strong id="radio-title">Radio</strong><button id="radio-close" aria-label="Close radio" data-fr-aria-label="Fermer la radio" autofocus></button></header>
   <section id="radio-player" hidden>
     <div class="line">
       <select id="radio-stations" aria-label="Station"></select>
-      <button id="radio-new">Local files</button>
+      <button id="radio-new" data-fr="Fichiers locaux">Local files</button>
     </div>
     <div class="display">
       <small role="status" id="radio-state"></small>
       <strong id="radio-title-track" aria-live="polite"></strong>
       <div id="radio-error" role="alert"></div>
-      <progress value="0" max="1" aria-label="Track progress"></progress>
+      <progress value="0" max="1" aria-label="Track progress" data-fr-aria-label="Progression de la piste"></progress>
     </div>
     <div class="line transport">
       <button id="radio-prev" aria-label="Previous track" title="Previous track ([)"></button>
-      <button id="radio-play" class="primary" aria-keyshortcuts="K">Play</button>
+      <button id="radio-play" class="primary" aria-keyshortcuts="K" data-fr="Lecture">Play</button>
       <button id="radio-next" aria-label="Next track" title="Next track (])"></button>
     </div>
     <div class="line">
-      <button id="radio-mute">Mute</button>
-      <input type="range" id="radio-volume" aria-label="Radio volume" min="0" max="100">
+      <button id="radio-mute" data-fr="Sourdine">Mute</button>
+      <input type="range" id="radio-volume" aria-label="Radio volume" data-fr-aria-label="Volume de la radio" min="0" max="100">
       <output for="radio-volume"></output>
     </div>
     <details id="radio-external">
-      <summary>Old Forge UK <span>UK listeners only</span></summary>
-      <p id="radio-uk-note">Outside the UK, the player may show HTTP&nbsp;451 (unavailable for legal reasons). For worldwide listening, choose Global, Piano, Sound System or Minimal above.</p>
-      <button id="radio-uk" aria-describedby="radio-uk-note">Open UK player in a new tab</button>
+      <summary>Old Forge UK <span data-fr="Au Royaume-Uni seulement">UK listeners only</span></summary>
+      <p id="radio-uk-note" data-fr="Hors du Royaume-Uni, le lecteur peut afficher le code HTTP 451 (indisponible pour des raisons juridiques). Les stations Global, Piano, Sound System et Minimal sont accessibles partout dans le monde.">Outside the UK, the player may show HTTP&nbsp;451 (unavailable for legal reasons). For worldwide listening, choose Global, Piano, Sound System or Minimal above.</p>
+      <button id="radio-uk" aria-describedby="radio-uk-note" data-fr="Ouvrir le lecteur britannique dans un nouvel onglet">Open UK player in a new tab</button>
     </details>
     <div class="line" id="radio-library">
-      <select id="radio-tracks" aria-label="Play track"></select>
-      <button id="radio-mix" aria-pressed="false">Shuffle</button>
+      <select id="radio-tracks" aria-label="Play track" data-fr-aria-label="Écouter une piste"></select>
+      <button id="radio-mix" aria-pressed="false" data-fr="Aléatoire">Shuffle</button>
     </div>
-    <button id="radio-remove">Remove station</button>
-    <small class="shortcuts">K play / stop · [ ] stations · J close</small>
+    <button id="radio-remove" data-fr="Supprimer la station">Remove station</button>
+    <small class="shortcuts" data-fr="K lecture / arrêt · [ ] stations · J fermer">K play / stop · [ ] stations · J close</small>
   </section>
   <section id="radio-add">
-    <label for="radio-name">Station name or genre</label>
-    <input type="text" id="radio-name" maxlength="48" autocomplete="off" spellcheck="false" placeholder="e.g. Late night jazz">
+    <label for="radio-name" data-fr="Nom de la station ou genre">Station name or genre</label>
+    <input type="text" id="radio-name" maxlength="48" autocomplete="off" spellcheck="false" placeholder="e.g. Late night jazz" data-fr-placeholder="Ex. Jazz de nuit">
     <input type="file" hidden multiple id="radio-files">
-    <div class="line"><button id="radio-cancel">Cancel</button><button id="radio-pick" class="primary">Choose audio files</button></div>
-    <p>Choose one or more tracks. Files stay on this device. Reloading clears local stations.</p>
+    <div class="line"><button id="radio-cancel" data-fr="Annuler">Cancel</button><button id="radio-pick" class="primary" data-fr="Choisir des fichiers audio">Choose audio files</button></div>
+    <p data-fr="Choisis une ou plusieurs pistes. Les fichiers restent sur cet appareil. Recharger la page efface les stations locales.">Choose one or more tracks. Files stay on this device. Reloading clears local stations.</p>
     <div id="radio-file-error" role="alert"></div>
   </section>
 </dialog>

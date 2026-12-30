@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { LogIn, LogOut, RefreshCw } from 'lucide';
 import { icon } from '../icons.js';
 
@@ -14,12 +15,14 @@ async function session(action = 'session') {
   return state;
 }
 
+class LoginError extends Error {}
+
 // The popup gets an empty form, never the issue or its screenshot. A callback
 // can prompt a session refresh but cannot supply the publishing identity.
 function signIn(dialog) {
   const target = 'mtl-login-' + crypto.randomUUID();
   const popup = window.open('about:blank', target, 'popup,width=550,height=720');
-  if (!popup) throw Error('Allow popups to sign in with GitHub.');
+  if (!popup) throw new LoginError(t('Allow popups to sign in with GitHub.', 'Autorise les fenêtres contextuelles pour te connecter à GitHub.'));
   const form = document.createElement('form');
   Object.assign(form, { method:'POST', action:'/api/github/login', target, hidden:true });
   document.body.append(form);
@@ -34,7 +37,7 @@ function signIn(dialog) {
       window.removeEventListener('message', message);
       dialog.removeEventListener('close', cancel);
       if (login) resolve({available:true,login});
-      else reject(Error('Sign-in was not completed. Your report is still here.'));
+      else reject(new LoginError(t('Sign-in was not completed. Your report is still here.', 'La connexion a échoué. Ton signalement est toujours ici.')));
     }
     const cancel = () => finish(null);
     async function check() {
@@ -68,13 +71,13 @@ export function feedbackAccount(dialog, changed) {
   let state = null, pending = false, stale = false;
   function render() {
     const login = state?.login;
-    label.textContent = pending ? 'Checking publishing account…'
-      : login ? 'Posting as @' + login : state ? 'Posting through Montréal Drift' : 'Publishing account unavailable';
+    label.textContent = pending ? t('Checking publishing account…', 'Vérification du compte…')
+      : login ? t('Posting as @', 'Publication sous le nom @') + login : state ? t('Posting through Montréal Drift', 'Publication par Montréal Drift') : t('Publishing account unavailable', 'Compte de publication inaccessible');
     action.hidden = state?.available === false;
     action.disabled = pending;
-    if (stale || !state) action.replaceChildren(icon(RefreshCw), 'Check account');
-    else if (login) action.replaceChildren(icon(LogOut), 'Sign out');
-    else action.replaceChildren(icon(LogIn), 'Sign in with GitHub');
+    if (stale || !state) action.replaceChildren(icon(RefreshCw), t('Check account', 'Vérifier le compte'));
+    else if (login) action.replaceChildren(icon(LogOut), t('Sign out', 'Se déconnecter'));
+    else action.replaceChildren(icon(LogIn), t('Sign in with GitHub', 'Se connecter avec GitHub'));
     changed();
   }
   async function update(operation) {
@@ -85,7 +88,7 @@ export function feedbackAccount(dialog, changed) {
       state = await operation();
       stale = false;
     } catch (error) {
-      note.textContent = error.message || 'Could not check your account. Try again.';
+      note.textContent = (error instanceof LoginError && error.message) || t('Could not check your account. Try again.', 'Impossible de vérifier ton compte. Réessaie.');
       stale = true;
     }
     pending = false;

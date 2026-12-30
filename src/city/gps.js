@@ -1,3 +1,4 @@
+import { t, translate, onLanguageChange } from '../i18n.js';
 // The GPS. G opens a search box; the chosen place gets a route on the maps, arrows on the road, a beam of light where it is,
 // and a sign that says where to turn. Searching and route finding run in gps-worker.js; following the car is a few sums a frame.
 import {
@@ -5,6 +6,7 @@ import {
   Landmark, Map as MapIcon, MapPin, Navigation, ShoppingCart, Store, TrainFront, Undo2, X,
 } from 'lucide';
 import { icon } from '../icons.js';
+import { gpsNote } from './gps-text.js';
 import { align } from './elevation.js';
 import * as THREE from 'three';
 import { createFollower, spot } from './route.js';
@@ -19,8 +21,8 @@ const SIGNS = {
   ahead: ArrowUp, right: CornerUpRight, left: CornerUpLeft, 'bear-right': ArrowUpRight,
   'bear-left': ArrowUpLeft, back: Undo2, there: Flag,
 };
-const SAY = { right: 'Turn right', left: 'Turn left', 'bear-right': 'Keep right', 'bear-left': 'Keep left', back: 'Turn back' };
-const metres = (m) => (m < 95 ? `${Math.max(0, Math.round(m / 10) * 10)} m` : m < 975 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1)} km`);
+const directions = () => ({ right: t('Turn right', 'Tourne à droite'), left: t('Turn left', 'Tourne à gauche'), 'bear-right': t('Keep right', 'Garde la droite'), 'bear-left': t('Keep left', 'Garde la gauche'), back: t('Turn back', 'Fais demi-tour') });
+const metres = (m) => (m < 95 ? `${Math.max(0, Math.round(m / 10) * 10)} m` : m < 975 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1).replace('.', t('.', ','))} km`);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 function createWorker() {
@@ -65,12 +67,26 @@ function createMarks(scene, scale, height) {
 export function createGps({ scene, scale = 1, height, minimap, after, credit, more = [], resolveTeleport, teleport, cancelTeleport }) {
   const ask = createWorker(); const marks = createMarks(scene, scale, height); const car = { x: 0, z: 0, fx: 0, fz: -1 };
   let names = []; let loading = null; let to = null; let way = null; let follow = null; let busy = false; let asked = -9; let clock = 0; let trip = 0; let doneAt = Infinity;
-  const load = () => (loading ??= ask({ load: new URL(`${import.meta.env.BASE_URL}city/gps.json`, location.href).href, more }).then((r) => { names = r.names; credit?.append(` · ${r.attribution}`); return true; }));
+  let say = directions();
+  onLanguageChange(() => { say = directions(); });
+  const load = () => (loading ??= ask({ load: new URL(`${import.meta.env.BASE_URL}city/gps.json`, location.href).href, more }).then((r) => {
+    names = r.names;
+    if (credit) {
+      const source = el('span', {}, ' · ' + r.attribution);
+      source.dataset.fr = ' · ' + r.attribution.replace(/^Addresses:/, 'Adresses :');
+      translate(source);
+      credit.append(source);
+    }
+    return true;
+  }));
   Promise.resolve(after).then(load).catch(() => {});
 
   // --- The search box
   const input = el('input', { type: 'text', autocomplete: 'off', spellcheck: false, placeholder: 'Address, street or place' }); const list = el('ul', { id: 'gps-list' }); const note = el('p');
   for (const [k, v] of Object.entries({ role: 'combobox', 'aria-label': 'Where to?', 'aria-controls': 'gps-list', 'aria-autocomplete': 'list', 'aria-expanded': 'false', autocorrect: 'off', autocapitalize: 'off' })) input.setAttribute(k, v);
+  input.dataset.frPlaceholder = 'Adresse, rue ou lieu';
+  input.dataset.frAriaLabel = 'Où vas-tu?';
+  list.dataset.frAriaLabel = 'Lieux trouvés';
   input.setAttribute('aria-haspopup','grid');
   list.setAttribute('role','grid'); list.setAttribute('aria-label','Places found'); note.setAttribute('role','status');
   const action = (text, onclick, glyph) => {
@@ -83,16 +99,25 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   const dismiss = action('', close, X);
   dismiss.setAttribute('aria-label', 'Close');
   const header = el('div',{className:'gps-bar'},el('strong',{},'Where to?'),map,dismiss);
+  stop.dataset.fr = 'Arrêter le guidage';
+  map.dataset.fr = 'Voir la carte';
+  dismiss.dataset.frAriaLabel = 'Fermer';
+  header.querySelector('strong').dataset.fr = 'Où vas-tu?';
   const nearby = el('div',{id:'gps-nearby'});
   nearby.setAttribute('role','group'); nearby.setAttribute('aria-label','Find nearby');
-  for (const [label,glyph,query=label] of [
-    ['Metro stores', ShoppingCart, 'Metro supermarket'], ['IGA', ShoppingCart], ['Provigo', ShoppingCart],
-    ['Dépanneurs', Store], ['A&W', Hamburger], ['Second Cup', Coffee], ['Gas stations', Fuel],
-    ['Banks', Landmark], ['Caisses', Landmark], ['ATMs', Banknote], ['Métro stations', TrainFront],
+  nearby.dataset.frAriaLabel = 'À proximité';
+  for (const [label,glyph,fr=label] of [
+    ['Metro stores', ShoppingCart, 'Supermarchés Metro'], ['IGA', ShoppingCart], ['Provigo', ShoppingCart],
+    ['Dépanneurs', Store], ['A&W', Hamburger], ['Second Cup', Coffee], ['Gas stations', Fuel, 'Stations-service'],
+    ['Banks', Landmark, 'Banques'], ['Caisses', Landmark], ['ATMs', Banknote, 'Guichets'], ['Métro stations', TrainFront, 'Stations de métro'],
   ]) {
-    nearby.append(action(label, () => {
-      input.value = query; input.focus(); input.select(); input.dispatchEvent(new Event('input'));
-    }, glyph));
+    const option = action(label, () => {
+      input.value = t(label === 'Metro stores' ? 'Metro supermarket' : label, fr);
+      input.focus(); input.select(); input.dispatchEvent(new Event('input'));
+    }, glyph);
+    option.dataset.fr = fr;
+    if (label === 'Metro stores' || label === 'Métro stations') option.dataset.metro = '';
+    nearby.append(option);
   }
   const search = el('section',{},header,input,nearby,list,note,stop);
   const box = el('dialog',{id:'gps-find',hidden:true},search);
@@ -102,6 +127,7 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
     roads: async roads => { await load(); return ask({ roads }); },
     arrived: () => { finish(); close(); },
   });
+  translate(box);
   map.hidden = !picker;
   box.oncancel = e => { e.preventDefault(); close(); };
   const button = el('button', { id: 'gps-open', type: 'button', ariaLabel: 'GPS' }, icon(Navigation, 18), el('kbd', { textContent: 'G' }), el('span', { textContent:'GPS' })); const hint = el('span', {}, button);
@@ -113,7 +139,7 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
     items = found; input.setAttribute('aria-expanded', String(!!found.length));
     list.replaceChildren(...found.map((r, i) => {
       const route = action('', () => go(r));
-      route.append(el('b',{},r.label), el('small',{},r.note+' · '+metres(r.away)), el('span',{},icon(Navigation, 15),'Navigate'));
+      route.append(el('b',{},r.label), el('small',{},gpsNote(r.note)+' · '+metres(r.away)), el('span',{},icon(Navigation, 15),t('Navigate', 'Itinéraire')));
       const cell = button => {
         const node = el('div',{},button); node.setAttribute('role','gridcell'); return node;
       };
@@ -121,8 +147,8 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
       if (r.id) li.dataset.place = r.id;
       li.setAttribute('role','row');
       if (picker) {
-        const jump = action('Teleport', () => picker.open(r), MapPin);
-        jump.setAttribute('aria-label','Teleport to '+r.label+(r.id ? ' · '+r.note : ''));
+        const jump = action(t('Teleport', 'Téléporter'), () => picker.open(r), MapPin);
+        jump.setAttribute('aria-label',t('Teleport to ', 'Se téléporter à ')+r.label+(r.id ? ' · '+gpsNote(r.note) : ''));
         li.append(cell(jump));
       }
       li.onpointermove = e => { if (e.pointerType === 'mouse' && chosen !== i) pick(i); };
@@ -136,17 +162,17 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
     const metro = /^m[eé]tro$/i.test(query.trim());
     nearby.hidden = !!query.trim() && !metro;
     if (!nearby.hidden) for (const option of nearby.children) {
-      option.hidden = metro && !['Metro stores','Métro stations'].includes(option.textContent);
+      option.hidden = metro && !option.hasAttribute('data-metro');
     }
-    if (!query.trim()) { note.textContent = 'Pick a nearby stop or try an address like 1455 Peel.'; return; }
-    note.textContent = 'Searching…';
+    if (!query.trim()) { note.textContent = t('Pick a nearby stop or try an address like 1455 Peel.', 'Choisis un lieu à proximité ou entre une adresse comme 1455 Peel.'); return; }
+    note.textContent = t('Searching…', 'Recherche…');
     try {
-      if (!names.length) { note.textContent = 'Loading addresses…'; await load(); }
+      if (!names.length) { note.textContent = t('Loading addresses…', 'Chargement des adresses…'); await load(); }
       if (mine !== turn || box.hidden) return;
       const found = await ask({ search: { query, x: car.x, z: car.z } }); if (mine !== turn || box.hidden) return;
-      fill(found); note.textContent = found.length ? '' : /^\s*\d+\s*$/.test(query) ? 'Now the street name' : 'Nothing by that name on this map';
+      fill(found); note.textContent = found.length ? '' : /^\s*\d+\s*$/.test(query) ? t('Now the street name', 'Ajoute le nom de la rue') : t('Nothing by that name on this map', 'Aucun résultat sur la carte');
       if (!search.hidden && enter && found.length) go(found[0]);
-    } catch { if (mine === turn) { fill([]); note.textContent = 'The address list could not be loaded'; loading = null; } }
+    } catch { if (mine === turn) { fill([]); note.textContent = t('The address list could not be loaded', 'Impossible de charger les adresses'); loading = null; } }
   }
   let findingStart = false;
   function open() {
@@ -200,17 +226,17 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
 
   // --- Guiding
   function finish() { trip++; to = way = follow = null; busy = false; doneAt = Infinity; marks.show(null); minimap.route(null); sign.hidden = true; }
-  function go(place) { close(); finish(); to = place; asked = -9; tell('ahead', 'Finding the way', place.label, ''); }
+  function go(place) { close(); finish(); to = place; asked = -9; tell('ahead', t('Finding the way', 'Calcul de l’itinéraire…'), place.label, ''); }
   async function plan() {
     busy = true; asked = clock; const mine = trip;
     try {
       const found = await ask({ route: { x: car.x, z: car.z, fx: car.fx, fz: car.fz, to: { x: to.x, z: to.z, street: to.street } } }); if (mine !== trip) return;
-      if (!found) { finish(); tell('ahead', 'No way there', 'by road', ''); doneAt = clock + 4; return; }
+      if (!found) { finish(); tell('ahead', t('No way there', 'Destination inaccessible'), t('by road', 'par la route'), ''); doneAt = clock + 4; return; }
       way = Object.assign(found, { i: 0 }); follow = createFollower(way); marks.show(way); minimap.route(way);
-    } catch { if (mine === trip) { finish(); tell('ahead', 'No GPS', 'Something went wrong', ''); doneAt = clock + 4; } } finally { if (mine === trip) busy = false; }
+    } catch { if (mine === trip) { finish(); tell('ahead', t('No GPS', 'GPS indisponible'), t('Something went wrong', 'Une erreur est survenue'), ''); doneAt = clock + 4; } } finally { if (mine === trip) busy = false; }
   }
 
-  const side = () => (way.side > 0 ? 'On your right' : way.side < 0 ? 'On your left' : '');
+  const side = () => (way.side > 0 ? t('On your right', 'À ta droite') : way.side < 0 ? t('On your left', 'À ta gauche') : '');
 
   const gps = {
     search(query) {
@@ -235,17 +261,17 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
       const f = follow.update(car.x, car.z, dt); way.i = f.i; const left = way.total - f.at;
       if (left < NEAR && f.off < 26) {
         const { label } = to; const at = side(); const { gap } = way; finish();
-        if (gap > 60) tell('there', 'End of the road', `${metres(gap)} ${at.toLowerCase()}`, label); else tell('there', 'You have arrived', at, label);
+        if (gap > 60) tell('there', t('End of the road', 'Fin de la route'), `${metres(gap)} ${at.toLowerCase()}`, label); else tell('there', t('You have arrived', 'Te voilà à destination'), at, label);
         doneAt = clock + 5; return;
       }
       if (f.lost && !busy && clock - asked > 1.5) plan();
       marks.update(way, f.at, f.i, time);
       const dest = `${to.label} · ${metres(left)}`; const here = spot(way, f.at, f.i);
-      if (f.off < 26 && here.dx * car.fx + here.dz * car.fz < -0.5) { tell('back', 'Turn around', 'The other way', dest); return; }
+      if (f.off < 26 && here.dx * car.fx + here.dz * car.fz < -0.5) { tell('back', t('Turn around', 'Fais demi-tour'), t('The other way', 'Dans l’autre sens'), dest); return; }
       const n = way.turns.findIndex((t) => t.at > f.at + 2); const next = way.turns[n];
-      if (!next) { tell('ahead', metres(left), side() || 'Straight ahead', dest); return; }
-      const gap = next.at - f.at; const then = way.turns[n + 1]; const after = then && then.at - next.at < 90 ? ` · then ${SAY[then.kind].toLowerCase()}` : '';
-      tell(next.kind, metres(gap), names[next.name] ?? SAY[next.kind], dest + after, gap < 70);
+      if (!next) { tell('ahead', metres(left), side() || t('Straight ahead', 'Tout droit'), dest); return; }
+      const gap = next.at - f.at; const then = way.turns[n + 1]; const after = then && then.at - next.at < 90 ? t(' · then ', ' · puis ') + say[then.kind].toLowerCase() : '';
+      tell(next.kind, metres(gap), names[next.name] ?? say[next.kind], dest + after, gap < 70);
     },
   };
   if (new URLSearchParams(location.search).has('measure')) window.__gps = { gps, state: () => ({ to, way, busy, typing: gps.typing }), go, finish, ask };
