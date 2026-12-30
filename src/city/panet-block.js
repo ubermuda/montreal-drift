@@ -153,9 +153,9 @@ function draw(s,plan,plans,ground,block) {
 
 }
 
-export function addPanetBlock(group,info,plans,ground,solids,material) {
+export function addPanetBlock(group,info,plans,ground,solids,material,ivySeason) {
   if(!plans.length) return;
-  const bricks=masonry(material);
+  const bricks=masonry(material,ivySeason);
   group.addEventListener('removed',()=>bricks.dispose());
   return mountBlock(group,info,plans,ground,solids,bricks,draw,'Rue Panet');
 }
