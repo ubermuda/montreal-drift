@@ -1,6 +1,6 @@
 # René-Lévesque at Robert-Bourassa
 
-[Drive west through the intersection](https://montreal-drift.pages.dev/city.html?x=318&z=-104&heading=2.558). The local equivalent after `npm run dev` is [the same approach on Vite](http://localhost:5173/city.html?x=318&z=-104&heading=2.558).
+[Drive west through the intersection](https://montreal-drift.pages.dev/?x=318&z=-104&heading=2.558). The local equivalent after `npm run dev` is [the same approach on Vite](http://localhost:5173/city.html?x=318&z=-104&heading=2.558).
 
 ## Street level and the viaduct
 
