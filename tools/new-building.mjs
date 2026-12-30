@@ -1,4 +1,4 @@
-// npm run new -- "2146 place Dublin" [--name "Maison Saint-Gabriel"] [--folder maison-saint-gabriel] [--front north|east|south|west] [--dry: only look]
+// npm run new -- "3950 Boulevard Saint-Laurent" [--name "Bain Schubert"] [--author your-handle] [--folder bain-schubert] [--front north|east|south|west] [--dry: only look]
 // Finds the building on the map and makes its folder in buildings/: measured outline and height, and a model to start from.
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +11,7 @@ import { ROOT, buildings, footprints, readBuilding, readMap, tilesNear } from '.
 
 const stop = (words) => { console.error(words); process.exit(1); };
 const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { name: { type: 'string' }, folder: { type: 'string' }, front: { type: 'string' }, author: { type: 'string' }, dry: { type: 'boolean' } } });
-const query = positionals.join(' ').trim(); if (!query) stop('Which building? For example: npm run new -- "2146 place Dublin" --name "Maison Saint-Gabriel"');
+const query = positionals.join(' ').trim(); if (!query) stop('Which building? For example: npm run new -- "Bain Schubert" --dry');
 const WAYS = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] }; if (o.front && !WAYS[o.front]) stop('--front is north, east, south or west');
 
 // 1. The place.
@@ -56,12 +56,12 @@ const outlines = parts.map((r) => r.map((p) => toModel(place3, p).map(cm)));
 const name = o.name ?? place.label; const slug = o.folder ?? name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); const dir = join(ROOT, 'buildings', slug);
 if (existsSync(dir)) stop(`buildings/${slug} is already there`); const same = buildings().find((b) => { const i = readBuilding(b); return Math.hypot(i.x - place3.x, i.z - place3.z) < 2; }); if (same) stop(`buildings/${same} is this building`);
 const info = { name, ...(exact ? { footprint:query } : {}), address: place.note === 'Address' ? place.label : '', author: o.author ?? '', sources: [], x: cm(place3.x), z: cm(place3.z), turn: Math.round(turn * 1e4) / 1e4, height: Math.round(top * 10) / 10 };
-if (o.dry) { console.log(`${outlines[0].length} corners, ${info.height} m high; nothing written`); process.exit(); }
+if (o.dry) { console.log(`${outlines[0].length} corners, ${info.height} m high; no building created`); process.exit(); }
 mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, 'building.json'), `${JSON.stringify(info, null, 2).slice(0, -2)},\n  "outlines": [\n${outlines.map((r) => `    ${JSON.stringify(r)}`).join(',\n')}\n  ]\n}\n`);
 writeFileSync(join(dir, 'model.js'), readFileSync(join(ROOT, 'tools/starter-model.js'), 'utf8').replace('NAME', () => name.replace(/[\r\n]/g, ' ')));
 const [f, r] = [0, 1].map((k) => Math.max(...outlines[0].map((p) => p[k])) * 2);
 console.log(`Made buildings/${slug}: ${f.toFixed(0)} m deep, ${r.toFixed(0)} m wide, ${info.height} m high${road ? `, looking at ${road.name || 'a street without a name'}` : ''}${parts.length > 1 ? `, in ${parts.length} parts` : ''}.
-Fill in the empty lines of building.json, model it in model.js, and look at it with npm run dev:
+Check address, author and sources in building.json, model it in model.js, and look at it with npm run dev:
   /preview.html?building=${slug}
-If it faces the wrong way, delete the folder and run this again with --front north, east, south or west.`);
+If it faces the wrong way, move your starter folder outside the checkout and run this again with --front north, east, south or west.`);
