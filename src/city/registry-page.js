@@ -201,7 +201,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
       }
       if (row.status!=='Claimed') {
         const address = [...new Set([row.name,row.address].filter(Boolean))].join(' — ');
-        const reference = 'Registry entry ' + row.id + '\nhttps://montreal-drift.pages.dev/registry.html?id=' + encodeURIComponent(row.id);
+        const reference = 'Compendium entry ' + row.id + '\nhttps://montreal-drift.pages.dev/compendium?id=' + encodeURIComponent(row.id);
         const issue = site ? { title:'Site: '+row.name, body:address+'\n\n'+reference+'\n\nProposed scope and site references:\n' }
           : { template:'building.yml', title:'Building: '+row.name, address, why:reference+'\n\nSite details and references:\n' };
         body.push(element('p','Submit the issue to discuss scope. To record a claim, update the existing lead or add a generated site ID to the claims table in a pull request. Use one method per site.'));

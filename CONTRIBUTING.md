@@ -2,11 +2,11 @@
 
 ## Find and claim a place
 
-Open the [contributor registry](https://montreal-drift.pages.dev/registry.html) or run `npm run dev` and visit `/registry.html`. Search names, addresses or owners. Filter by category, area and status. Use **Copy link** to share a search or open an entry and copy its direct link.
+Open the [Compendium](https://montreal-drift.pages.dev/compendium) or run `npm run dev` and visit `/compendium`. Search names, addresses or owners. Filter by category, area and status. Use **Copy link** to share a search or open an entry and copy its direct link.
 
 1. **Check the location.** Start with **Ready** and try the starter command with `--dry`. An `fp:` query selects map geometry. Check the footprint and adjacent parts against the real site before drawing. An address can be a sample from a range. **Research** includes unverified leads that may share an address or refer to former buildings. **Site** needs a scope check before work begins.
 2. **Check for overlap.** Look for alternate names and nearby entrances. Review **Claimed**, **In game** and **Preview only** entries. Search [open issues and pull requests](https://github.com/ubermuda/montreal-drift/issues?q=is%3Aopen) before you claim anything.
-3. **Coordinate on GitHub.** The claim button opens an issue draft. Submit it to announce your plan. Include the registry link, location, references and intended scope. For a street or outdoor site, describe the segment or boundaries. To record the claim, open a pull request. For an existing [building or outdoor lead](docs/landmarks/README.md), set its status to **Claimed** and fill in **Owner**. For a generated site, add the entry ID and your GitHub username to [claims.tsv](docs/landmarks/claims.tsv). Use [one method per site](docs/landmarks/registry.md#reserve-work). The registry reflects project updates and cannot reserve a site in real time.
+3. **Coordinate on GitHub.** The claim button opens an issue draft. Submit it to announce your plan. Include the Compendium link, location, references and intended scope. For a street or outdoor site, describe the segment or boundaries. To record the claim, open a pull request. For an existing [building or outdoor lead](docs/landmarks/README.md), set its status to **Claimed** and fill in **Owner**. For a generated site, add the entry ID and your GitHub username to [claims.tsv](docs/landmarks/claims.tsv). Use [one method per site](docs/landmarks/registry.md#reserve-work). The Compendium reflects project updates and cannot reserve a site in real time.
 
 ## Include the topography of every site
 
