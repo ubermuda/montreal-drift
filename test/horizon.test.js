@@ -72,12 +72,17 @@ test('street walls, trees and distant terrain use one seasonal handoff through w
   assert.match(walls.fragmentShader, /facade\(mod\(finish/);
   assert.match(trees.fragmentShader, /vGlow/);
   for (const shader of [walls, trees, far]) {
-    for (const key of ['streets', 'horizon', 'cityScale', 'distantSnow', 'roofs']) {
+    for (const key of ['streets', 'horizon', 'cityScale', 'distantSnow', 'winterDusk', 'roofs']) {
       assert.equal(shader.uniforms[key], show.uniforms[key]);
     }
     assert.match(shader.fragmentShader, /scenery\(/);
   }
+  for (const option of ['liveTime', 'liveWeather', 'sunny']) {
+    show(0, 0, 480, 8000, { [option]: 1 });
+    assert.equal(far.uniforms.winterDusk.value, 0);
+  }
   show(0, 0, 480, 8000);
+  assert.equal(walls.uniforms.winterDusk.value, 1);
   show.uniforms.distantSnow.value = 0;
   assert.equal(far.uniforms.distantSnow.value, 0);
   assert.equal(trees.uniforms.horizon.value, 8000);

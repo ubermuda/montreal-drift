@@ -300,7 +300,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     update(x, z, see, carX = x, carZ = z) {
       stream.resize(around(see)); stream.update(carX, carZ); stats.total = stream.wanted(); if (filled && stream.ready(carX, carZ, Math.min(see, 480))) { filled(); filled = null; }
       const horizon = setHorizon(camera, scale, see, scene.fog.far);
-      background(x, z, see, horizon);
+      background(x, z, see, horizon, params);
       for (const { result: t } of stream.built.values()) t.group.visible = Math.hypot(t.x - x, t.z - z) < see + reach;
       trees.update(camera);
       showLandmarks(x, z, see, performance.now() / 1000, horizon);

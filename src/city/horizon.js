@@ -25,7 +25,7 @@ export function setHorizon(camera, scale, see, fogFar) {
 // Both the street tiles and the simplified skyline approach the same
 // colours in their overlap. Clear air only reaches solid fog at the horizon.
 const sceneryShader = /* glsl */`
-  uniform float streets, horizon, cityScale, distantSnow;
+  uniform float streets, horizon, cityScale, distantSnow, winterDusk;
   uniform sampler2D roofs;
 
   vec3 scenery(vec3 p, vec3 n, float d, float block, vec3 air) {
@@ -33,10 +33,14 @@ const sceneryShader = /* glsl */`
     vec2 uvRoof = (p.xz + vec2(32500., 23000.)) / vec2(40800.,34800.);
     float district = texture2D(roofs,uvRoof).r;
     vec3 snow = mix(vec3(.47,.43,.66), vec3(.85,.87,.95), day);
+    snow -= winterDusk * vec3(.012,.006,.044);
     vec3 grass = mix(vec3(.18,.25,.32), vec3(.36,.58,.41), day);
     vec3 park = mix(grass, snow, distantSnow);
     vec3 stone = mix(vec3(.18,.14,.31), vec3(.39,.41,.52), day);
+    stone += winterDusk * vec3(.064,.051,.063);
     vec3 roof = mix(stone + .09, snow, distantSnow*.7);
+    // Elevation is constant across a flat roof and shared by both layers.
+    roof += winterDusk * (.024 + .034 * sin(p.y*.8));
     // Continue the faceted snow/grass treatment at neighbourhood scale.
     // Use map coordinates so the facets stay put when the camera moves.
     vec2 q = vec2(p.x + p.z*.5, p.z*.866) / 28.;
@@ -51,6 +55,7 @@ const sceneryShader = /* glsl */`
     float lit = step(.76, fract(sin(dot(floor(bay), vec2(13.,37.))) * 753.));
     lit *= (1. - smoothstep(.18,.55,fwidth(bay.y))) * step(.45, fract(bay.y));
     vec3 pane = mix(vec3(.48,.31,.13),vec3(-.12,-.105,-.07),day);
+    pane += winterDusk * vec3(.16,.11,.04);
     building += pane * lit * (1. - abs(n.y));
     float contrast = .55 * (1. - smoothstep(0.,horizon,d)) / (1. + .0004 * max(0.,d-streets));
     return mix(air, mix(land,building,block), contrast);
@@ -73,6 +78,15 @@ export function blendScenery(material, uniforms, tiled = false) {
         vec3 delta = -vViewPosition * mat3(viewMatrix);
         float d = length(delta.xz);
         float mist = .45 * smoothstep(fogNear, streets*.8, d);
+        ${tiled ? `
+        // Reduce lavender on snow and lift shaded walls over the same
+        // distance as the mist. Exclude emissive panes from shadow lift.
+        float snow = kind < 15.5 ? step(.5,kind)*step(kind,4.5) : step(.55,abs(n.y));
+        gl_FragColor.rgb -= winterDusk * snow * vec3(.018,.01,.05);
+        float windowLight = clamp(lights.r, 0., 1.);
+        float shade = 1. - smoothstep(.15,.55,gl_FragColor.g);
+        gl_FragColor.rgb += winterDusk * mist * shade * (1. - windowLight) * .1;
+        mist *= 1. - .2 * winterDusk * windowLight;` : ''}
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mist);
         if (d > streets*.55) {
           vec3 p = (delta + cameraPosition) / cityScale;
@@ -132,7 +146,7 @@ export function createHorizon(root, buffer, terrain, scale) {
 
   const near = { value: 0 }, far = { value: 0 };
   const uniforms = { streets: near, horizon: far, roofs: { value: coverage },
-    cityScale: { value: scale }, distantSnow: { value: 1 } };
+    cityScale: { value: scale }, distantSnow: { value: 1 }, winterDusk: { value: 1 } };
   const material = new THREE.MeshBasicMaterial();
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
@@ -167,7 +181,8 @@ export function createHorizon(root, buffer, terrain, scale) {
     root.add(mesh);
     patches.push({ mesh, x:(x+CHUNK/2)*scale, z:(z+CHUNK/2)*scale });
   }
-  const update = (x,z,see,horizon) => {
+  const update = (x,z,see,horizon,params) => {
+    uniforms.winterDusk.value = Number(!params?.sunny && !params?.liveTime && !params?.liveWeather);
     near.value = see;
     far.value = horizon;
     for (const p of patches) {
