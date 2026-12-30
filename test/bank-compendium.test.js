@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadStores } from '../src/city/store-inventory.js';
 import { retailRows } from '../src/city/retail-rows.js';
 import { mergeInventory } from '../src/city/compendium.js';
-import { prepare, results } from '../src/city/registry-filters.js';
+import { gameState, prepare, results } from '../src/city/registry-filters.js';
 
 const stores = await loadStores();
 const branch = stores.find(row=>row.id==='store:osm:node:3013603653');
@@ -132,6 +132,7 @@ test('only reviewed signs appear as generated and each resolves under both names
   assert.deepEqual(new Set(shown.map(r=>r.id)),expected);
   for (const row of shown) {
     const face = [...BANK_FRONTAGES,...PROCEDURAL_STOREFRONTS].find(f=>f.id===row.id);
+    assert.equal(gameState(row),BANK_FRONTAGE_IDS.includes(row.id) ? 'Modelled' : 'Procedural');
     assert.equal(row.name,face.name);
     assert.ok(face.sources.every(source=>row.sources.includes(source)));
     assert.equal(row.components.filter(c=>c.id==='bank-front' || c.id==='front').length,1);

@@ -17,6 +17,7 @@ export async function retailRows(stores, modules) {
       for (const row of cafes) {
         const id = [row.id,...(row.aliases || [])].find(key => ids.has(key));
         if (!id) continue;
+        row.customModel = true;
         row.name = signs.get(id) || row.name;
         row.presence = 'In game';
         row.fidelity = 'Procedural';

@@ -91,7 +91,7 @@ export async function bankRows(inventory, modules, notes) {
       const row = {
         query:'', slug:'', owner:'', ...first, id, aliases, x,z, address, area, category:'Storefronts',
         tenant:name, name:sign?.name || name, brand, bankKind:kind, businessType:'Banks and ATMs', storeType:types[kind],
-        status:sign ? 'In game' : 'Research', presence:sign ? 'In game' : complete ? 'Absent' : 'Unknown',
+        customModel:sign?.module === './bank-frontages.js', status:sign ? 'In game' : 'Research', presence:sign ? 'In game' : complete ? 'Absent' : 'Unknown',
         fidelity:sign ? 'Procedural' : 'Unknown', components, sources, contributors:first?.contributors || [],
         businessTerms:group.map(r=>[r.tenant,r.brand,r.address].join(' ')).join(' '),
       };
