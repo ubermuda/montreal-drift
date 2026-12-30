@@ -1,0 +1,203 @@
+// Registry worker only. Reuse read-only defaults across hundreds of thousands
+// of map rows. An edit replaces arrays on one row, never the shared contents.
+import { transit } from './transit/network.js';
+
+const generatedSites = new Set(transit.map(entry => entry.slug));
+const empty = Object.freeze([]);
+const handle = name => typeof name === 'string' && /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(name);
+// Fallback tenant labels documented in docs/stores.md. Store inventory
+// snapshots take precedence. In-game signage stays in the name field.
+const tenants = {
+  atchoum:'Pharmaprix', moudugenou:'Roots', cafefrette:'Tim Hortons',
+  cinesieste:'Cinéma Banque Scotia Montréal', tricottard:'Simons', grosbobo:'Jean Coutu',
+  essouffles:'Sports Experts', piedsgauches:'Foot Locker',
+};
+const osm = '© OpenStreetMap contributors (ODbL) · public/city/LICENSE.md';
+const heights = 'Building heights where available: Ville de Montréal (CC BY 4.0), Natural Resources Canada (Open Government Licence – Canada)';
+const component = (id, name, fidelity, confidence, evidence, contributors = empty) =>
+  ({ id, name, fidelity, confidence, evidence, contributors });
+
+export const footprint = {
+  presence: 'In game', fidelity: 'Procedural', sources: [osm, heights], contributors: empty,
+  components: [
+    component('outline', 'Map outline', 'Procedural', 'Unknown', [osm]),
+    component('facade', 'Materials and windows', 'Procedural', 'Estimated',
+      ['docs/facades.md · Materials inferred from building age and use. Window patterns are generated.']),
+  ],
+};
+
+export function modelDetails({ info, slug, landmark, steps }) {
+  const generated = generatedSites.has(slug);
+  const fidelity = generated ? 'Procedural' : 'Hand-modelled';
+  const contributors = handle(info.author) ? [{ name: info.author, role: 'Modelling' }] : empty;
+  const origin = landmark ? 'src/city/landmarks.js' : steps ? 'docs/stairs.md' :
+    generated ? 'src/city/transit/stations.json' : 'buildings/' + slug + '/building.json';
+  const sources = [origin, ...(info.sources || []).filter(Boolean)];
+  const components = generated
+    ? [component('entrance', 'Station entrance details', fidelity, 'Estimated', sources, contributors)]
+    : [component('model', 'Model geometry', fidelity, 'Unknown', sources, contributors)];
+  return { presence: info.mode === 'isolated' ? 'Preview only' : 'In game', fidelity, sources, contributors, components };
+}
+
+export function leadDetails(ids) {
+  const sources = ids.split(';').map(id => {
+    const source = /^H\d/.test(id) ? 'Ville de Montréal · Heritage archive (CC BY 4.0)' :
+      /^L\d/.test(id) ? 'Ville de Montréal · Lieux d’intérêt (CC BY 4.0)' :
+      /^G-?\d/.test(id) ? osm : id === 'T4' ? 'La Grande Roue' :
+      /^T[123]$/.test(id) ? 'Tourisme Montréal' : 'Local lead';
+    return id + ' · ' + source + ' · docs/landmarks/README.md';
+  });
+  return { presence:'Unknown', fidelity:'Unknown', sources, contributors:empty, components:empty };
+}
+
+export function linkSources(row, item) {
+  row.sources = [...new Set([...row.sources, ...item.sources])];
+}
+
+export function mapDetails(id) {
+  const store = id.startsWith('store:');
+  const custom = id === 'bridge:jacques-cartier';
+  const fidelity = store || custom ? 'Hand-modelled' : 'Procedural';
+  const sources = store ? ['docs/stores.md · ' + id.slice(6), 'public/city/stores.json'] :
+    custom ? [osm, ...leadDetails('T2').sources] : [osm];
+  const components = store ? [component('front', 'Storefront details', fidelity, 'Estimated', sources)] :
+    [component('surface', 'Road surface', fidelity, 'Unknown', sources)];
+  return { presence:'In game', fidelity, sources, contributors:empty, components,
+    ...(store ? { tenant:tenants[id.slice(6)] || '', modeled:true } : {}) };
+}
+
+const fidelities = ['Unknown', 'Procedural', 'Verified', 'Hand-modelled'];
+const presences = ['Unknown', 'Absent', 'In game', 'Preview only'];
+const text = value => typeof value === 'string' && !!value.trim();
+const strings = list => Array.isArray(list) && list.every(text);
+const unique = (items, key) => new Set(items.map(key)).size === items.length;
+const creditKey = c => JSON.stringify([c.name, c.role]);
+const mergeCredits = (previous, added) => [...new Map([...previous, ...added].map(c => [creditKey(c), c])).values()];
+function credits(list) {
+  return Array.isArray(list) && list.every(c => handle(c?.name) && text(c.role)) && unique(list, creditKey);
+}
+
+function validateComponents(row) {
+  if (!credits(row.contributors) || !strings(row.sources) || !Array.isArray(row.components) ||
+      !unique(row.components, c => c?.id)) throw Error('Invalid attribution or duplicate component on ' + row.id);
+  for (const c of row.components) {
+    if (!text(c?.id) || !text(c.name) || !fidelities.includes(c.fidelity) ||
+        !['Unknown', 'Estimated', 'Confirmed'].includes(c.confidence) ||
+        !strings(c.evidence) || !credits(c.contributors) ||
+        (c.confidence !== 'Unknown' && !c.evidence.length) ||
+        (c.fidelity === 'Verified' && c.confidence !== 'Confirmed')) {
+      throw Error('Invalid component on ' + row.id + ' · ' + c?.id);
+    }
+  }
+}
+
+function extend(row, record) {
+  linkSources(row, record);
+  row.contributors = mergeCredits(row.contributors, record.contributors);
+  const parts = new Map(row.components.map(c => [c.id, c]));
+  for (const c of record.components) {
+    const previous = parts.get(c.id);
+    parts.set(c.id, previous ? { ...c, contributors:mergeCredits(previous.contributors, c.contributors) } : c);
+  }
+  row.components = [...parts.values()];
+}
+
+// One record per object. Replacing a component keeps earlier attribution.
+export function applyContributions(rows, records) {
+  const pending = new Map();
+  for (const { id, components = [], sources = [], contributors = [], ...other } of records) {
+    if (!text(id) || pending.has(id) || Object.keys(other).length ||
+        !(components.length || sources.length || contributors.length)) throw Error('Invalid contribution ' + id);
+    const record = { id, components, sources, contributors };
+    validateComponents(record);
+    pending.set(id, record);
+  }
+  for (const row of rows) {
+    if (!pending.size) break;
+    const record = pending.get(row.id);
+    if (!record) continue;
+    extend(row, record);
+    pending.delete(row.id);
+  }
+  if (pending.size) throw Error('Unknown contribution ID ' + pending.keys().next().value);
+}
+
+// Keep inventory metadata even for the eight original shops, but let the
+// live catalogue own their signs, wall coordinates and playable status.
+export function mergeInventory(rows, shops, inventory, areaFor, frontageIds = []) {
+  const frontages = new Set(frontageIds);
+  const existing = new Map(shops.map(row => [row.id, row]));
+  const seen = new Set();
+  for (const item of inventory) {
+    if (!/^(store|bixi):.+/.test(item.id) || seen.has(item.id)) throw Error('Invalid inventory ID ' + item.id);
+    seen.add(item.id);
+    const shop = existing.get(item.id);
+    const bixi = item.id.startsWith('bixi:');
+    const present = item.status === 'In game';
+    const sources = item.sources ?? (text(item.provenance) ? [item.provenance] : [bixi ? 'src/city/bixi-inventory.js' : osm]);
+    const row = {
+      ...item,
+      area: item.area || areaFor(item.x, item.z),
+      presence: item.presence ?? (present ? 'In game' : 'Absent'),
+      fidelity: item.fidelity ?? (present ? 'Procedural' : 'Unknown'),
+      components: item.components ?? (bixi && present ?
+        [component('placement', 'Dock placement', 'Procedural', 'Estimated', sources)] : empty),
+      contributors: item.contributors ?? empty, sources,
+    };
+    // Data providers are sources. Keep them out of public handle lists.
+    if (bixi) {
+      const providers = new Set();
+      const separate = list => list.filter(({ name, role }) => {
+        if (handle(name)) return true;
+        providers.add(name + ' · ' + role);
+        return false;
+      });
+      row.contributors = separate(row.contributors);
+      row.components = row.components.map(c => ({ ...c, contributors:separate(c.contributors) }));
+      row.sources = [...sources, ...providers];
+    }
+    if (!presences.includes(row.presence) || !fidelities.includes(row.fidelity)) throw Error('Invalid inventory details ' + row.id);
+    validateComponents(row);
+    if (shop) {
+      extend(shop, row);
+      Object.assign(shop, { ...row, ...shop, tenant:row.tenant || shop.tenant, area:row.area || shop.area, modeled:true });
+    } else {
+      if (!bixi && frontages.has(row.id)) {
+        row.presence = 'In game';
+        row.fidelity = 'Procedural';
+        const facade = component('front', 'Generated storefront', 'Procedural', 'Estimated',
+          ['Placement linked by store ID. Display details are generated.']);
+        extend(row, { contributors:empty, sources:[], components:[facade] });
+      }
+      rows.push(row);
+    }
+  }
+}
+
+export async function optionalInventory(modules, { liveBixi = false } = {}) {
+  const notes = [], unavailable = [];
+  const batches = await Promise.all(['store', 'bixi'].map(async key => {
+    const load = modules['./' + key + '-inventory.js'];
+    if (!load) return [];
+    try {
+      const mod = await load();
+      if (key === 'store') return await mod.loadStores();
+      if (liveBixi === true) {
+        try { return await mod.loadBixi({ live:true }); }
+        catch { notes.push('Live BIXI availability unavailable. Showing the packaged snapshot.'); }
+      }
+      return await mod.loadBixi({ live:false });
+    } catch {
+      unavailable.push(key === 'store' ? 'store:osm:' : 'bixi:');
+      notes.push('Could not load the ' + key + ' inventory. Counts exclude that supplement.');
+      return [];
+    }
+  }));
+  const frontages = modules['./procedural-storefronts.js'];
+  let frontageIds = [];
+  if (frontages) {
+    try { frontageIds = (await frontages()).PROCEDURAL_STOREFRONT_IDS; }
+    catch { notes.push('Generated storefront IDs unavailable. Some store presence records may be incomplete.'); }
+  }
+  return { inventory:batches.flat(), notes, frontageIds, unavailable };
+}
