@@ -105,9 +105,15 @@ At default scale, 90 km/h covers 100 m in four seconds. Frames up to 250 ms run 
 
 A signed grade g contributes −9.81 g / (1 + g²) m/s² in the horizontal travel direction. At low speed on grades over 1.8%, idle downhill motion uses reduced rolling resistance. The handbrake holds a stopped car. The flat handling lot keeps its previous controls.
 
-The model estimates the incoming tangent over the two halves of a 2.6 m wheelbase. Both must agree on slope direction. A fast crest releases the car when downward separation exceeds 1.6 m/s and projected clearance exceeds 12 cm after 120 ms. Sudden drops can release it immediately. These suspension thresholds, the vertical speed limit of 25 m/s and visual body compression up to 10.5 cm are gameplay estimates. This is a single wheel-plane model. Individual wheels do not have independent springs.
+The model estimates the incoming tangent over the two halves of a 2.6 m wheelbase. Both must agree on slope direction. At a crest the road must fall away faster than 2.2 m/s relative to the car, with over 20 cm of projected clearance after 120 ms. To reject short humps, the road must also be over 20 cm lower on at least one side of the crest, sampled one 120 ms travel distance ahead and behind. On raised road decks where both vertical speeds are within 14% of horizontal speed, the separation threshold rises to 4 m/s to smooth sharp joins between straight profile sections. A sudden gap over 1 m can release the car immediately. These suspension thresholds, the vertical speed limit of 25 m/s and visual body compression up to 10.5 cm are gameplay estimates. This is a single wheel-plane model. Individual wheels do not have independent springs.
 
 In flight the car carries its horizontal motion and follows a ballistic path. Tyre steering, drive, braking, nitro, tyre marks and ground light patches stop until touchdown. Height checks at intervals up to 25 cm along a flight step catch intermediate ridges. Building walls and bridge rails retain the existing horizontal collision model. The deck selector still chooses the road, so this does not simulate collisions with the underside of a bridge.
+
+### Small bumps and steering
+
+Run `node tools/road-crests.mjs` to check 7,906 directed approaches on named street segments at least 25 m long in bundled tiles. This fixed-speed check uses the terrain grid alone and excludes traffic, collision corrections and bridge profiles. It counts approaches with any takeoff. At 60, 90, 120 and 150 km/h the previous filter gave 0, 1, 14 and 27 respectively. The revised filter gave 0, 0, 0 and 5.
+
+In Chromium, starting on Voie Camillien-Houde at (−1642, −632.2), heading 2.5624 radians, with speed set to 120 km/h and W held, the old filter released the tyres for 42 ticks (0.35 s), peaking at 15 cm clearance. The revised filter kept steering and braking available throughout. On the Mount Royal line two metres east of the original start, both runs reached 1.29 m clearance and spent 125 ticks in the main flight before the same 19-tick rebound.
 
 ### Landing rebound
 

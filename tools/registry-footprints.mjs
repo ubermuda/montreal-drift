@@ -1,26 +1,11 @@
 // Read-only geometry helpers shared by the indexer and the exact starter.
 import { footprints } from './buildings.mjs';
 import { findPlain, outside, worldOutlines } from '../src/city/plain.js';
-import { UNIT } from '../src/city/format.js';
+import { signature, footprintKey } from '../src/city/footprint-key.js';
+export { signature, footprintKey };
 
 export function tileKey(info) {
   return info.file.split('/').pop().split('.')[0];
-}
-
-// Undirected edges in world units. Independent of list order, starting
-// corner, winding and ring index. Check short key collisions within a tile.
-export function signature(ring) {
-  const points = ring.map(([x,z]) => Math.round(x*UNIT)+','+Math.round(z*UNIT));
-  return points.map((a,i) => {
-    const b = points[(i+1)%points.length];
-    return a < b ? a+'>'+b : b+'>'+a;
-  }).sort().join(';');
-}
-
-export function footprintKey(edges) {
-  let hash = 2166136261;
-  for (let i=0; i<edges.length; i++) hash = Math.imul(hash ^ edges.charCodeAt(i), 16777619);
-  return (hash >>> 0).toString(36);
 }
 
 export function exterior(ring) {
