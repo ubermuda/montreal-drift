@@ -2,8 +2,8 @@
 // Drawn at one dot per CSS pixel and enlarged without smoothing: the chunky pixels are part of the look (?dots=2 for sharp).
 // Address options: ?scale=1.2 widens the city, ?models shows the model line-up, ?x=&z=&heading= picks a start, ?fire relights the car whenever it goes out.
 import * as THREE from 'three';
-import { align, gradeForce } from './elevation.js';
-import { createCar, copyCar, step, STEP } from '../physics.js';
+import { contact, driveCar, seatCar } from './contact.js';
+import { createCar, copyCar, STEP } from '../physics.js';
 import { createLoop } from '../loop.js';
 import { defaults } from '../params.js';
 import { createInput } from '../input.js';
@@ -96,7 +96,7 @@ async function drive() {
   };
   const spray = createSpray(scene,height,undefined,launchSurface);
   const chunks = createChunks(scene,height,undefined,launchSurface);
-  const geysers = createGeysers(scene, city.street); const heat = createHeat(city.bridge); heat.always = query.has('fire'); const fire = createFire(scene, body, height); const meter = createMeter($('heat'));
+  const geysers = createGeysers(scene, city.street); const heat = createHeat(city.bridge); heat.always = query.has('fire'); const fire = createFire(scene, body, (x, z) => car.airborne ? car.elevation : height(x, z)); const meter = createMeter($('heat'));
   const showSpeed = pixelText($('speed'), 5); const showStreet = pixelText($('street'), 2); pixelText($('unit'), 2)('km/h');
   $('credit').append(` · Map data ${city.map.attribution}`);
 
@@ -108,7 +108,7 @@ async function drive() {
   function place({ x, z, heading, deck }) {
     stopHorns();
     const fresh = { ...createCar(), x, z, heading, deck, travel: heading, camYaw: heading };
-    fresh.elevation = city.bridge.height(deck)(x, z); fresh.vy = 0; fresh.airborne = false;
+    seatCar(fresh, city.bridge.height(deck), params.worldScale);
     copyCar(car, fresh); copyCar(prev, fresh);
     city.solids.reset(); traffic.reset(car, params.traffic); heat.reset(); fire.clear(); meter.clear();
     tracks.clear(); spray.clear(); chunks.clear(); loop.reset();
@@ -135,13 +135,16 @@ async function drive() {
 
   let controls = input.read();
   const tick = () => {
-    copyCar(prev, car); heat.boost(car, controls, STEP, params);
-    step(car, controls, season.drivingParams()); gradeForce(car, height, STEP);
+    copyCar(prev, car);
+    if (!car.airborne) heat.boost(car, controls, STEP, params);
+    else heat.nitro = false;
+    driveCar(car, controls, season.drivingParams(), height, STEP);
     traffic.step(car, STEP, params.traffic, params.worldScale, params, season.gripMultiplier);
     city.solids.move(car, prev, STEP, params.worldScale, heat.burning); heat.step(car, traffic.cars, city.solids.blow(), STEP, params);
     city.bridge.follow(car, prev);
     const [x, z] = city.keep(car.x, car.z, prev.x, prev.z);
     if (x !== car.x || z !== car.z) { car.x = x; car.z = z; car.speed *= 0.97; }
+    contact(car, prev, height, STEP, params.worldScale);
     const aim = car.heading + car.slide * params.camSlide;
     // Knocked round by a crash, the view follows more slowly so it does not whip about.
     const lag = params.camLag + Math.min(1, Math.abs(car.spin) / 2) * 0.3;
@@ -169,28 +172,31 @@ async function drive() {
     const hit = city.solids.takeHit(); if (hit) crash(hit); for (const f of city.solids.takeFalls()) thud(f); for (const e of heat.takeEvents()) meter.tell(e); tracks.tick(time); city.moveLoose(alpha, time); showTraffic(alpha, time, car.x, car.z); jolt *= Math.exp(-dt * 7);
     for (const k in car) now[k] = prev[k] + (car[k] - prev[k]) * alpha;
     const yaw = now.heading + now.slide; const ms = (now.speed / 3.6) * params.worldScale;
-    now.elevation = height(now.x, now.z);
-    body.group.position.set(now.x, now.elevation, now.z); align(body.group, height, now.x, now.z, yaw); spin -= (ms / 0.31) * dt;
+    body.group.position.set(now.x, now.elevation, now.z); body.group.rotation.set(now.pitch, yaw, now.bank, 'YXZ');
+    body.groundLights(!car.airborne);
+    body.lean.position.y = -now.compression;
+    spin -= (ms / 0.31) * dt;
     body.lean.rotation.z = -now.steer * Math.min(1, Math.abs(now.speed) / 60) * 0.045 + joltZ * jolt * 0.16 * params.impactJolt; body.lean.rotation.x = -joltX * jolt * 0.13 * params.impactJolt;
     body.wheels.forEach((w, i) => { w.rotation.x = spin; w.rotation.y = i < 2 ? Math.max(-0.6, Math.min(0.6, now.steer * 0.4 * (1 - now.engage) - now.slide)) : 0; });
     body.brake((controls.brake && car.speed > 0) || controls.drift);
     const fx = -Math.sin(yaw); const fz = -Math.cos(yaw); const tx = -Math.sin(now.travel); const tz = -Math.cos(now.travel);
     const work = Math.min(1, Math.abs(now.slide) * 1.4 + (controls.throttle && now.speed < 60 ? 0.35 : 0));
-    puff += dt * params.snowSpray * season.snowCover * Math.min(1, Math.abs(ms) / 6) * (36 + work * 130); const count = Math.min(12, Math.floor(puff)); puff -= Math.floor(puff);
-    const trackInk = params.trackInk * season.snowCover;
+    const snow = car.airborne ? 0 : season.snowCover;
+    puff += dt * params.snowSpray * snow * Math.min(1, Math.abs(ms) / 6) * (36 + work * 130); const count = Math.min(12, Math.floor(puff)); puff -= Math.floor(puff);
+    const trackInk = params.trackInk * snow;
     if (!trackInk) tracks.lift();
     [-0.8, 0.8].forEach((side, i) => {
       const x = now.x - fx * 1.3 + Math.cos(yaw) * side; const z = now.z - fz * 1.3 - Math.sin(yaw) * side;
       if (trackInk && Math.abs(ms) > 0.3) tracks.add(i, x, z, -tz, tx, (0.42 + work * 0.35) * trackInk, heat.burning);
       for (let n = 0; n < count; n++) if ((puffs + n) % 2 === i) spray.emit(x, z, tx * ms * 0.35, tz * ms * 0.35, 0.4 + work * 0.9);
-      if (Math.random() < dt * Math.min(1, Math.abs(ms) / 12) * (5 + work * 45) * params.snowSpray * season.snowCover) chunks.emit(x, z, tx * ms * 0.45, tz * ms * 0.45);
+      if (Math.random() < dt * Math.min(1, Math.abs(ms) / 12) * (5 + work * 45) * params.snowSpray * snow) chunks.emit(x, z, tx * ms * 0.45, tz * ms * 0.45);
     });
     fire.update(dt, time, heat.burning, heat.level, now.x, now.z, yaw, tx * ms, tz * ms, heat.nitro); meter.update(heat.shown(params), heat.burning, time, heat.nitro);
     geysers.update(dt, time, city.solids.hurt, now.x, now.z, spray.emit);
     puffs += count; spray.update(dt); chunks.update(dt); spray.mat.uniforms.h.value = (renderer.domElement.height * 0.5) / Math.tan((camera.fov * Math.PI) / 360);
     const dist = params.camDist + params.camPull * Math.min(1.8, Math.abs(now.speed) / 100);
     const eyeX = now.x + Math.sin(now.camYaw) * dist, eyeZ = now.z + Math.cos(now.camYaw) * dist;
-    const rise = height(eyeX, eyeZ) - now.elevation;
+    const rise = Math.max(height(eyeX, eyeZ), now.elevation - 1.5) - now.elevation;
     camera.position.set(eyeX, now.elevation + rise + params.camHeight, eyeZ);
     camera.rotation.set(-0.06 - Math.atan2(rise, dist), now.camYaw, 0, 'YXZ');
     const wide = params.camFov + 9 * fire.jet; if (camera.fov !== wide) { camera.fov = wide; camera.updateProjectionMatrix(); }

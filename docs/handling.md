@@ -87,3 +87,23 @@ The optional sixth argument to `traffic.step` is the seasonal surface grip
 multiplier (default 1). It scales lateral grip, braking and locked-wheel
 sliding. Low traction also limits launch. Player grip comes separately from
 `drivingParams()`, so traffic never adjusts the player's sliders.
+
+## Mount Royal jump and gravity
+
+Run `npm run dev` and open the [Mount Royal start](http://localhost:5173/city.html?x=-1550&z=-1090&heading=3.141592653589793). If Vite chooses a different port, keep the path and query on that port. With default tuning, map scale 1 and live settings off, hold **W** from rest without steering or nitro. **R** resets the run. No jump control or special ramp is involved.
+
+In Chromium the car lifted near z = −950 m after 7.53 s at 85.3 km/h. It spent 127 simulation ticks (1.06 s) airborne, peaked 1.37 m above the slope and landed near z = −925 m at 81.3 km/h. These are game measurements on the existing [terrain grid](../tools/map/README.md), not a surveyed jump. The side camera is for inspection only.
+
+![Flying over the Mount Royal slope](gravity/jump.jpg)
+![Back on the slope](gravity/landing.jpg)
+
+The player uses a 120 Hz step. Gravity is 9.81 m/s² downwards. The selected bridge or terrain sampler supplies world metres, with the map scale already applied. The speedometer reads horizontal km/h. The Ground covered setting converts that speed into world travel. A signed grade g contributes −9.81 g / (1 + g²) m/s² in the horizontal travel direction. At low speed on grades over 1.8%, idle downhill motion uses reduced rolling resistance. The handbrake holds a stopped car. The flat handling lot keeps its previous controls.
+
+The model estimates the incoming tangent over the two halves of a 2.6 m wheelbase. Both must agree on slope direction. A fast crest releases the car when downward separation exceeds 1.6 m/s and projected clearance exceeds 12 cm after 120 ms. Sudden drops can release it immediately. These suspension thresholds, the vertical speed limit of 25 m/s and visual body compression up to 10.5 cm are gameplay estimates. This is a single wheel-plane model. Individual wheels do not have independent springs.
+
+In flight the car carries its horizontal motion and follows a ballistic path. Tyre steering, drive, braking, nitro, tyre marks and ground light patches stop until touchdown. Height checks at intervals up to 25 cm along a flight step catch intermediate ridges. Touchdown dissipates speed according to relative vertical impact. The suspension recovers without a second upward impulse. Building walls and bridge rails retain the existing horizontal collision model. The deck selector still chooses the road, so this does not simulate collisions with the underside of a bridge.
+
+For the [Saint-Denis underpass test](carrieres.md), both four-second W runs kept deck 0 and stayed grounded beneath des Carrières. Teleporting from flight to Saint-Denis at (−1972, −3215) restored the lower road at 52.585 m and cleared vertical motion and compression in both simulation snapshots. Run `node --test test/contact.test.js test/carrieres.test.js test/teleport.test.js` for the fixed-step, deck and destination checks.
+
+![Northbound below des Carrières](gravity/north.jpg)
+![Southbound below des Carrières](gravity/south.jpg)

@@ -1,5 +1,6 @@
 // Map metres, before ?scale. See tools/map/elevation.py for the grid origin and units.
 import { carrieresCuts, carrieresDepth, nearCarrieres } from './carrieres.js';
+import { GRAVITY } from './gravity.js';
 import { UNIT } from './format.js';
 
 const CELL = 50;
@@ -81,10 +82,15 @@ export function align(object, height, x, z, yaw) {
   object.rotation.set(-Math.atan(grade(s, c)), yaw, Math.atan(grade(c, -s)), 'YXZ');
 }
 
-export function gradeForce(car, height, dt) {
-  if (!car.speed) return;
+export function travelGrade(car, height) {
   const dx = Math.sin(car.travel), dz = Math.cos(car.travel);
-  const grade = (height(car.x - dx, car.z - dz) - height(car.x + dx, car.z + dz)) / 2;
-  const next = car.speed - 9.81 * 3.6 * dt * grade / Math.hypot(1, grade);
-  car.speed = next * car.speed > 0 ? next : 0;
+  return (height(car.x - dx, car.z - dz) - height(car.x + dx, car.z + dz)) / 2;
+}
+
+// Project gravity onto the incline and then onto the horizontal direction.
+// The speedometer is km/h and worldScale stretches horizontal travel.
+export function gradeForce(car, height, dt, worldScale = 1, rolling = false) {
+  const grade = travelGrade(car, height);
+  const next = car.speed - GRAVITY * grade / (1 + grade * grade) * dt * 3.6 / worldScale;
+  car.speed = rolling || next * car.speed > 0 ? next : 0;
 }

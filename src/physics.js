@@ -14,6 +14,7 @@ const DRIFT_MIN_KMH = 3;
 
 export const createCar = () => ({
   x: 0, z: 0, speed: 0, // speed in km/h, negative in reverse
+  elevation: 0, vy: 0, airborne: 0, pitch: 0, bank: 0, compression: 0,
   heading: 0, travel: 0, slide: 0,
   steer: 0, engage: 0, build: 0, hand: 0, yawRate: 0,
   pushX: 0, pushZ: 0, spin: 0, // what a crash adds; step() ignores them, see city/solid.js
@@ -33,7 +34,7 @@ export function turnRate(kmh, p) {
 }
 
 /** input: { throttle 0..1, brake 0..1, steer -1..1 (left positive), drift bool } */
-export function step(s, input, p, dt = STEP) {
+export function step(s, input, p, dt = STEP, coast = p.coast) {
   const { throttle, brake, steer } = input;
   const v = Math.abs(s.speed);
   const steering = Math.abs(steer) > 0.12;
@@ -76,7 +77,7 @@ export function step(s, input, p, dt = STEP) {
     const sliding = Math.max(-p.driftLoss, Math.min(p.accelLow * throttle, 3.2 * (p.driftSpeed * throttle - s.speed)));
     s.speed += mix(normal, sliding, smooth(0.12, 0.5, s.build)) * dt * (1 - s.hand);
   } else {
-    s.speed = toward(s.speed, 0, p.coast * (1 + 0.4 * s.engage) * (1 - s.hand) * dt);
+    s.speed = toward(s.speed, 0, coast * (1 + 0.4 * s.engage) * (1 - s.hand) * dt);
   }
   if (s.hand > 0.01) s.speed = toward(s.speed, 0, p.handbrake * s.hand * dt);
 
