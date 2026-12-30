@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readTile } from '../src/city/format.js';
 import { terrain } from '../src/city/elevation.js';
+import { loadStores } from '../src/city/store-inventory.js';
 import { spell } from '../src/city/puffy.js';
 import { Blocks, drawTileStore, buildTileStores, fitsStorefront } from '../src/city/stores.js';
 import { PROCEDURAL_STOREFRONTS as shops, PROCEDURAL_STOREFRONT_IDS as ids } from '../src/city/procedural-storefronts.js';
@@ -29,6 +30,15 @@ test('only reviewed doors have generated signs, with no duplicate or custom fron
     for (const g of [...custom, ...shops.slice(0, i)]) {
       assert.ok(Math.hypot(f.x-g.x, f.z-g.z) > (f.width+g.width)/2, f.id);
     }
+  }
+});
+
+test('every exported ID joins the published entrance evidence', async () => {
+  const inventory = new Map((await loadStores()).map(row => [row.id, row]));
+  for (const id of ids) {
+    const row = inventory.get(id);
+    assert.deepEqual(row?.frontage, evidence[id], id);
+    assert.equal(row.tenant, evidence[id].name);
   }
 });
 
