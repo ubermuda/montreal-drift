@@ -171,11 +171,10 @@ export function createCrossings(ground, scale, data) {
 }
 
 // Batch decks in kilometre squares so distant interchanges are culled together.
-export function drawCrossings(root, crossings) {
-  drawBridge(root, crossings.custom);
+export function drawCrossings(root, crossings, material) {
+  drawBridge(root, crossings.custom, material);
   const batches = new Map();
   const road = new THREE.Color(0x8e8abe), edge = new THREE.Color(0x544c69), snow = new THREE.Color(0xc8c5e5);
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   function batch(x, z) {
     const k = key(Math.floor(x / 1000), Math.floor(z / 1000));
     if (!batches.has(k)) batches.set(k, { vertices: [], colors: [] });

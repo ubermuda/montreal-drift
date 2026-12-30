@@ -82,7 +82,7 @@ export function createBridge(ground, scale = 1) {
   return { nodes, piers, separated, addPiers, restoreIce, section, onDeck, road, terrain, street, deck, follow, raised };
 }
 
-export function drawBridge(root, bridge) {
+export function drawBridge(root, bridge, material) {
   const pos = [], colors = [];
   const steel = new THREE.Color(0x544c69), snow = new THREE.Color(0xc8c5e5), asphalt = new THREE.Color(0x8e8abe);
   function quad(a, b, c, d, color) {
@@ -140,7 +140,7 @@ export function drawBridge(root, bridge) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.receiveShadow = true;
   root.add(mesh);
 }
