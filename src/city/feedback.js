@@ -1,6 +1,7 @@
-import { Box, Bug, Camera, CarFront, Check, ChevronRight, Eye, Pencil, Send, X } from 'lucide';
+import { Box, Bug, Camera, CarFront, Check, ChevronRight, ExternalLink, Eye, Pencil, Send, X } from 'lucide';
 import { driveLink, issueSections, issuePreview, CONSENT_VERSION } from '../feedback/issue.js';
 import { icon } from '../icons.js';
+import { feedbackAccount } from './feedback-account.js';
 import markup from './feedback.html?raw';
 import './feedback.css';
 import { feedbackData, sendFeedback } from './feedback-data.js';
@@ -171,6 +172,8 @@ function setup(dialog, context, key) {
     if (dialog.open) { heading.focus(); dialog.scrollTop = 0; }
   }
   let data, preview;
+  const account = feedbackAccount(dialog, () => { send.disabled = !preview || !account.ready; });
+  account.start();
   function prepareReport() {
     const report = feedbackData(Object.fromEntries(new FormData(form)), context);
     // Only changed fields or a new image need a new idempotency key.
@@ -183,7 +186,7 @@ function setup(dialog, context, key) {
     preview = null;
     send.disabled = true;
     error.textContent = '';
-    retake.hidden = data.page !== 'city';
+    retake.hidden = find('[data-delay]').hidden = data.page !== 'city';
     find('[data-source]').open = false;
     find('[data-source]').hidden = true;
     find('[data-body]').replaceChildren();
@@ -202,7 +205,7 @@ function setup(dialog, context, key) {
       find('[data-source] pre').textContent = issue.body;
       find('[data-source]').hidden = false;
       preview = issue;
-      send.disabled = false;
+      send.disabled = !account.ready;
     } catch {
       error.textContent = 'Could not prepare the issue. Edit the report and try again.';
     } finally {
@@ -230,24 +233,42 @@ function setup(dialog, context, key) {
   };
   edit.onclick = () => show(form, 'Feedback');
   send.onclick = async () => {
-    if (send.disabled || !preview || review.hidden || !dialog.open) return;
+    if (send.disabled || !account.ready || !preview || review.hidden || !dialog.open) return;
+    account.lock(true);
+    const githubLogin = account.login;
     send.disabled = edit.disabled = retake.disabled = true;
     send.textContent = 'Submitting…';
     error.textContent = '';
     try {
-      const result = await sendFeedback({ ...data, preview, publish:true, consentVersion:CONSENT_VERSION });
+      const report = { ...data, preview, publish:true, consentVersion:CONSENT_VERSION };
+      if (githubLogin) report.githubLogin = githubLogin;
+      const result = await sendFeedback(report);
       if (result.id) {
         delete saved[type];
         delete saved.last;
-        find('[data-receipt]').textContent = 'Queued for public GitHub posting. Your reference is ' + result.id + '.';
-        show(success, 'Issue queued');
+        if (result.issue) {
+          const link = find('[data-issue]');
+          link.hidden = false;
+          link.href = 'https://github.com/ubermuda/montreal-drift/issues/' + result.issue;
+          link.replaceChildren('View issue #' + result.issue + ' ',icon(ExternalLink,14));
+          find('[data-receipt]').textContent = 'Published as @' + githubLogin + '.' +
+            (data.screenshot ? ' Your screenshot may take a few minutes to appear.' : '');
+          show(success, 'Issue published');
+        } else {
+          find('[data-receipt]').textContent = 'Queued for public GitHub posting. Your reference is ' + result.id + '.';
+          show(success, 'Issue queued');
+        }
         return;
       }
       error.textContent = result.error;
+      if (result.checkAccount) account.invalidate();
     } catch {
-      error.textContent = 'Delivery couldn’t be confirmed. Your draft is here while this page stays open.';
+      error.textContent = githubLogin ? 'Could not confirm publication. Check GitHub before trying again.'
+        : 'Delivery couldn’t be confirmed. Your draft is here while this page stays open.';
     }
-    send.disabled = edit.disabled = retake.disabled = false;
+    account.lock(false);
+    send.disabled = !account.ready;
+    edit.disabled = retake.disabled = false;
     send.replaceChildren(icon(Send), 'Publish to GitHub');
     if (dialog.open) send.focus();
   };

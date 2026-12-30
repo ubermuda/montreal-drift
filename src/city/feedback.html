@@ -34,6 +34,12 @@
     <summary>View exact GitHub Markdown</summary>
     <pre tabindex="0" aria-label="Issue Markdown"></pre>
   </details>
+  <p data-delay hidden>The screenshot may take a few minutes to appear on GitHub.</p>
+  <div data-account>
+    <strong aria-live="polite"></strong>
+    <button hidden type="button"></button>
+    <p role="status"></p>
+  </div>
   <p role="alert"></p>
   <div class="buttons">
     <button type="button" data-edit>Edit</button>
@@ -42,5 +48,6 @@
 </div>
 <div data-success hidden>
   <p data-receipt role="status"></p>
+  <a data-issue hidden target="_blank" rel="noopener noreferrer"></a>
   <button type="button" class="send" data-close>Done</button>
 </div>

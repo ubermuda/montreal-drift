@@ -21,13 +21,20 @@ export function feedbackData(fields, { page, siteId, position, street, screensho
 export async function sendFeedback(data) {
   const response = await fetch('/api/feedback', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+    credentials: data.githubLogin ? 'same-origin' : 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
     body: JSON.stringify(data), signal: AbortSignal.timeout(15000),
   });
+  if (data.githubLogin && response.status === 401) return { checkAccount:true, error:'Your GitHub session changed. Check your account and review who will publish this issue.' };
+  if (data.githubLogin && response.status === 403) return { error:'GitHub refused the issue. Check your permissions before trying again.' };
+  if (data.githubLogin && response.status === 409) return { error:'Publication could not be confirmed. Check GitHub before trying again.' };
   if (response.status === 429) return { error: 'Duplicate report or too many submissions. Please wait before retrying.' };
   if (response.status === 400) return { error: 'Please edit your report and check the fields.' };
-  if (response.status !== 202) throw new Error('Feedback unavailable');
+  if (response.status !== (data.githubLogin ? 201 : 202)) throw new Error('Feedback unavailable');
   const receipt = await response.json();
   if (receipt?.ok !== true || !receipt.id || receipt.id !== data.id) throw new Error('Missing receipt');
-  return { id: receipt.id };
+  if (data.githubLogin) {
+    if (!Number.isSafeInteger(receipt.issue) || receipt.issue < 1) throw Error('Missing GitHub issue number');
+    return { id:receipt.id, issue:receipt.issue };
+  }
+  return { id:receipt.id };
 }

@@ -15,6 +15,7 @@ try {
       if (url.hostname.endsWith('githubusercontent.com') || url.hostname.endsWith('github.com')) errors.push('Unexpected GitHub request');
       return route.abort();
     }
+    if (url.pathname === '/api/github/session') return route.fulfill({json:{available:false,login:null}});
     if (url.pathname === '/api/feedback') {
       requests.push(req.postDataJSON());
       if (req.headers().cookie || req.headers().referer) errors.push('Unexpected identifying headers');
@@ -36,6 +37,7 @@ try {
   };
   async function publish() {
     const send = at('#feedback [data-send]');
+    assert.equal(await at('[data-account] button').isHidden(),true);
     const body = await at('#feedback [data-source] pre').textContent();
     const title = await at('#feedback h3').textContent();
     await send.tap();
