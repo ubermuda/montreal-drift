@@ -1,4 +1,3 @@
-import { withStats } from './vehicle-stats.js';
 // Moving traffic. Plain maths, no three.js, no clock, its own seeded dice: the same drive always meets the same cars.
 //
 // Cars run on the lanes of roads.json (tools/map/make_roads.py). They follow the car in front, brake for anything in
@@ -8,6 +7,7 @@ import { withStats } from './vehicle-stats.js';
 // Only the area around the player has traffic, so the size of the map costs nothing. Cars come and go out of sight.
 // Once touched, a car belongs to the collision code (solid.js), exactly like a parked car that got shoved. When it has
 // come to rest its driver pulls back into the lane, or gives up if the hit was hard or the car faces the wrong way.
+import { withStats } from './vehicle-stats.js';
 import { EMERGENCY, createDispatch, yieldSpeed } from './emergency.js';
 import { plow, garbage, tractor } from './fleet.js';
 import { createTractors } from './tractors.js';
@@ -29,6 +29,11 @@ const STREETS = {
 const RANK = ['living_street', 'unclassified', 'residential', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];
 // Plan normal stops at 40% of the available emergency braking rate.
 const comfort = c => c.stats.brake * 0.4;
+// Approach at a quarter of maximum braking, leaving margin for traffic.
+// v² = u² + 2ad. Grip scales lateral acceleration, hence squared corner speed.
+const approach = (c, distance, entry = 0) =>
+  Math.sqrt(entry ** 2 * c.stats.grip + 0.5 * c.stats.brake * Math.max(0, distance));
+const stoppingDistance = (c, deceleration) => c.speed ** 2 / (2 * deceleration);
 const GREEN = 11; const AMBER = 2; const HALF = 14.5; // seconds; HALF is one direction's share, with a moment of all red
 const FAR = 320; const GONE = 360; // metres from the player where cars appear and are dropped
 const HAZY = 270; // from here on a car may appear in plain view: it is a speck in the fog
@@ -267,7 +272,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
       id: made++, kind, long: hl, axle: KINDS[kind].axle ?? AXLE, paint: Math.floor(random() * 997), eager: (0.88 + random() * 0.24) * pace, state: 'drive', path: lane, last: null, route: [], s, speed: 0, push: 0, room: 1e9,
       offX: 0, offZ: 0, offYaw: 0, asking: null, holds: [], granted: false, ready: false, asked: 0, stuck: 0, rest: 0, braking: false,
     });
-    c.speed = Math.min(stats.topSpeed / 3.6, lane.limit * pace * (tuning.trafficSpeed ?? 1), Math.sqrt(1.25 * comfort(c) * Math.max(0, lane.length - s - 6)));
+    c.speed = Math.min(stats.topSpeed / 3.6, lane.limit * pace * (tuning.trafficSpeed ?? 1), approach(c, lane.length - s - 6));
     if (observation) {
       c.stm = observation;
       c.speed = Math.min(c.speed, observation.speed ?? c.speed);
@@ -309,7 +314,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
   /** Ask to cross the junction at the end of this lane. */
   function ask(c, turn, left) {
     const j = turn.junction; c.asking = j; j.waiting.add(c); c.asked ||= tick; c.ready = false;
-    if (j.lights) { const now = light(j, axisOf(j, direction(turn.from, true))); if (now === 'red' || (now === 'amber' && left > (c.speed * c.speed) / (1.125 * c.stats.brake))) return false; }
+    if (j.lights) { const now = light(j, axisOf(j, direction(turn.from, true))); if (now === 'red' || (now === 'amber' && left > stoppingDistance(c, c.stats.brake * 0.56))) return false; }
     // Room for the whole car on the far side, unless the queue there is on the move.
     let tail = Infinity; let speed = 0; for (const o of turn.exit.cars) if (o.s - o.long < tail) { tail = o.s - o.long; speed = o.speed; }
     for (const [o, t] of j.held) if (t.exit === turn.exit && o !== c && o.path !== turn.exit) tail -= o.long * 2 + 3;
@@ -321,7 +326,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
   }
   /** The nearest thing standing in the way that is not simply the next car in the lane. */
   function obstacle(c) {
-    const reach = Math.min(38, 7 + c.speed * 1 + (c.speed * c.speed) / (2 * comfort(c))); let best = null; let gap = Infinity;
+    const reach = Math.min(70, 7 + c.speed + stoppingDistance(c, comfort(c))); let best = null; let gap = Infinity;
     for (const o of blocks) {
       if (bridge?.separated(c, o)) continue;
       if (o === c || Math.hypot(o.x - c.x, o.z - c.z) > reach + c.long + o.hl + 1) continue;
@@ -340,7 +345,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
     else c.ready = false;
     const brake = comfort(c);
     if (p.turn) limit *= Math.sqrt(c.stats.grip);
-    else if (next) limit = Math.min(limit, Math.sqrt(next.entry ** 2 * c.stats.grip + 1.25 * brake * Math.max(0, left)));
+    else if (next) limit = Math.min(limit, approach(c, left, next.entry));
     limit = Math.min(limit, c.stats.topSpeed / 3.6);
     if (c.stm?.speed != null) {
       const behind = c.fix && (c.path !== c.fix.lane || c.fix.s - c.s > 4);
@@ -350,7 +355,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
     const [front, gap] = leader(c); if (front) push = Math.min(push, follow(c, gap - c.long - front.long, front.speed, tuning.trafficGap ?? 2.2));
     if (!p.turn && next && !c.granted) {
       const first = !front || front.path !== p || front.granted; // nobody between here and the line still waiting
-      if (left < (c.speed * c.speed) / (1.375 * brake) + 9 && !(yielding > 0 && first && ask(c, next, left))) push = Math.min(push, follow(c, left + 0.8, 0, 0.8));
+      if (left < stoppingDistance(c, c.stats.brake * 0.275) + 9 && !(yielding > 0 && first && ask(c, next, left))) push = Math.min(push, follow(c, left + 0.8, 0, 0.8));
     }
     const block = obstacle(c); if (block) push = Math.min(push, follow(c, block[1], Math.max(-6, -block[0].vx * Math.sin(c.yaw) - block[0].vz * Math.cos(c.yaw)), 1.6));
     c.push = Math.max(-c.stats.brake, push); c.braking = c.push < -0.8 || (c.speed < 0.3 && c.push < 0.4);

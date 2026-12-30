@@ -151,6 +151,8 @@ export function createSolids(scale = 1, bridge, params = {}) {
     }
   }
 
+  const strength = body => body === me ? params.sturdiness ?? player.sturdiness : body.stats.sturdiness;
+
   /** One touch at (x, z): the normal points at body a, b is another car or null, p the lamp or tree if it is one. */
   function touch(a, b, x, z, nx, nz, depth, kind, p = null) {
     const closing = p ? -((a.vx + a.w * (z - a.z)) * nx + (a.vz - a.w * (x - a.x)) * nz) : 0;
@@ -169,9 +171,8 @@ export function createSolids(scale = 1, bridge, params = {}) {
     const into = -(vx * nx + vz * nz); if (into <= 0) return;
     // Stiffer bodies dissipate less energy. Use one restitution for both
     // sides so the impulse still conserves their combined momentum.
-    const strength = body => body === me ? params.sturdiness ?? player.sturdiness : body.stats.sturdiness;
     const stiffness = b ? Math.sqrt(strength(a) * strength(b)) : strength(a);
-    const bounce = FEEL[kind].bounce * (params.rebound ?? 1) * stiffness;
+    const bounce = Math.min(1, FEEL[kind].bounce * (params.rebound ?? 1) * stiffness);
     const drag = FEEL[kind].drag * (params.scrape ?? 1);
     const j = snapped ? Math.min(into / give, (GIVES[p.type].costs + GIVES[p.type].robs * into) * (params.breakCost ?? 1) / a.lighter) : ((1 + (into > 1.5 ? bounce : 0)) * into) / give;
     // Drag along the surface: never more than it takes to stop the sliding.

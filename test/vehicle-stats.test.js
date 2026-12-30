@@ -1,3 +1,4 @@
+import { PROP } from '../src/city/format.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCar, STEP } from '../src/physics.js';
@@ -79,4 +80,25 @@ test('mass and stiffness change the impulse even with identical body geometry', 
   assert.ok(sedan > 4 * impact('bus'));
   assert.ok(impact('car', { playerMass: 2 }) > sedan * 1.25);
   assert.ok(impact('car', { sturdiness: 2 }) > sedan);
+});
+
+test('parked variants share moving stats and higher grip slows a shove sooner', () => {
+  const solids = createSolids();
+  const props = [0, 94, 168, 221].map((variant, i) =>
+    ({ type: PROP.CAR, x: i * 12, z: 0, turn: Math.PI / 2, variant }));
+  solids.addTile({ props, streets: [], corners: [], ringSizes: [] }, 0, 0);
+  const names = ['car', 'hatchback', 'wagon', 'crossover'];
+  for (const [i, c] of solids.cars.entries()) {
+    assert.equal(c.stats, vehicleStats(names[i]));
+    assert.equal(c.lighter, 1 / c.stats.mass);
+    const car = { ...createCar(), x: c.x, z: 3.95, speed: 72 };
+    solids.move(car, { ...car, z: 4.4 }, STEP);
+    assert.ok(solids.moving(c));
+  }
+  const idle = { ...createCar(), x: -50 };
+  for (const c of solids.cars) Object.assign(c, { vx: 0, vz: -10, w: 0 });
+  for (let i = 0; i < 120; i++) solids.move(idle, idle, STEP);
+  const [sedan, hatch, , crossover] = solids.cars;
+  assert.ok(Math.abs(hatch.vz) < Math.abs(sedan.vz));
+  assert.ok(Math.abs(sedan.vz) < Math.abs(crossover.vz));
 });

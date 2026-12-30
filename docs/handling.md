@@ -60,3 +60,25 @@ camera lag. If cornering feels late, lower "Camera lag" first.
 
 The wide view is what makes speed feel right. At 60° with the camera further back the car looked the same
 size, but the road moved past 1.8 times slower.
+
+## Vehicle handling in the city
+
+Use `vehicleStats(name, params)` in `src/city/vehicle-stats.js` with a stable
+traffic name or `player`. `KINDS` keeps its original numeric order for the
+renderer. Parked cars share the moving vehicle's stats, including the sedan
+(`car`), with smaller curb footprints where needed.
+
+These are gameplay estimates for fictional vehicles. The player keeps the
+existing timed handling defaults described above and the live slider values.
+For comparison, the lookup converts launch and foot braking from km/h per
+second to m/s² and expresses grip relative to the default lateral recovery
+rate. The player still shifts, drifts and uses nitro as before.
+
+Traffic acceleration and maximum braking are in m/s². Drivers plan stops
+before using full braking. Top speed in km/h is a ceiling, so street speeds
+and slower STM observations still matter. Grip sets cornering speed and how
+quickly a struck vehicle stops sliding. Mass in tonnes controls momentum and
+inertia. Sturdiness changes rebound and scales the ordinary 7 m/s change in
+velocity that ends a simulated trip. Live buses retain their recovery logic.
+The player's sturdiness reduces crash spin. Press T and search for “Player”
+to adjust mass or sturdiness while driving.
