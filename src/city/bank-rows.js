@@ -11,11 +11,11 @@ async function coverage(modules, notes) {
     try {
       const { BANK_FRONTAGE_IDS, BANK_FRONTAGES, PROCEDURAL_STOREFRONTS } = await modules[file]();
       const faces = BANK_FRONTAGES ?? PROCEDURAL_STOREFRONTS ?? [];
-      const labels = new Map(faces.map(face => [face.id,face.name]));
-      for (const id of BANK_FRONTAGE_IDS ?? labels.keys()) signs.set(id,{ file, name:labels.get(id) });
+      const byId = new Map(faces.map(face => [face.id,face]));
+      for (const id of BANK_FRONTAGE_IDS ?? byId.keys()) signs.set(id,{ ...byId.get(id), module:file });
     } catch {
       complete = false;
-      notes.push('Bank sign coverage incomplete. Unconfirmed locations remain searchable.');
+      notes.push('Bank sign coverage unavailable for some sites. Unconfirmed locations remain searchable.');
     }
   }
   return { signs, complete };
@@ -82,9 +82,11 @@ export async function bankRows(inventory, modules, notes) {
         confidence:'Estimated', evidence:['docs/banks.md · Likely matches from the mapped and municipal records.', ...aliases], contributors:[] });
       if (!first) components.push({ id:'location', name:'Mapped location', fidelity:'Unknown', confidence:'Estimated',
         evidence:sources, contributors:[] });
-      if (sign && sign.file === './bank-frontages.js') {
+      if (sign?.module === './bank-frontages.js') {
+        const references = sign.sources || [];
+        sources.push(...references.filter(url => !sources.includes(url)), 'docs/bank-frontages.md');
         components.push({ id:'bank-front', name:'Generated bank sign', fidelity:'Procedural', confidence:'Estimated',
-          evidence:['src/city/bank-frontages.js · '+signId+' · Estimated placement and original fictional lettering.'],contributors:[] });
+          evidence:[...references, 'src/city/bank-frontages.js · '+signId+' · Estimated placement and original fictional lettering.'],contributors:[] });
       }
       const row = {
         query:'', slug:'', owner:'', ...first, id, aliases, x,z, address, area, category:'Storefronts',

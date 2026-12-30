@@ -173,7 +173,8 @@ export function mergeInventory(rows, shops, inventory, areaFor, frontageIds = []
       extend(shop, row);
       Object.assign(shop, { ...row, ...shop, tenant:row.tenant || shop.tenant, area:row.area || shop.area, modeled:true });
     } else {
-      if (!bixi && frontages.has(row.id)) {
+      // A reviewed bank sign replaces the generic treatment for the same door.
+      if (!bixi && frontages.has(row.id) && !row.components.some(c => c.id === 'bank-front')) {
         row.presence = 'In game';
         row.fidelity = 'Procedural';
         const facade = component('front', 'Generated storefront', 'Procedural', 'Estimated',

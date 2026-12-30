@@ -51,7 +51,7 @@ test('bank data and coverage failures keep the remaining inventory usable',async
   const { inventory, notes }=await retailRows(sample,{...modules,'./bank-frontages.js':fail});
   assert.equal(inventory.find(r=>r.id===caisse.id).presence,'Unknown');
   assert.equal(inventory.find(r=>r.id===branch.id).presence,'In game');
-  assert.match(notes[0],/coverage incomplete/);
+  assert.match(notes[0],/coverage unavailable/);
 });
 
 test('the packaged bank lookup accounts for each source, branch, caisse and machine once', async()=>{
@@ -113,5 +113,35 @@ test('bank source attribution survives an unavailable store snapshot', async()=>
   for (const row of inventory) {
     assert.ok(row.sources.some(s=>s.includes('ODbL') || s.includes('CC BY')));
     assert.equal(row.contributors.length,0);
+  }
+});
+
+test('only reviewed signs appear as generated and each resolves under both names',async()=>{
+  const faces = () => import('../src/city/bank-frontages.js');
+  const { BANK_FRONTAGES, BANK_FRONTAGE_IDS } = await faces();
+  const { PROCEDURAL_STOREFRONTS, PROCEDURAL_STOREFRONT_IDS } = await modules['./procedural-storefronts.js']();
+  const {inventory,notes} = await retailRows(stores,{
+    ...modules,'./bank-index.js':()=>import('../src/city/bank-index.js'),'./bank-frontages.js':faces,
+  });
+  assert.deepEqual(notes,[]);
+  const rows = [];
+  mergeInventory(rows,[],inventory.filter(row=>row.bankKind),()=>'',PROCEDURAL_STOREFRONT_IDS);
+  const data = prepare(rows);
+  const expected = new Set([...BANK_FRONTAGE_IDS,...PROCEDURAL_STOREFRONT_IDS.filter(id=>data.byId.has(id))]);
+  const shown = results(data,{business:'Banks and ATMs',presence:'In game'});
+  assert.deepEqual(new Set(shown.map(r=>r.id)),expected);
+  for (const row of shown) {
+    const face = [...BANK_FRONTAGES,...PROCEDURAL_STOREFRONTS].find(f=>f.id===row.id);
+    assert.equal(row.name,face.name);
+    assert.ok(face.sources.every(source=>row.sources.includes(source)));
+    assert.equal(row.components.filter(c=>c.id==='bank-front' || c.id==='front').length,1);
+    assert.notEqual(row.name,row.tenant);
+    assert.equal(row.fidelity,'Procedural');
+    assert.ok(row.components.some(c=>c.confidence==='Estimated' && c.fidelity==='Procedural'));
+    for (const q of [row.tenant,row.name]) assert.ok(results(data,{q}).includes(row),q);
+  }
+  // Excluded during street review. A mapped bank point alone cannot verify a wall.
+  for (const node of ['5279887046','5551302150','8033196756','12801550187']) {
+    assert.equal(data.byId.get('store:osm:node:'+node).presence,'Absent');
   }
 });
