@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { propMaterial } from './models.js';
 import { C, TAU, Shape, chance, square, round, rect } from './shape.js';
 import { TOWERS, towerMaterial, ringModel } from './towers.js';
-import { stadium, tower, hazeMaterial } from './olympic.js';
+import { stadium, tower, hazeMaterial, landmarkContrast } from './olympic.js';
 import { viau } from './viau.js';
 
 /** Battlements along z at x (or along x at z, if flip), standing on y. */
@@ -427,7 +427,7 @@ export function createLandmarks(root, list = [], scale = 1, ground) {
       shaft.material.opacity = THREE.MathUtils.smoothstep(distance, .55 * see, .94 * see);
       shaft.visible = shaft.material.opacity > 0;
       beam.rotation.y = -seconds * .25;
-      beam.material.uniforms.intensity.value = 1 - THREE.MathUtils.smoothstep(distance, .28 * horizon.value, .76 * horizon.value);
+      beam.material.uniforms.intensity.value = landmarkContrast(distance, see) * (1 - THREE.MathUtils.smoothstep(distance, .28 * horizon.value, .76 * horizon.value));
       beam.visible = beam.material.uniforms.intensity.value > 0;
     }
   };
