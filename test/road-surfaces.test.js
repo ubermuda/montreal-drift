@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { Group, MeshBasicMaterial } from 'three';
+import { createCycleTracks } from '../src/city/cycle-tracks.js';
 import { readTile, UNIT } from '../src/city/format.js';
 import { drape } from '../src/city/elevation.js';
 import { finishes, roadFinishes, olmstedStrips } from '../src/city/road-surfaces.js';
@@ -23,7 +25,7 @@ test('surface snapshot keeps distinct IDs, explicit source tags and audited matc
   }
   assert.equal(coverage.ids.length,new Set(coverage.ids).size);
   assert.ok(coverage.ids.every(id=>ids.has(id)));
-  assert.ok(coverage.checked <= coverage.candidates);
+  assert.equal(coverage.checked,coverage.candidates);
   assert.ok(data.counts.missing > 0 && data.counts.asphalt > 0);
   assert.notEqual(finishes.compacted,finishes.gravel);
   assert.notEqual(finishes.unpaved,finishes.dirt);
@@ -98,4 +100,24 @@ test('Compendium separates mapped material from estimated appearance and disting
   assert.ok(main.sources.includes('https://www.openstreetmap.org/way/1379115495'));
   assert.ok(search('Olmsted').every(r=>r.presence==='In game'));
   assert.match(surfaceNote(data),/candidate tiles/);
+});
+
+test('winter hides bike paint but keeps the trail surface until the tile unloads', () => {
+  const row = {id:'cycle:27525',kind:'path',winter:false,points:[[-1847,262],[-1849,269]]};
+  const info = {x:-1875,z:375};
+  const material = new MeshBasicMaterial();
+  const layer = createCycleTracks([row],flat,()=>false,material);
+  const group = new Group();
+  const tile = { streets:[], index:[], verts:[], props:[], corners:[], ringSizes:[] };
+  const geo = layer.add(group,info,tile,match(info,[]),material);
+  const [trail,paint] = group.children;
+  assert.equal(trail.visible,true);
+  assert.equal(paint.visible,false);
+  assert.ok(trail.geometry.attributes.tag.array.every(tag=>tag===finishes.compacted));
+  layer.setSeason({snowCover:0});
+  assert.equal(paint.visible,true);
+  let freed = false;
+  trail.geometry.addEventListener('dispose',()=>{ freed=true; });
+  geo.dispose();
+  assert.equal(freed,true);
 });

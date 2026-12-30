@@ -30,4 +30,5 @@ for (const tile of map.tiles) {
 }
 const ids = [...seen].sort((a,b)=>a-b);
 console.log({checked,candidates,ways:ids.length,olmsted:source.ways.filter(w=>w[1]==='Chemin Olmsted' && seen.has(w[0])).length});
+if (checked !== candidates) throw Error('Missing outer tiles. Supply a tile cache to refresh coverage.');
 fs.writeFileSync('src/city/road-coverage.json', JSON.stringify({checked,candidates,ids})+'\n');
