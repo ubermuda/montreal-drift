@@ -1,7 +1,7 @@
 export const statuses = {
   'Ready': ['#ffba73', 'A starter query is available. Confirm the footprint, address and access routes before claiming.'],
   'Research': ['#bda2ff', 'Unverified lead. Check current maps and photos for renamed, shared or demolished sites before claiming.'],
-  'Site': ['#73c8ef', 'Check the site boundaries and discuss the scope first. An outdoor feature may need scenery or game code.'],
+  'Site': ['#73c8ef', 'Discuss the scope before starting. Parts of the site may already be in the game.'],
   'Claimed': ['#ffc5d9', 'Someone has claimed this work. Check the issue before starting another model.'],
   'In game': ['#71dfb5', 'Available in the driving map.'],
   'Preview only': ['#bcb9d1', 'Available in the gallery outside the playable map.'],
@@ -10,10 +10,18 @@ export const statuses = {
 export const fold = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('œ','oe')
   .replace(/[^a-z0-9]+/g,' ').trim();
 
+export const dimensions = {
+  presence: ['Presence', 'In game', 'Preview only', 'Absent', 'Unknown'],
+  fidelity: ['Fidelity', 'Procedural', 'Verified', 'Hand-modelled', 'Unknown'],
+  confidence: ['Component accuracy', 'Confirmed', 'Estimated', 'Unknown'],
+};
+
+const credits = people => (people || []).map(c => c.name + ' ' + c.role).join(' ');
+
 export function prepare(rows) {
   const byId = new Map(), areas = new Set(), categories = new Map(), previews = new Set();
   const buckets = new Map(Object.keys(statuses).map(status => [status,[]]));
-  const models = { game:0, preview:0 };
+  const models = { game:0, preview:0 }, businesses = new Set();
   for (const row of rows) {
     if (byId.has(row.id)) continue;
     byId.set(row.id,row);
@@ -24,10 +32,15 @@ export function prepare(rows) {
       if (row.status === 'Preview only') models.preview++;
     }
     if (row.area) areas.add(row.area);
-    const category = categories.get(row.category) ?? { total:0, game:0, ready:0 };
+    if (row.businessType) businesses.add(row.businessType);
+    const category = categories.get(row.category) ?? { total:0, game:0, ready:0, present:0, procedural:0 };
     category.total++;
     if (row.status === 'Ready') category.ready++;
     if (row.status === 'In game') category.game++;
+    if (row.presence === 'In game') {
+      category.present++;
+      if (row.fidelity === 'Procedural') category.procedural++;
+    }
     categories.set(row.category,category);
     buckets.get(row.status).push(row);
   }
@@ -35,16 +48,34 @@ export function prepare(rows) {
   // string per record, never a second copy of the full inventory on the page.
   const counts = Object.fromEntries([...buckets].map(([status,list]) => [status,list.length]));
   const entries = [...buckets.values()].flat();
-  const index = entries.map(row => fold([row.name,row.address,row.area,row.owner,row.query,row.id,row.category].join(' ')));
-  const summary = { counts, categories, models, areas:[...areas].sort(new Intl.Collator('fr').compare) };
-  return { entries, index, byId, summary };
+  // Hundreds of thousands of footprints share a single component array.
+  // Keep the searchable component text once per distinct array.
+  const parts = new WeakMap();
+  const index = entries.map(row => {
+    const { components } = row;
+    if (components?.length && !parts.has(components)) {
+      parts.set(components, fold(components.map(c => [c.name,c.id,credits(c.contributors)].join(' ')).join(' ')));
+    }
+    const label = row.id.startsWith('fp:') && row.name.endsWith(row.id) ? 'Building' : row.name;
+    const query = row.query === row.id ? '' : row.query;
+    return fold([label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
+      row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name].join(' '));
+  });
+  const summary = { counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
+  return { entries, index, parts, byId, summary };
 }
 
-export function results({entries,index}, {q='',area,category,status}) {
-  const words = fold(q).split(' ').filter(Boolean);
-  if (!words.length && !area && !category && !status) return entries;
+export function results({entries,index,parts}, {q='',area,category,status,presence,fidelity,confidence,business}) {
+  // Treat a pasted registry ID as an identifier, preserving signs and punctuation.
+  // Opaque footprint hashes must never match unrelated place names.
+  const id = /^[a-z]+:/i.test(q.trim()) ? q.trim() : '';
+  const words = id ? [] : fold(q).split(' ').filter(Boolean);
+  if (!id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   return entries.filter((row,i) => (!status || row.status === status) && (!category || row.category === category)
-    && (!area || row.area === area) && words.every(word => index[i].includes(word)));
+    && (!id || row.id.startsWith(id)) && (!area || row.area === area) && (!presence || row.presence === presence)
+    && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)
+    && (!confidence || row.components?.some(c => c.confidence === confidence))
+    && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
 }
 
 export function starter(query) {

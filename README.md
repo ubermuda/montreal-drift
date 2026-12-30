@@ -11,9 +11,9 @@ island to feel like the actual Montreal, in our own art style, and that takes pe
 
 ## Add your building
 
-[Open the contributor registry](https://montreal-drift.pages.dev/registry.html) or browse the [source lists](docs/landmarks/README.md). Filter by area and choose **Ready** for a starter query. Open a place to check existing work, copy a test command or start a GitHub claim. **Copy link** shares your filters or the selected entry.
+[Open the Compendium](https://montreal-drift.pages.dev/compendium) or browse the [source lists](docs/landmarks/README.md). Filter by area and choose **Ready** for a starter query. Open a place to check existing work, copy a test command or start a GitHub claim. **Copy link** shares your filters or the selected entry.
 
-Locally, run `npm run dev` and open `/registry.html`. The registry tracks selected records, including research leads and individual entrances. The inventory covers part of Montréal. Each station entrance can have its own preview.
+Locally, run `npm run dev` and open `/compendium`. Search by place, business, BIXI station or contributor. The business filter covers storefronts, workshops, offices, commercial and industrial sites. Check whether a site is in the game and which details have been confirmed or estimated. Each entry links its sources and credits contributors by role. The inventory covers part of Montréal and includes research leads and individual station entrances. Old registry links still open the same entries. BIXI uses a packaged snapshot until you choose **Check live availability** on a station. That action contacts BIXI and leaves the local inventory unchanged.
 
 You need [Node](https://nodejs.org) 22 or newer. There is no big download: the map comes in as you look at it.
 

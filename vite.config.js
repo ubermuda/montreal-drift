@@ -24,5 +24,5 @@ export default defineConfig(({ command }) => ({
   cacheDir: command === 'serve' ? `node_modules/.vite-${process.argv[process.argv.indexOf('--port') + 1] ?? 'dev'}` : undefined,
   plugins: [{ name: 'weather', configureServer: weather, configurePreviewServer: weather }],
   worker: { format: 'es' },
-  build: { rollupOptions: { input: ['index.html', 'city.html', 'preview.html', 'gallery.html', 'registry.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'city.html', 'preview.html', 'gallery.html', 'compendium.html', 'registry.html'] } },
 }));

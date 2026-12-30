@@ -1,5 +1,5 @@
 import { choose } from './choose.js';
-import { starter, statuses } from './registry-filters.js';
+import { dimensions, starter, statuses } from './registry-filters.js';
 
 const repo = 'https://github.com/ubermuda/montreal-drift';
 const tracker = repo + '/blob/main/docs/landmarks/registry.md';
@@ -45,8 +45,11 @@ async function copy(trigger,text) {
 }
 
 const worker = new Worker(new URL('./registry-worker.js',import.meta.url), { type:'module' });
-function init({summary:{counts,categories,models,areas},notes}) {
-  const section = stats => stats.game ? 'In game / tracked' : stats.ready ? 'Ready / tracked' : 'For review';
+function init({summary:{counts,categories,models,areas,businesses},notes}) {
+  for (const note of notes.filter(note => note.includes('unavailable') || note.startsWith('Could not load'))) {
+    $('statuses').before(element('p',note,'notice'));
+  }
+  const section = stats => stats.game ? 'Status · In game / tracked' : stats.ready ? 'Status · Ready / tracked' : 'For review';
   const groups = [...categories].sort((a,b) => Number(!!b[1].game)-Number(!!a[1].game)
     || b[1].ready-a[1].ready || b[1].total-a[1].total);
   const statusButtons = new Map(), categoryButtons = new Map();
@@ -92,17 +95,31 @@ function init({summary:{counts,categories,models,areas},notes}) {
   const categorySelect = choose($('category'),'Category',[['','All categories'],...groups.map(([k]) => [k,k])],'',category => change({category}));
   const areaSelect = choose($('area'),'Area',[['','All areas'],...areas.map(k => [k,k])],'',area => change({area}));
 
+  const selectors = {};
+  const optionsByKey = {...dimensions};
+  if (businesses.length) {
+    $('business').hidden = false;
+    optionsByKey.business = ['Business type',...businesses];
+  }
+  for (const [key,[label,...options]] of Object.entries(optionsByKey)) {
+    const choices = [['',label],...options.map(value => [value,key==='business' ? value : label+' · '+value])];
+    selectors[key] = choose($(key),label,choices,'',value => change({[key]:value}));
+  }
+
   function read() {
     const params = new URLSearchParams(location.search);
     const valid = (key,set) => set.has(params.get(key)) ? params.get(key) : '';
-    return { q:params.get('q') || '', status:valid('status',statusButtons), area:valid('area',new Set(areas)),
-      category:valid('category',categories), page:Math.max(1,parseInt(params.get('page'),10)||1), id:params.get('id') || '' };
+    const filters = {};
+    for (const [key,options] of Object.entries(optionsByKey)) filters[key] = valid(key,new Set(options.slice(1)));
+    return { ...filters, q:params.get('q') || '', status:valid('status',statusButtons), area:valid('area',new Set(areas)),
+      category:valid('category',categories), page:Math.max(1,parseInt(params.get('page'),10)||1), id:params.get('id') || '',
+      component:params.get('id') ? params.get('component') || '' : '' };
   }
   function save(method) {
     const params = new URLSearchParams();
     for (const [key,value] of Object.entries(state)) if (value && !(key==='page' && value===1)) params.set(key,value);
-    const url = location.pathname + (params.size ? '?' + params : '');
-    if (location.pathname + location.search !== url) history[method](null,'',url);
+    const url = './compendium' + (params.size ? '?' + params : '');
+    if (new URL(url,location.href).href !== location.href) history[method](null,'',url);
   }
   function change(fields, method='pushState') {
     state = { ...state, page:1, ...fields };
@@ -117,19 +134,28 @@ function init({summary:{counts,categories,models,areas},notes}) {
       save('pushState');
       details(row);
     };
-    place.append(button(row.name,open));
+    place.append(button(row.tenant || row.name,open));
     const address = row.address === row.name ? '' : row.address;
-    const subtitle = [address, row.owner && '@'+row.owner.replace(/^@/,'')].filter(Boolean).join(' · ');
+    const sign = row.tenant && row.tenant!==row.name ? 'Game sign · '+row.name : '';
+    const subtitle = [address,sign,row.businessType,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
     if (subtitle) place.append(element('p',subtitle,'location'));
     const area = element('span',[row.category,row.area].filter(Boolean).join(' · '),'area');
     const action = row.slug ? link('Preview ↗','./preview.html?building='+encodeURIComponent(row.slug),'action')
       : button(row.status==='Ready' ? 'Start →' : 'Details →',open,'action');
-    action.setAttribute('aria-label',action.textContent + ' ' + row.name);
-    item.append(place,area,badge(row.status),action);
+    action.setAttribute('aria-label',action.textContent + ' ' + (row.tenant || row.name));
+    const meta = element('div','','meta');
+    meta.append(badge(row.status));
+    if (row.fidelity) meta.append(element('span',row.fidelity === 'Unknown' ? 'Fidelity unknown' : row.fidelity));
+    if (row.presence && row.presence !== row.status) area.append(element('small','Presence · '+row.presence));
+    item.append(place,area,meta,action);
     return item;
   }
   function show(method='replaceState') {
     $('search').value = state.q;
+    for (const [key,select] of Object.entries(selectors)) {
+      if (select.value !== state[key]) select.set(state[key]);
+      $(key).classList.toggle('active',!!state[key]);
+    }
     if (categorySelect.value !== state.category) categorySelect.set(state.category);
     if (areaSelect.value !== state.area) areaSelect.set(state.area);
     for (const [key,b] of statusButtons) b.setAttribute('aria-pressed',String(key===state.status));
@@ -145,20 +171,28 @@ function init({summary:{counts,categories,models,areas},notes}) {
     $('list').setAttribute('aria-busy','false');
     const { rows, pages, page, count, detail } = data;
     state.page = page;
-    if (!detail) state.id = '';
+    if (!detail && state.id) {
+      dialog.dataset.entry = state.id;
+      modal('Entry unavailable',element('p','This entry is missing from the loaded inventory. Check the ID or retry when connected.'),
+        element('code',state.id),button('Retry',() => location.reload(),'primary'));
+    }
     save('replaceState');
-    const label = state.category || 'All categories';
+    const label = state.business || state.category || 'All categories';
     $('count').textContent = label + ' · ' + number(count) + (count===1 ? ' result' : ' results');
     const hints = {
       Footprints:'Each outline is a candidate. Verify the map geometry and check adjoining parts before claiming.',
       Streets:'Records group streets by name. Describe the exact segment and both approaches in your issue.',
       'Building leads':'These leads may refer to a tenant, a shared footprint or a former building.',
       Crossings:'Check the bridge, approaches and separate road levels. A crossing can already carry traffic.',
-      Storefronts:'Each entry represents one modeled shop, which may have several façades.',
+      Storefronts:'Business names come from source records. Game signs are fictional. Check current occupancy before starting.',
+      BIXI:'Station data comes from a snapshot. Dock shapes and orientation may be estimates.',
     };
-    $('hint').textContent = state.status ? statuses[state.status][1] : hints[state.category]
-      || 'Choose Ready for a starter query. Research entries need a location check.';
-    $('clear').hidden = !state.q && !state.status && !state.category && !state.area;
+    const hint = state.business ? 'Check business records and current occupancy. One address can have several tenants.'
+      : state.status ? statuses[state.status][1] : hints[state.category];
+    $('hint').textContent = state.confidence
+      ? 'At least one component has this accuracy rating. Other parts may differ.'
+      : hint || 'Choose Ready for a starter query. Research entries need a location check.';
+    $('clear').hidden = !state.q && !state.status && !state.category && !state.area && !Object.keys(selectors).some(k=>state[k]);
     $('list').replaceChildren(...rows.map(rowView));
     $('empty').hidden = count > 0;
     $('page').textContent = state.page + ' / ' + pages;
@@ -168,22 +202,132 @@ function init({summary:{counts,categories,models,areas},notes}) {
     if (focusResults) $('list').querySelector('button')?.focus({preventScroll:true});
     focusResults = false;
     if (detail) details(detail);
-    else if (dialog.open && dialog.dataset.entry) dialog.close();
+    else if (!state.id && dialog.open && dialog.dataset.entry) dialog.close();
   }
   function modal(title,...children) {
     const h = element('h2',title);
     h.id = 'title';
     $('details').replaceChildren(h,...children);
     dialog.showModal();
-    dialog.scrollTop = 0;
+    $('details').scrollTop = 0;
+  }
+  function attribution(people, scope) {
+    const list = element('dl','','credits');
+    list.setAttribute('aria-label',scope+' contributors');
+    for (const {role,name} of people || []) list.append(element('dt',role),element('dd',name));
+    return list.childElementCount ? list : element('p','No contributors recorded for this '+scope+'.','quiet');
+  }
+  function references(lines) {
+    if (!lines?.length) return element('p','No sources recorded.','quiet');
+    const list = element('ul','','references');
+    for (const line of lines) {
+      const item = element('li');
+      // Keep source notes intact. Only explicit web URLs and project files are links.
+      for (const part of line.split(/(https?:\/\/[^\s<>"]+|\b(?:docs|src|buildings|public)\/[\w./-]+\.(?:md|json|js|tsv|csv|png|jpg)\b)/g)) {
+        if (/^https?:\/\//.test(part)) {
+          const text = part.replace(/[.,;]+$/,'');
+          const url = text.endsWith(')') && !text.includes('(') ? text.slice(0,-1) : text;
+          item.append(link(url,url),part.slice(url.length));
+        } else if (/^(docs|src|buildings|public)\//.test(part) && !part.includes('..')) {
+          item.append(link(part,repo+'/blob/main/'+part));
+        } else item.append(part);
+      }
+      list.append(item);
+    }
+    return list;
+  }
+  function assessment(row) {
+    const facts = element('dl','','facts');
+    for (const [label,value] of [['Status',badge(row.status)],['Presence',row.presence],['Fidelity',row.fidelity]]) {
+      const pair = element('div'), dd = element('dd');
+      dd.append(value || 'Unknown');
+      pair.append(element('dt',label),dd);
+      facts.append(pair);
+    }
+    return facts;
+  }
+  function components(row) {
+    const parts = element('section','','parts');
+    parts.append(element('h3','Component accuracy'));
+    if (!row.components?.length) parts.append(element('p','No components assessed yet.','quiet'));
+    for (const part of row.components || []) {
+      const article = element('article');
+      article.dataset.component = part.id;
+      const share = button('Copy component link',e => {
+        const url = new URL(location.href);
+        url.searchParams.set('component',part.id);
+        copy(e.currentTarget,url.href);
+      });
+      const footer = element('div','','part-links');
+      footer.append(element('small','Component ID · '+part.id),share);
+      const tag = element('span',part.confidence,'confidence');
+      tag.dataset.confidence = part.confidence;
+      const title = element('div','','line');
+      title.append(element('h4',part.name),tag);
+      article.append(title,element('p','Fidelity · '+part.fidelity,'quiet'),references(part.evidence),
+        attribution(part.contributors,'component'),footer);
+      parts.append(article);
+    }
+    return parts;
+  }
+  function dateText(value) {
+    const date = new Date(value);
+    return isNaN(date) ? String(value) : date.toLocaleDateString('en-CA',{dateStyle:'medium',timeZone:'UTC'});
+  }
+  function stationInfo(row) {
+    const source = row.provenance;
+    const station = element('section','','station');
+    const season = source.season;
+    station.append(element('h3','BIXI · Station '+source.short_name),
+      element('p',[season,source.capacity+' docks reported'].filter(Boolean).join(' · ')),
+      element('p','Snapshot · '+dateText(source.observed)+' · '+source.bikes+' bikes reported. Availability and service may have changed.','quiet'));
+    const report = element('p','','quiet');
+    report.setAttribute('role','status');
+    const check = button('Check live availability',() => {
+      check.disabled = true;
+      report.textContent = 'Checking BIXI…';
+      const {port1,port2} = new MessageChannel();
+      const finish = text => {
+        clearTimeout(timeout);
+        port1.close();
+        report.textContent = text;
+        check.disabled = false;
+      };
+      const fallback = 'Live availability unavailable. Showing the dated snapshot above.';
+      const timeout = setTimeout(() => finish(fallback),12000);
+      port1.onmessage = ({data}) => {
+        if (!['live','cached'].includes(data?.mode) || !Number.isFinite(data.bikes)) return finish(fallback);
+        const bikes = data.renting ? data.bikes+' bikes' : 'Rentals paused';
+        const docks = data.returning ? data.docks+' free docks' : 'Returns paused';
+        const stamp = new Date(data.reported).toLocaleString('en-CA',{timeZone:'America/Toronto'});
+        finish([data.mode==='live' ? 'Live feed' : 'Cached report',bikes,docks,stamp+' Montréal time'].join(' · '));
+      };
+      worker.postMessage({station:row.id},[port2]);
+    });
+    station.append(check,report);
+    return station;
   }
   function details(row) {
-    const body = [element('p',[row.category,row.area,row.address].filter(Boolean).join(' · ')),badge(row.status),
-      element('p',statuses[row.status][1])];
+    const body = [element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')),assessment(row)];
+    const source = row.provenance;
+    if (row.tenant) {
+      if (row.tenant!==row.name) body.push(element('p','In-game sign · '+row.name));
+      body.push(element('p',[row.businessType,row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
+        source?.snapshot && 'Map snapshot · '+dateText(source.snapshot)].filter(Boolean).join(' · ')));
+      body.push(element('p','Current occupancy and entrance location need verification.','quiet'));
+      if (source?.position) body.push(element('p','Location · '+source.position+(source.areaEstimated ? ' · Approximate area' : ''),'quiet'));
+      if (source?.addressSource && source.addressSource!==source.url) {
+        body.push(element('h4','Address source'),references([source.addressSource]));
+      }
+    }
+    if (source?.station_id != null) {
+      body.push(stationInfo(row));
+    }
+    if (row.status!=='In game' && row.status!=='Preview only') body.push(element('p',statuses[row.status][1]));
     if (row.x !== null && row.z !== null && !row.address.startsWith('x ')) {
       body.push(element('p','Game coordinates · x ' + row.x + ', z ' + row.z));
     }
-    if (row.owner) body.push(element('p','Contributor · '+row.owner));
+    if (row.status==='Claimed' && row.owner) body.push(element('p','Claimed by '+row.owner));
     const actions = element('div','','actions');
     if (row.slug) {
       actions.append(link('Open in 3D ↗','./preview.html?building='+encodeURIComponent(row.slug),'primary'));
@@ -191,18 +335,18 @@ function init({summary:{counts,categories,models,areas},notes}) {
       body.push(element('p','This feature is part of the city scene. Look for it in the game near the listed area.'));
       actions.append(link('Open game ↗',document.querySelector('.game').href,'primary'));
     } else {
-      const site = row.status==='Site';
-      const query = new URLSearchParams({ q:'is:open "' + row.name + '"' });
+      const site = row.status==='Site' || /^(bixi|store):/.test(row.id);
+      const query = new URLSearchParams({ q:'is:open "' + (row.tenant || row.name) + '"' });
       body.push(link('Check open issues and pull requests ↗',repo+'/issues?'+query));
-      if (row.query && (row.status==='Ready' || row.query.startsWith('fp:'))) {
+      if (!site && row.query && (row.status==='Ready' || row.query.startsWith('fp:'))) {
         const command = starter(row.query);
         body.push(element('p','Run this from the project folder after npm install. Check the footprint and survey stairs, ramps and changes in level.'),element('code',command));
         actions.append(button('Copy command',e => copy(e.currentTarget,command)));
       }
       if (row.status!=='Claimed') {
-        const address = [...new Set([row.name,row.address].filter(Boolean))].join(' — ');
-        const reference = 'Registry entry ' + row.id + '\nhttps://montreal-drift.pages.dev/registry.html?id=' + encodeURIComponent(row.id);
-        const issue = site ? { title:'Site: '+row.name, body:address+'\n\n'+reference+'\n\nProposed scope and site references:\n' }
+        const address = [...new Set([row.tenant || row.name,row.address].filter(Boolean))].join(' — ');
+        const reference = 'Compendium entry ' + row.id + '\nhttps://montreal-drift.pages.dev/compendium?id=' + encodeURIComponent(row.id);
+        const issue = site ? { title:'Site: '+(row.tenant || row.name), body:address+'\n\n'+reference+'\n\nProposed scope and site references:\n' }
           : { template:'building.yml', title:'Building: '+row.name, address, why:reference+'\n\nSite details and references:\n' };
         body.push(element('p','Submit the issue to discuss scope. To record a claim, update the existing lead or add a generated site ID to the claims table in a pull request. Use one method per site.'));
         body.push(link('How to record a claim ↗',tracker+'#reserve-work'));
@@ -210,21 +354,43 @@ function init({summary:{counts,categories,models,areas},notes}) {
       }
     }
     actions.append(button('Copy link',e => copy(e.currentTarget,location.href)));
-    body.push(actions,element('p','Entry · '+row.id),link('Contribution guide ↗',document.querySelector('.guide').href));
+    body.push(actions,components(row),element('h3','Object contributors'),attribution(row.contributors,'object'),
+      element('h3','Sources'),references(row.sources),element('p','Entry ID · '+row.id,'quiet'),
+      link('Contribution guide ↗',document.querySelector('.guide').href));
     dialog.dataset.entry = row.id;
-    modal(row.name,...body);
+    modal(row.tenant || row.name,...body);
+    if (state.component) {
+      const target = [...dialog.querySelectorAll('[data-component]')].find(node => node.dataset.component===state.component);
+      if (target) {
+        target.classList.add('selected');
+        target.scrollIntoView({block:'nearest'});
+      } else $('details').prepend(element('p','The linked component is unavailable. Showing its object.','notice'));
+    }
   }
   $('about').onclick = () => {
     delete dialog.dataset.entry;
-    const items = groups.map(([k,v]) => element('p',k+' · '+section(v)+' · '+groupLabel(v)));
+    const items = groups.map(([category,stats]) => {
+      const item = element('article');
+      item.append(element('h4',category+' · '+number(stats.total)+' tracked'),
+        element('p',section(stats)+' · '+groupLabel(stats),'quiet'),
+        element('p',number(stats.present)+' present in game, including '+number(stats.procedural)+' procedural','quiet'));
+      return item;
+    });
     modal('How we count',element('p','This is a working inventory. Counts describe tracked entries, including separate entrances and unverified leads. They cannot measure how much of Montréal is complete.'),
+      element('p','Status tracks contribution work. Presence tells you where an object appears. Fidelity describes how it was modelled. A procedural storefront can be visible in the game while its business record still needs research.'),
+      element('p','Component accuracy filters for any matching part. A confirmed detail does not verify the whole object. Unknown means we lack an assessment.'),
       ...notes.map(note=>element('p',note)),link('Data sources and credits ↗',tracker),element('h3','Coverage by category'),...items);
   };
-  dialog.querySelector('.close').onclick = () => dialog.close();
-  dialog.onclose = () => { if (state.id) { state.id = ''; save('replaceState'); } };
+  function dismiss() {
+    // Clear the ID before a new search can issue a request with the old selection.
+    if (state.id) { state.id = state.component = ''; save('replaceState'); }
+    dialog.close();
+  }
+  dialog.querySelector('.close').onclick = dismiss;
+  dialog.oncancel = e => { e.preventDefault(); dismiss(); };
   $('search').oninput = e => change({ q:e.target.value },'replaceState');
   $('share').onclick = e => copy(e.currentTarget,location.href);
-  $('clear').onclick = () => { change({q:'',status:'',category:'',area:''}); $('search').focus(); };
+  $('clear').onclick = () => { change({q:'',status:'',category:'',area:'',presence:'',fidelity:'',confidence:'',business:''}); $('search').focus(); };
   function turn(delta) {
     focusResults = true;
     change({page:state.page+delta});

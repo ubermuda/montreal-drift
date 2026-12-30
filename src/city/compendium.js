@@ -122,6 +122,15 @@ export function applyContributions(rows, records) {
   if (pending.size) throw Error('Unknown contribution ID ' + pending.keys().next().value);
 }
 
+// Credit the public PR for the generator only, never the survey or placement.
+function creditGenerator(row, part, role, pr) {
+  const source = 'https://github.com/ubermuda/montreal-drift/pull/' + pr;
+  const contributors = [{ name:'claude-force-one', role:role + ' · PR #' + pr }];
+  extend(row, { contributors, sources:[source], components:[
+    { ...part, contributors, evidence:[...part.evidence, source] },
+  ] });
+}
+
 // Keep inventory metadata even for the eight original shops, but let the
 // live catalogue own their signs, wall coordinates and playable status.
 export function mergeInventory(rows, shops, inventory, areaFor, frontageIds = []) {
@@ -155,6 +164,8 @@ export function mergeInventory(rows, shops, inventory, areaFor, frontageIds = []
       row.contributors = separate(row.contributors);
       row.components = row.components.map(c => ({ ...c, contributors:separate(c.contributors) }));
       row.sources = [...sources, ...providers];
+      const rack = row.components.find(c => c.id === row.id + ':rack');
+      if (rack && present) creditGenerator(row, rack, 'BIXI dock generator', 46);
     }
     if (!presences.includes(row.presence) || !fidelities.includes(row.fidelity)) throw Error('Invalid inventory details ' + row.id);
     validateComponents(row);
@@ -167,7 +178,7 @@ export function mergeInventory(rows, shops, inventory, areaFor, frontageIds = []
         row.fidelity = 'Procedural';
         const facade = component('front', 'Generated storefront', 'Procedural', 'Estimated',
           ['Placement linked by store ID. Display details are generated.']);
-        extend(row, { contributors:empty, sources:[], components:[facade] });
+        creditGenerator(row, facade, 'Storefront generator', 47);
       }
       rows.push(row);
     }

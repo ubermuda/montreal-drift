@@ -17,7 +17,7 @@ test('linked models count once and distinct research leads at the same address r
   assert.equal(entries.length,5);
   assert.equal(entries[0].status,'Ready');
   assert.deepEqual(summary.models,{game:1,preview:1});
-  assert.deepEqual(summary.categories.get('Buildings'),{total:5,game:1,ready:1});
+  assert.deepEqual(summary.categories.get('Buildings'),{total:5,game:1,ready:1,present:0,procedural:0});
   assert.equal(byId.get('b').slug,'edifice');
   assert.equal(summary.counts.Site,0);
 });
@@ -40,4 +40,38 @@ test('storefronts and crossings appear in the in-game filter without inflating g
   assert.equal(summary.counts['In game'],2);
   assert.equal(summary.models.game,1);
   assert.equal(summary.categories.get('Storefronts').game,1);
+});
+
+test('presence and workflow are independent of whole-object fidelity and component confidence', () => {
+  const component = { id:'spire', name:'Hauteur', confidence:'Confirmed', fidelity:'Verified',
+    contributors:[{name:'author-a', role:'Survey'}] };
+  const object = { ...base, id:'model:tower', status:'Ready', presence:'In game', fidelity:'Procedural',
+    contributors:[{name:'author-b',role:'Textures'}], components:[component,{ ...component, id:'base', confidence:'Estimated' }] };
+  const data = prepare([object]);
+  for (const confidence of ['Estimated','Confirmed']) {
+    assert.deepEqual(results(data,{ status:'Ready', presence:'In game', fidelity:'Procedural', confidence }),[object]);
+  }
+  assert.deepEqual(results(data,{ fidelity:'Verified' }),[]);
+  assert.deepEqual(results(data,{ status:'In game' }),[]);
+  assert.deepEqual(results(data,{ q:'auteur survey textures' }),[object]);
+  assert.deepEqual(results(data,{ q:'author-a' }),[object]);
+  assert.equal(data.summary.counts.Ready,1);
+  const category = data.summary.categories.get('Buildings');
+  assert.equal(category.present,1);
+  assert.equal(category.procedural,1);
+  assert.equal(category.game,0);
+});
+
+test('business tenants, game aliases, BIXI numbers and signed IDs are searchable without hash collisions', () => {
+  const store = { ...base,id:'store:test',status:'Research',name:'Fiction',tenant:'Marché',storeType:'office',businessType:'Office' };
+  const station = { ...base,id:'bixi:42',status:'Site',category:'BIXI',provenance:{short_name:'9700'} };
+  const id = 'fp:-6_10:1r6bixi';
+  const block = { ...base,id,query:id,name:'Building · '+id,status:'Ready' };
+  const data = prepare([store,station,block,{...block,id:'fp:6_10:1r6bixi',name:'Other',query:''}]);
+  assert.deepEqual(data.summary.businesses,['Office']);
+  assert.deepEqual(results(data,{q:'marche fiction office',business:'Office'}),[store]);
+  assert.deepEqual(results(data,{business:'Industrial'}),[]);
+  assert.deepEqual(results(data,{q:'bixi'}),[station]);
+  assert.deepEqual(results(data,{q:'9700'}),[station]);
+  assert.deepEqual(results(data,{q:id}),[block]);
 });
