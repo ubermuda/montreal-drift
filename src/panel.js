@@ -1,4 +1,4 @@
-import { PARAMS, defaults, clean } from './params.js';
+import { LIVE_GROUP, PARAMS, available, defaults, clean } from './params.js';
 
 const STORE = 'drift-tuning-v1';
 const caps = [0, 60, 30];
@@ -35,6 +35,8 @@ export function createPanel(root, params, settings, city = false) {
     try {
       const data = JSON.parse(text);
       if (!data || !Object.keys(base).some(k => Number.isFinite(data[k]))) throw Error();
+      // Pasting another player's tuning must never opt this browser into remote requests.
+      for (const key of liveKeys) data[key] = params[key];
       apply(data);
     } catch { note.textContent = 'Check the pasted values and try again.'; }
   });
@@ -55,6 +57,15 @@ export function createPanel(root, params, settings, city = false) {
   root.append(fps);
   showCap();
 
+  const liveKeys = Object.keys(PARAMS).filter(key => PARAMS[key][0] === LIVE_GROUP);
+  const preset = el('div', { className: 'caps' });
+  function setPreset(value) {
+    for (const key of liveKeys) { params[key] = available(key) ? value : 0; rows.get(key).show(); }
+    note.textContent = value ? 'Check each source below for availability.' : 'Winter dusk restored.';
+    save();
+  }
+  preset.append(button('Live Montréal', () => setPreset(1)), button('Winter dusk', () => setPreset(0)));
+
   function apply(data) {
     read(data);
     rows.forEach(row => row.show());
@@ -73,36 +84,59 @@ export function createPanel(root, params, settings, city = false) {
       const details = el('details', { open: group === 'Grip' });
       const summary = el('summary', { textContent: group });
       details.append(summary);
+      if (group === LIVE_GROUP) details.append(preset);
       root.append(details);
       groups.set(group, details);
     }
     const details = groups.get(group);
     const row = el('div', { className: 'setting' });
     const id = 'tune-' + key;
-    const input = el('input', { id, type: 'range', min, max, step });
+    const live = group === LIVE_GROUP;
+    const input = live ? el('input', { id, type: 'checkbox' }) : el('input', { id, type: 'range', min, max, step });
     const output = el('output');
     output.htmlFor.add(id);
     const reset = button('↺', () => { params[key] = initial; refresh(key); input.focus(); });
-    reset.setAttribute('aria-label', 'Reset ' + name + ' to ' + initial);
-    reset.title = 'Reset to ' + initial;
-    input.oninput = () => { params[key] = input.valueAsNumber; refresh(key); };
-    input.onpointerup = () => input.blur();
-    input.ondblclick = () => reset.click();
-    row.append(el('label', { htmlFor: id, textContent: name }), output, reset, input);
+    row.append(el('label', { htmlFor: id, textContent: name }));
+    if (live) {
+      row.classList.add('live');
+      input.setAttribute('role', 'switch');
+      input.disabled = !available(key);
+      input.onchange = () => { params[key] = Number(input.checked); refresh(key); };
+      row.append(input);
+    } else {
+      reset.setAttribute('aria-label', 'Reset ' + name + ' to ' + initial);
+      reset.title = 'Reset to ' + initial;
+      input.oninput = () => { params[key] = input.valueAsNumber; refresh(key); };
+      input.onpointerup = () => input.blur();
+      input.ondblclick = () => reset.click();
+      row.append(output, reset, input);
+    }
     if (hint) {
       row.append(el('small', { id: id + '-help', textContent: hint }));
       input.setAttribute('aria-describedby', id + '-help');
     }
+    if (key === 'liveWeather') {
+      const source = el('small');
+      source.append('Data Source: ', el('a', { href: 'https://eccc-msc.github.io/open-data/en/licence/',
+        target: '_blank', rel: 'noopener noreferrer', textContent: 'Environment and Climate Change Canada' }));
+      row.append(source);
+    }
+    if (live) row.append(output);
     details.append(row);
     const show = () => {
-      input.value = params[key];
-      output.textContent = +params[key].toFixed(3);
+      if (live) {
+        input.checked = !!params[key];
+        if (!input.checked) output.textContent = '';
+      } else {
+        input.value = params[key];
+        output.textContent = +params[key].toFixed(3);
+      }
       row.classList.toggle('changed', params[key] !== initial);
       reset.disabled = params[key] === initial;
       const changed = details.querySelectorAll('.changed').length;
       details.firstChild.textContent = changed ? group + ' · ' + changed + ' changed' : group;
     };
-    rows.set(key, { row, show, text: [group, name, hint, key].join(' ').toLowerCase() });
+    rows.set(key, { row, show, output, text: [group, name, hint, key, live ? 'live montréal montreal winter dusk' : ''].join(' ').toLowerCase() });
     show();
   }
   const empty = el('p', { textContent: 'No settings found.', hidden: true });
@@ -121,6 +155,7 @@ export function createPanel(root, params, settings, city = false) {
       if (q || previous) details.open = q ? !details.hidden : previous.has(details);
     }
     if (!q) previous = null;
+    preset.hidden = !!q && !'live montréal montreal winter dusk'.includes(q);
     fps.hidden = !!q && !'frame rate cap fps uncapped'.includes(q);
     empty.hidden = matches > 0 || !fps.hidden;
     root.scrollTop = 0;
@@ -134,5 +169,9 @@ export function createPanel(root, params, settings, city = false) {
       else { document.getElementById('toggle').click(); document.getElementById('toggle').focus(); }
     }
   });
-  return { refresh };
+  function status(key, text) {
+    const output = rows.get(key)?.output;
+    if (output && output.textContent !== text) output.textContent = text;
+  }
+  return { refresh, status };
 }
