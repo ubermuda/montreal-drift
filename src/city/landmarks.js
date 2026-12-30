@@ -1,9 +1,10 @@
-// Montreal's landmarks, modelled by hand from photos and measured heights. No textures, no downloaded models.
+// Montreal's landmarks, modelled by hand from photos and measured heights. Lettering is drawn locally. No downloaded models.
 //
 // tools/map/make_tiles.py leaves the generic building out of the tiles and writes, for each landmark, where it stands,
 // which way it faces and its real outline (map.json, "landmarks"). A model faces +x, with +z to its right, in metres.
 // Walls that can be hit follow the outline, because collisions use the same one.
-// Each landmark is one mesh in one draw call. `y` in map.json raises one, for when the ground gets hills.
+// The CHUM adds a separate entrance mesh for lettering. `y` in map.json raises one, for when the ground gets hills.
+import { addHospitalEntrances } from './hospital-entrances.js';
 import * as THREE from 'three';
 import { propMaterial } from './models.js';
 import { C, TAU, Shape, chance, square, round, rect } from './shape.js';
@@ -364,6 +365,7 @@ export function createLandmarks(root, list = [], scale = 1, ground = () => 0) {
   const all = list.filter((l) => LANDMARKS[l.model]).map((l) => {
     const far = ['cross', 'villemarie', 'clock'].includes(l.model); const giant = l.model === 'stadium' || l.model === 'olympictower'; const shape = LANDMARKS[l.model](l.ring, l.blocks).build(); const mesh = new THREE.Mesh(shape, giant ? haze : far ? lights : shape.attributes.wall ? towers : material);
     mesh.position.set(l.x, ground(l.x, l.z) + (l.y ?? 0), l.z); mesh.rotation.y = l.turn; let beam = null;
+    if (l.model === 'chum') addHospitalEntrances(mesh,l,ground);
     if (l.model === 'villemarie') { beam = createBeacon(); beam.position.y = 188.6; mesh.add(beam); }
     mesh.name = l.model; root.add(mesh); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
     return { mesh, beam, x: l.x * scale, z: l.z * scale, far: giant ? 700 : far ? 1100 : 270 * scale, least: giant || far ? 480 : 0 };
