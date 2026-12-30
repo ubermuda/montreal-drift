@@ -1,5 +1,7 @@
 # Adding to the city
 
+Working with a coding agent? Follow the [agent checklist](CONTRIBUTING-agents.md) from checkout through cleanup.
+
 First time here? [Try a model locally](#try-a-model-locally), then [find and claim a place](#find-and-claim-a-place).
 Choose [one building](#a-building), [a street block](#a-street-block), [a texture](#a-texture) or [a game change](#a-game-change).
 Finish with [checks and a pull request](#checks-and-a-pull-request).

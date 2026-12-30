@@ -1,5 +1,7 @@
 # For coding assistants
 
+Follow the [agent checklist](CONTRIBUTING-agents.md) from checkout through cleanup.
+
 ## Git workflow
 
 Before editing files, create your own Git worktree with a new branch based on freshly fetched `origin/main`.
