@@ -1,3 +1,5 @@
+import { FileAudio, FolderOpen, Pause, Play, Radio, RotateCw, Shuffle, SkipBack, SkipForward, Square, Trash2, Volume2, VolumeX, X } from 'lucide';
+import { icon } from '../icons.js';
 import { applyVolume, createPlayer, formats } from './radio-player.js';
 import template from './radio.html?raw';
 import './city-dialog.css';
@@ -10,6 +12,12 @@ export function createRadio(params, panel) {
   const trigger = el('open'), stations = el('stations'), tracks = el('tracks');
   const files = el('files'), volume = el('volume'), progress = dialog.querySelector('progress');
   const alert = dialog.querySelector('[role=alert]');
+  trigger.prepend(icon(Radio, 18));
+  for (const [id, glyph] of [['close', X], ['prev', SkipBack], ['next', SkipForward]]) el(id).append(icon(glyph, 19));
+  for (const [id, glyph] of [['new', FolderOpen], ['pick', FileAudio], ['mix', Shuffle], ['remove', Trash2]]) el(id).prepend(icon(glyph));
+  function playButton(label, glyph) {
+    el('play').replaceChildren(icon(glyph), label);
+  }
   const audio = new Audio();
   const player = createPlayer(audio, render);
   let previous, level, muted = false, audible = params.radioVolume || 60;
@@ -21,7 +29,7 @@ export function createRadio(params, panel) {
     applyVolume(audio, level, muted);
     volume.value = level;
     dialog.querySelector('output').textContent = level + '%';
-    el('mute').textContent = audio.muted ? 'Unmute' : 'Mute';
+    el('mute').replaceChildren(icon(audio.muted ? VolumeX : Volume2), audio.muted ? 'Unmute' : 'Mute');
   }
   function setVolume(value) {
     params.radioVolume = value;
@@ -73,14 +81,16 @@ export function createRadio(params, panel) {
     if (station.stream) {
       el('state').textContent = connecting ? 'Connecting…' : playing ? 'Live' : 'Internet radio';
       el('title-track').textContent = station.genre;
-      el('play').textContent = playing ? 'Stop' : error ? 'Retry' : 'Play';
+      if (playing) playButton('Stop', Square);
+      else if (error) playButton('Retry', RotateCw);
+      else playButton('Play', Play);
       return;
     }
     tracks.selectedIndex = station.files.indexOf(track);
     el('state').textContent = (playing ? 'NOW PLAYING' : 'PAUSED') + ' · ' +
       (tracks.selectedIndex + 1) + ' / ' + station.files.length;
     el('title-track').textContent = track.name;
-    el('play').textContent = playing ? 'Pause' : 'Play';
+    playButton(playing ? 'Pause' : 'Play', playing ? Pause : Play);
     el('mix').setAttribute('aria-pressed', shuffle);
     audio.ontimeupdate();
   }

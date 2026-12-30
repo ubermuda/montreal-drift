@@ -4,6 +4,7 @@
 #radio-open.playing svg, #radio-open:hover { color: var(--ui-accent,#ffbd85); }
 #radio-open:focus-visible { outline: 2px solid var(--ui-accent,#ffbd85); outline-offset: 2px; }
 #radio { width: 354px; }
+#radio :is(#radio-new,#radio-pick,#radio-mix,#radio-remove,#radio-mute,#radio-play) .ui-icon { margin-right: 6px; }
 #radio header, #radio .line { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 #radio header { justify-content: space-between; font-size: 17px; }
 #radio #radio-close { padding: 0; min-width: 40px; font-size: 22px; background: none; border-color: transparent; }

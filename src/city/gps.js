@@ -1,5 +1,10 @@
 // The GPS. G opens a search box; the chosen place gets a route on the maps, arrows on the road, a beam of light where it is,
 // and a sign that says where to turn. Searching and route finding run in gps-worker.js; following the car is a few sums a frame.
+import {
+  ArrowUp, ArrowUpLeft, ArrowUpRight, Banknote, Coffee, CornerUpLeft, CornerUpRight, Flag, Fuel, Hamburger,
+  Landmark, Map as MapIcon, MapPin, Navigation, ShoppingCart, Store, TrainFront, Undo2, X,
+} from 'lucide';
+import { icon } from '../icons.js';
 import { align } from './elevation.js';
 import * as THREE from 'three';
 import { createFollower, spot } from './route.js';
@@ -10,9 +15,9 @@ import './gps.css';
 const MINT = 0x4dff9e;
 const GAP = 9; const SHOWN = 16; // road arrows: metres apart, how many
 const NEAR = 22; // this close along the route is there
-const SIGNS = { // drawn on a 16 x 16 grid
-  ahead: 'M8 14V3M4 7l4-4 4 4', right: 'M4 14V6h8M9 2.500l3.500 3.500L9 9.500', left: 'M12 14V6H4M7 2.500L3.500 6 7 9.500', 'bear-right': 'M5 14V9l6-6M6 3h5v5', 'bear-left': 'M11 14V9L5 3M10 3H5v5',
-  back: 'M12 14V3H5v8M1.500 8L5 11.500 8.500 8', there: 'M4 14V2M4 3h9l-2.500 3L13 9H4',
+const SIGNS = {
+  ahead: ArrowUp, right: CornerUpRight, left: CornerUpLeft, 'bear-right': ArrowUpRight,
+  'bear-left': ArrowUpLeft, back: Undo2, there: Flag,
 };
 const SAY = { right: 'Turn right', left: 'Turn left', 'bear-right': 'Keep right', 'bear-left': 'Keep left', back: 'Turn back' };
 const metres = (m) => (m < 95 ? `${Math.max(0, Math.round(m / 10) * 10)} m` : m < 975 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1)} km`);
@@ -68,19 +73,26 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   for (const [k, v] of Object.entries({ role: 'combobox', 'aria-label': 'Where to?', 'aria-controls': 'gps-list', 'aria-autocomplete': 'list', 'aria-expanded': 'false', autocorrect: 'off', autocapitalize: 'off' })) input.setAttribute(k, v);
   input.setAttribute('aria-haspopup','grid');
   list.setAttribute('role','grid'); list.setAttribute('aria-label','Places found'); note.setAttribute('role','status');
-  const action = (text, onclick) => el('button',{type:'button',textContent:text,onclick});
-  const stop = action('Stop guiding me', () => { finish(); close(); }); stop.id = 'gps-stop';
-  const map = action('Pick on map', () => picker.open());
-  const header = el('div',{className:'gps-bar'},el('strong',{},'Where to?'),map,action('Close',()=>close()));
+  const action = (text, onclick, glyph) => {
+    const control = el('button',{type:'button',textContent:text,onclick});
+    if (glyph) control.prepend(icon(glyph, 15));
+    return control;
+  };
+  const stop = action('Stop guiding me', () => { finish(); close(); }, X); stop.id = 'gps-stop';
+  const map = action('Pick on map', () => picker.open(), MapIcon);
+  const dismiss = action('', close, X);
+  dismiss.setAttribute('aria-label', 'Close');
+  const header = el('div',{className:'gps-bar'},el('strong',{},'Where to?'),map,dismiss);
   const nearby = el('div',{id:'gps-nearby'});
   nearby.setAttribute('role','group'); nearby.setAttribute('aria-label','Find nearby');
-  for (const [label,query=label] of [
-    ['Metro stores','Metro supermarket'], ['IGA'], ['Provigo'], ['Dépanneurs'], ['A&W'], ['Second Cup'],
-    ['Gas stations'], ['Banks'], ['Caisses'], ['ATMs'], ['Métro stations'],
+  for (const [label,glyph,query=label] of [
+    ['Metro stores', ShoppingCart, 'Metro supermarket'], ['IGA', ShoppingCart], ['Provigo', ShoppingCart],
+    ['Dépanneurs', Store], ['A&W', Hamburger], ['Second Cup', Coffee], ['Gas stations', Fuel],
+    ['Banks', Landmark], ['Caisses', Landmark], ['ATMs', Banknote], ['Métro stations', TrainFront],
   ]) {
     nearby.append(action(label, () => {
       input.value = query; input.focus(); input.select(); input.dispatchEvent(new Event('input'));
-    }));
+    }, glyph));
   }
   const search = el('section',{},header,input,nearby,list,note,stop);
   const box = el('dialog',{id:'gps-find',hidden:true},search);
@@ -92,7 +104,7 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   });
   map.hidden = !picker;
   box.oncancel = e => { e.preventDefault(); close(); };
-  const button = el('button', { id: 'gps-open', type: 'button' }, el('kbd', { textContent: 'G' }), 'GPS'); const hint = el('span', {}, button);
+  const button = el('button', { id: 'gps-open', type: 'button' }, icon(Navigation, 18), el('kbd', { textContent: 'G' }), 'GPS'); const hint = el('span', {}, button);
   document.getElementById('keys').append(hint);
   let items = []; let chosen = 0; let turn = 0; let enter = false; // enter: pressed before the answers to the last letters came
 
@@ -101,7 +113,7 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
     items = found; input.setAttribute('aria-expanded', String(!!found.length));
     list.replaceChildren(...found.map((r, i) => {
       const route = action('', () => go(r));
-      route.append(el('b',{},r.label), el('small',{},r.note+' · '+metres(r.away)), el('span',{},'Navigate'));
+      route.append(el('b',{},r.label), el('small',{},r.note+' · '+metres(r.away)), el('span',{},icon(Navigation, 15),'Navigate'));
       const cell = button => {
         const node = el('div',{},button); node.setAttribute('role','gridcell'); return node;
       };
@@ -109,7 +121,7 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
       if (r.id) li.dataset.place = r.id;
       li.setAttribute('role','row');
       if (picker) {
-        const jump = action('Teleport', () => picker.open(r));
+        const jump = action('Teleport', () => picker.open(r), MapPin);
         jump.setAttribute('aria-label','Teleport to '+r.label+(r.id ? ' · '+r.note : ''));
         li.append(cell(jump));
       }
@@ -171,10 +183,15 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   });
 
   // --- The sign
-  const icon = el('div', { className: 'turn' }); const lines = [el('div', { className: 'line' }), el('div', { className: 'line' })]; const foot = el('small'); const sign = el('div', { id: 'gps-sign', hidden: true }, icon, el('div', {}, ...lines), foot);
+  const turnIcon = el('div', { className: 'turn' }); const lines = [el('div', { className: 'line' }), el('div', { className: 'line' })]; const foot = el('small'); const sign = el('div', { id: 'gps-sign', hidden: true }, turnIcon, el('div', {}, ...lines), foot);
   document.body.append(sign, box); let drawn = '';
   function tell(kind, first, second, third, now = false) {
-    if (kind !== drawn) { drawn = kind; icon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${SIGNS[kind]}"/></svg>`; }
+    if (kind !== drawn) {
+      drawn = kind;
+      const arrow = icon(SIGNS[kind], 34);
+      if (kind === 'back') arrow.style.transform = 'rotate(-90deg)';
+      turnIcon.replaceChildren(arrow);
+    }
     if (lines[0].textContent !== first) lines[0].textContent = first;
     if (lines[1].textContent !== second) lines[1].textContent = second;
     if (foot.textContent !== third) foot.textContent = third;
