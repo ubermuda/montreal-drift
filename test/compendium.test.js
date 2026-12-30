@@ -88,7 +88,14 @@ test('packaged inventory supplements remain distinct and retain their provenance
   if (stores.length) assert.ok(shops.every(shop=>shop.modeled && shop.provenance.url));
   for (const row of rows) {
     assert.ok(row.sources.length);
-    if (row.category==='BIXI') assert.equal(row.id,'bixi:'+row.provenance.station_id);
+    if (row.category==='BIXI') {
+      assert.equal(row.id,'bixi:'+row.provenance.station_id);
+      const rack = row.components.find(c=>c.id===row.id+':rack');
+      if (rack) {
+        assert.ok(rack.evidence.some(url=>url.endsWith('/pull/46')));
+        assert.deepEqual(rack.contributors,row.contributors);
+      }
+    }
   }
 });
 
@@ -125,5 +132,8 @@ test('only exact frontage IDs change presence, preserving work status and custom
   assert.equal(rows[1].status,'Research');
   assert.equal(rows[1].fidelity,'Procedural');
   assert.equal(rows[1].components[0].confidence,'Estimated');
+  assert.deepEqual(rows[1].contributors,[{name:'claude-force-one',role:'Storefront generator · PR #47'}]);
+  assert.deepEqual(rows[1].components[0].contributors,rows[1].contributors);
+  assert.deepEqual(rows[2].contributors,[]);
   assert.equal(rows[2].presence,'Absent');
 });
