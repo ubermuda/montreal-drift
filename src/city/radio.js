@@ -47,20 +47,35 @@ export function createRadio(params, panel) {
   }
 
   function render() {
-    const { station, track, playing, shuffle, error } = player;
+    const { station, track, playing, connecting, shuffle, error } = player;
     if (previous !== station) {
       previous = station;
       stations.replaceChildren(...player.stations.map(s => new Option(s.name)));
       stations.selectedIndex = player.stations.indexOf(station);
       tracks.replaceChildren(...(station?.files || []).map(f => new Option(f.name)));
-      addStation(!station);
+      const live = !!station.stream;
+      el('library').hidden = el('remove').hidden = progress.hidden = live;
+      el('external').hidden = !live;
+      for (const [id, direction, key] of [['prev','Previous','['], ['next','Next',']']]) {
+        const text = direction + (live ? ' station' : ' track');
+        el(id).setAttribute('aria-label', text);
+        el(id).title = text + ' (' + key + ')';
+      }
+      dialog.querySelector('.shortcuts').textContent = live ?
+        'K play / stop · [ ] stations · J close' : 'K play / pause · [ ] tracks · J close';
+      addStation(false);
     }
     const label = trigger.querySelector('span');
-    label.textContent = error ? 'Track error' : playing ? track.name : 'Radio';
-    trigger.title = track ? station.name + ' · ' + track.name : 'Radio (J)';
+    label.textContent = error ? 'Radio error' : connecting ? 'Connecting…' : playing ? track?.name ?? station.name : 'Radio';
+    trigger.title = track ? station.name + ' · ' + track.name : station.name + ' (J)';
     trigger.classList.toggle('playing', playing);
     alert.textContent = error;
-    if (!station) return;
+    if (station.stream) {
+      el('state').textContent = connecting ? 'Connecting…' : playing ? 'Live' : 'Internet radio';
+      el('title-track').textContent = station.genre;
+      el('play').textContent = playing ? 'Stop' : error ? 'Retry' : 'Play';
+      return;
+    }
     tracks.selectedIndex = station.files.indexOf(track);
     el('state').textContent = (playing ? 'NOW PLAYING' : 'PAUSED') + ' · ' +
       (tracks.selectedIndex + 1) + ' / ' + station.files.length;
@@ -95,7 +110,13 @@ export function createRadio(params, panel) {
   el('next').onclick = () => player.step(1);
   el('play').onclick = player.toggle;
   el('mix').onclick = player.mix;
-  addStation(true);
+  for (const id of ['dub', 'minimal']) {
+    el(id).onclick = () => {
+      player.pause();
+      window.open('https://radio.oldforge.tech/player/?station=' + id, '_blank', 'noopener,noreferrer');
+    };
+  }
+  render();
 
   trigger.onclick = () => dialog.showModal();
   trigger.onkeydown = event => {

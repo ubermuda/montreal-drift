@@ -23,3 +23,7 @@
 @media (max-width: 620px) {
   #radio .shortcuts { display: none; }
 }
+#radio .line[hidden] { display: none; }
+#radio-external:not([hidden]) { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#radio-external small { color: var(--muted); margin-right: auto; }
+#radio-external button { background: none; border-color: transparent; padding-inline: 6px; }
