@@ -17,3 +17,13 @@ The [parcel map and address group](https://www.quotepart.ca/immeubles/montreal/v
 Terrain uses the [NRCan 1 m CMM 2023 bare-earth model](https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/QC-600023_52_CMM_2023-1m-dtm.tif) under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). The sample line at 84 m along Panet gives approximately 10.74 m at 23 m behind the street axis and 10.90 m at 34 m in the street survey datum. The court interpolates that relative rise and blends into the surrounding game ground. The covered floor and curb bevel are estimates. Bare-earth data cannot resolve the inside of a building.
 
 Run `node --test test/panet*.test.js` to check both closed approaches, reverse approaches, turning and reversing in the court, density, unloading, grade, stair joins and the Panet through lane. No reference image is bundled or used for textures.
+
+## In-game review
+
+| [1265–1293 reference direction](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5195234,-73.5539097&heading=36&pitch=8) | [1305–1349 reference direction](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.51970033,-73.55430669&heading=34&pitch=3) |
+|---|---|
+| ![Recessed circular gate](access-salmon.jpg) | ![Peaked gate and two notices](access-other.jpg) |
+| ![Approach between stairs](access-wide.jpg) | ![Reverse approach through the passage](access-lane.jpg) |
+| ![Tree-lined parking aisle](access-court.jpg) | ![Roof and court from above](access-above.jpg) |
+
+The first two game cameras use the reference directions within the game street grid. The wider view shows the basement and upper flights on both sides of the salmon row. The lit winter scene, sign graphics, tree silhouettes and paving colours are interpretations. Reference photos and maps were inspected only.

@@ -21,7 +21,7 @@ export function populateCourt(tile,info) {
     tile.props.push({type,x:x-info.x,z:z-info.z,turn,variant,scale});
   }
   for(const i of [1,5,7]) place(PROP.CAR,74.1+2.8*i,-32.65,Math.atan2(c,s)+(i===5?Math.PI:0),i*29,1);
-  for(const [t,d] of [[70.6,-26],[71.2,-34],[75.8,-36.4],[82.5,-37.2],[89,-36.5],[96.6,-35],[97,-26]]) {
+  for(const [t,d] of [[70.6,-26],[71.2,-34],[75.8,-36.4],[80.5,-37.2],[89,-36.5],[96.6,-35],[97,-26]]) {
     place(PROP.BARE_TREE,t,d,0,0,1.32+.18*Math.cos(t));
   }
 }
@@ -62,15 +62,15 @@ function gate(shape,portal,local,ground,corners) {
     }
   }
   if(round) {
-    panel(-.99,1.37,.54,.66,.05,C.white);
+    panel(-1.15,1.37,.54,.66,.05,C.white);
     const red=0xb04053;
     for(let i=0;i<14;i++){
       const a=i*Math.PI/7,b=(i+1)*Math.PI/7;
-      rod(-.99+.19*Math.sin(a),1.43+.19*Math.cos(a),-.99+.19*Math.sin(b),1.43+.19*Math.cos(b),.016,.075,red);
+      rod(-1.15+.19*Math.sin(a),1.43+.19*Math.cos(a),-1.15+.19*Math.sin(b),1.43+.19*Math.cos(b),.016,.075,red);
     }
-    for(const [a,b,x,y] of [[-1.04,1.32,-1.04,1.54],[-1.04,1.54,-.93,1.54],[-.93,1.54,-.93,1.43],[-.93,1.43,-1.04,1.43]])
+    for(const [a,b,x,y] of [[-1.20,1.32,-1.20,1.54],[-1.20,1.54,-1.09,1.54],[-1.09,1.54,-1.09,1.43],[-1.09,1.43,-1.20,1.43]])
       rod(a,b,x,y,.016,.074);
-    rod(-1.13,1.57,-.85,1.29,.018,.10,red);
+    rod(-1.29,1.57,-1.01,1.29,.018,.10,red);
   }
   for(const [u,v] of [[-w,-.06],[-w,.06],[w,.06],[w,-.06]])
     corners.push(...local(t+u,d+v).map(a=>Math.round(a*UNIT)));
@@ -86,7 +86,7 @@ export function addCourt(shape,info,local,ground,corners,rect,patch) {
     gate(shape,p,local,ground,corners);
   }
   for(const side of [-1,1]) {
-    rect(salmon.t+side*1.60,salmon.t+side*4.32,-8.78,-5.68,C.rubble,.03);
+    rect(salmon.t+side*1.60,salmon.t+side*4.32,-8.78,-5.68,0x788080,.03);
   }
   // Staggered paving on the approach by Parc de l'Espoir.
   for(let i=0;i<16;i++) {
