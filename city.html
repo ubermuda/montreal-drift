@@ -4,50 +4,54 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="media-src blob:">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>City prototype</title>
+<title>Montréal Drift</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/style.css">
-<style>
-  #view { image-rendering: pixelated; }
-  #hud canvas { image-rendering: pixelated; display: block; filter: drop-shadow(2px 2px 0 #1d1636); }
-  #credit { position: fixed; right: 16px; bottom: 10px; max-width: 27vw; text-align: right; opacity: .7; font-size: 11px; text-shadow: 0 1px 3px #000a; }
-  #credit a { color: inherit; }
-  @media (max-width: 1050px) { #credit { right: auto; left: 16px; top: 96px; bottom: auto; max-width: calc(100% - 340px); text-align: left; } }
-  body:has(#panel:not([hidden])) #credit { right: auto; left: 16px; top: 96px; bottom: auto; max-width: calc(100% - 340px); text-align: left; }
-  @media (max-width: 620px) {
-    #credit { top: 54px; left: auto; right: 12px; max-width: min(220px, 55vw); text-align: right; }
-    #credit a { white-space: nowrap; line-height: 2; }
-    body:has(#panel:not([hidden])) #credit { display: none; }
-  }
-  #map { --size: clamp(150px, 26vw, 250px); position: fixed; left: 16px; bottom: 122px; width: var(--size); height: var(--size); padding: 0; overflow: hidden;
-    border: 2px solid var(--cream); border-radius: 12px; background: #1d1740; cursor: pointer; box-shadow: 0 2px 10px #0006; }
-  #map.big { --size: min(100vh - 180px, (100vw - 32px) / var(--shape)); width: calc(var(--size) * var(--shape)); z-index: 1; box-shadow: 0 8px 40px #000a; }
-  #map[hidden] { display: none; }
-  #map .picture, #map .arrow { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; }
-  #map .arrow { width: 0; height: 0; }
-  #map .arrow svg { position: absolute; left: -17px; top: -20px; width: 34px; height: 40px; fill: #ff4f6d; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
-  #map .north { position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; background: #1d1740; color: var(--cream); font: 800 12px/20px ui-monospace, Menlo, Consolas, monospace; text-align: center; }
-  #map:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
-  #hud { left: 16px; bottom: 52px; }
-  #hud .rate { display: flex; align-items: end; gap: 6px; }
-  #hud b { font-size: 0; }
-  #heat { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; pointer-events: none; }
-  #heat.cold { opacity: .45; transition: opacity .3s; }
-  #heat canvas { image-rendering: pixelated; display: block; filter: drop-shadow(2px 2px 0 #1d1636); }
-  #heat .word { min-height: 48px; white-space: nowrap; opacity: 0; }
-  #street { position: absolute; left: 0; bottom: calc(clamp(150px, 26vw, 250px) + 74px); }
-</style>
 </head>
-<body>
+<body class="city">
 <canvas id="view"></canvas>
-<div id="keys"><span><kbd>W</kbd>drive</span><span><kbd>S</kbd>brake</span><span><kbd>A D</kbd>steer</span><span><kbd>Space</kbd>+ turn: drift</span><span><kbd>Shift</kbd>nitro</span><span><kbd>H</kbd>horn</span><span><kbd>R</kbd>restart</span><span><kbd>M</kbd>map</span><span><kbd>T</kbd>sliders</span></div>
-<button id="map" type="button"></button>
-<div id="hud"><div id="street"></div><div class="rate"><b id="speed"></b><span id="unit"></span></div></div>
-<div id="heat"></div>
-<div id="perf"></div>
-<div id="credit"><a href="./gallery.html" target="_blank" rel="noopener">Model gallery</a> · <a href="./compendium" target="_blank" rel="noopener">Compendium</a> · Heavily inspired by <a href="https://torontodrift.gg" target="_blank" rel="noopener">Toronto Drift</a></div>
-<button id="toggle" type="button" aria-expanded="false" aria-controls="panel">Show sliders (T)</button>
+<nav id="drive-nav" aria-label="Driving tools">
+  <button id="controls" type="button" popovertarget="guide" aria-label="Controls and links">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16"/></svg>
+    <span>Controls</span>
+  </button>
+  <div id="tools">
+    <div id="keys"></div>
+    <button id="toggle" type="button" aria-expanded="false" aria-controls="panel" aria-keyshortcuts="T" aria-label="Tuning">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
+      <span>Tuning</span>
+    </button>
+  </div>
+</nav>
+<aside id="guide" popover aria-label="Controls and links">
+  <header><strong>Montréal Drift</strong><button type="button" popovertarget="guide" popovertargetaction="hide" aria-label="Close controls">×</button></header>
+  <dl>
+    <dt>Drive / brake</dt><dd><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></dd>
+    <dt>Steer</dt><dd><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></dd>
+    <dt>Drift</dt><dd><kbd>Space</kbd> + turn</dd>
+    <dt>Nitro</dt><dd><kbd>Shift</kbd></dd>
+    <dt>Horn</dt><dd><kbd>H</kbd></dd>
+    <dt>Restart</dt><dd><kbd>R</kbd></dd>
+    <dt>Map zoom</dt><dd><kbd>M</kbd> or tap map</dd>
+    <dt>GPS</dt><dd><kbd>G</kbd></dd>
+    <dt>Radio</dt><dd><kbd>J</kbd></dd>
+    <dt>Tuning</dt><dd><kbd>T</kbd></dd>
+  </dl>
+  <p>Drive with a keyboard or standard gamepad. Scroll over the city to adjust the camera.</p>
+  <nav aria-label="Explore Montréal Drift"><a href="./gallery.html" target="_blank" rel="noopener">Model gallery ↗</a><a href="./compendium" target="_blank" rel="noopener">Compendium ↗</a></nav>
+  <details><summary>Gamepad</summary><p>Left stick or D-pad to steer. Right trigger to drive, left to brake. A / Cross to drift, B / Circle for nitro, X / Square for the horn and Y / Triangle to restart.</p></details>
+  <details><summary>Performance</summary><div id="perf"></div></details>
+</aside>
 <aside id="panel" aria-label="Tuning" hidden></aside>
+<button id="map" type="button" aria-keyshortcuts="M"></button>
+<div id="hud"><div id="street"></div><div class="rate"><b id="speed">0</b><span id="unit">km/h</span></div></div>
+<div id="heat"></div>
+<button id="sources" aria-label="© OpenStreetMap and map sources" type="button" popovertarget="attribution">© OpenStreetMap<span> · Sources</span></button>
+<aside id="attribution" popover aria-label="Map sources">
+  <header><strong>Map sources</strong><button type="button" popovertarget="attribution" popovertargetaction="hide" aria-label="Close sources">×</button></header>
+  <div id="credit">Heavily inspired by <a href="https://torontodrift.gg" target="_blank" rel="noopener">Toronto Drift</a></div>
+  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap copyright ↗</a>
+</aside>
 <script type="module" src="/src/city/main.js"></script>
 </body>
 </html>

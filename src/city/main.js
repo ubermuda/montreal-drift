@@ -9,10 +9,10 @@ import { createLoop } from '../loop.js';
 import { defaults } from '../params.js';
 import { createInput } from '../input.js';
 import { createRadio } from './radio.js';
+import { bindDriveTools } from './drive-tools.js';
 import { createPanel } from '../panel.js';
 import { debrisSurface } from './debris.js';
 import { createCar3D, createTracks, createSpray, createChunks } from './car.js';
-import { pixelText } from './pixeltext.js';
 import { createSeason } from './season.js';
 import { createLiveSettings } from './live.js';
 import { createSky } from './sky.js';
@@ -45,7 +45,7 @@ const resize = () => {
   renderer.setPixelRatio(num('dots', 1)); renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   // In a narrow window, centre the car in the space the sliders leave free.
-  const shift = !$('panel').hidden && innerWidth >= 480 && innerWidth < 1100 ? 151 : 0;
+  const shift = !$('panel').hidden && innerWidth > 760 && innerWidth < 1100 ? 160 : 0;
   camera.setViewOffset(innerWidth, innerHeight, shift, 0, innerWidth, innerHeight);
 };
 addEventListener('resize', resize); resize();
@@ -55,7 +55,7 @@ if (query.has('models')) showModels(); else drive();
 
 /** Every model in a row, for checking shapes. */
 function showModels() {
-  for (const id of ['hud', 'map', 'keys', 'toggle', 'panel']) $(id).hidden = true;
+  for (const id of ['hud', 'map', 'drive-nav', 'sources', 'panel']) $(id).hidden = true;
   resize();
   const material = propMaterial(); let x = -15;
   createModels().forEach((g, i) => { const m = new THREE.Mesh(g, material); m.position.x = x; m.rotation.y = -0.9; scene.add(m); x += 3.9; console.info(NAMES[i], g.attributes.position.count / 3, 'triangles'); });
@@ -77,6 +77,7 @@ async function drive() {
   } catch { /* storage blocked */ }
   const panel = createPanel($('panel'), params, settings, true);
   const radio = createRadio(params, panel);
+  $('toggle').before($('radio-open'));
   const city = await loadCity(scene, { camera, params, parkedDensity: params.parkedDensity, url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
   const ready = performance.now() - began;
   const traffic = createTraffic(null, city.solids, { scale, sidewalks: city.sidewalks, bridge: city.bridge, params }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
@@ -100,7 +101,8 @@ async function drive() {
   const spray = createSpray(scene,height,undefined,launchSurface);
   const chunks = createChunks(scene,height,undefined,launchSurface);
   const geysers = createGeysers(scene, city.street); const heat = createHeat(city.bridge); heat.always = query.has('fire'); const fire = createFire(scene, body, (x, z) => car.airborne ? car.elevation : height(x, z)); const meter = createMeter($('heat'));
-  const showSpeed = pixelText($('speed'), 5); const showStreet = pixelText($('street'), 2); pixelText($('unit'), 2)('km/h');
+  const speed = $('speed'), street = $('street');
+  let shownSpeed = 0;
   $('credit').append(` · Map data ${city.map.attribution}`);
 
   let arriving = true; // put down somewhere new: traffic appears once its streets are here
@@ -124,13 +126,12 @@ async function drive() {
     place({ ...home, deck: city.bridge.spawn(home.x, home.z, home.heading) });
     arriving = true;
   };
-  const togglePanel = () => {
-    const open = $('panel').hidden; $('panel').hidden = !open;
-    $('toggle').textContent = open ? 'Hide sliders (T)' : 'Show sliders (T)';
-    $('toggle').setAttribute('aria-expanded', String(open)); $('toggle').blur(); resize();
-  };
-  $('toggle').onclick = togglePanel; // the sliders start hidden
-  const input = createInput({ onDevice() {}, onPress: (code) => { if (radio.open) return; if (code === 'KeyR') restart(); if (code === 'KeyT') togglePanel(); if (code === 'KeyM') minimap.toggle(); if (code === 'Escape') minimap.close(); } });
+  const tools = bindDriveTools($, minimap, resize);
+  const input = createInput({ onDevice() {}, onPress(code) {
+    if (radio.open) return;
+    if (code === 'KeyR') restart();
+    tools(code);
+  } });
   $('view').addEventListener('wheel', (e) => { e.preventDefault(); params.camDist = Math.min(20, Math.max(4, params.camDist + e.deltaY * 0.01)); panel.refresh('camDist'); }, { passive: false });
   restart();
   city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
@@ -207,8 +208,17 @@ async function drive() {
     setView(params.view, camera); city.update(camera.position.x, camera.position.z, params.view, car.x, car.z); updateSky(time, camera, now, renderer.getPixelRatio()); render();
     gps.update(now.x, now.z, yaw, dt, time);
     minimap.update(now.x, now.z, yaw);
-    showSpeed(String(Math.round(kmh)));
-    if (time - named > 0.25) { named = time; const name = city.solids.street(now.x, now.z); showStreet(name ?? ' '); minimap.street(name); }
+    const rounded = Math.round(kmh);
+    if (rounded !== shownSpeed) { shownSpeed = rounded; speed.textContent = rounded; }
+    if (time - named > 0.25) {
+      named = time;
+      const name = city.solids.street(now.x, now.z);
+      if (street.textContent !== (name ?? '')) {
+        street.textContent = name ?? '';
+        street.setAttribute('aria-label', name ?? '');
+      }
+      minimap.street(name);
+    }
   }
 
   let last = performance.now(); let due = last; let times = []; let shown = last;

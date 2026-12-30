@@ -42,7 +42,7 @@ import { createFuel } from './fuel.js';
 import { reserveViau, addViau } from './viau-site.js';
 import { reserveHospitalAccess } from './hospital-entrances.js';
 import { createSigns } from './pilot-sign-mesh.js';
-import { buildTileStores, createStores } from './stores.js';
+import { buildTileStores, createStores, reserveBankAccess } from './stores.js';
 import { addStationWalls } from './transit/network.js';
 import { createBuildings } from './buildings.js';
 import { nearPanetDoor, panetPlans, addPanetBlock } from './panet-block.js';
@@ -155,6 +155,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     fuel.reserve(tile, info);
     const panetClear = reservePanet(tile,info);
     const access = reserveHospitalAccess(hospital, tile, info);
+    const bankAccess = reserveBankAccess(info, tile);
     const crossing = reserveViau(tile,info);
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
     const plans = plain ? [] : viauPlans(info,tile);
@@ -162,8 +163,8 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     const replaced = buildings.on(info.x,info.z,map.tileSize);
     for (const plan of panet) replaced.push([plan.ring]);
     for (const plan of plans) replaced.push([plan.ring]);
-    const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || panetClear?.(x,z) || crossing?.(x, z) || (panet.length && nearPanetDoor(panet,info.x+x,info.z+z)) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, replaced); // without the blocks that buildings/ replaces
-    const storefronts = buildTileStores(info, tile.verts, index, ground);
+    const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || bankAccess?.(x,z) || panetClear?.(x,z) || crossing?.(x, z) || (panet.length && nearPanetDoor(panet,info.x+x,info.z+z)) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, replaced); // without the blocks that buildings/ replaces
+    const storefronts = buildTileStores(info, tile.verts, index, ground, { group, solids, props });
     if (storefronts) group.add(new THREE.Mesh(storefronts, props));
     const finish = finishRoad(info, tile.streets);
     const { data, faces } = drape(tile.verts, index, info.x, info.z, ground, finish);

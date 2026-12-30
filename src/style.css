@@ -1,3 +1,11 @@
+:root {
+  --ui-bg: #191725;
+  --ui-text: #faf6ed;
+  --ui-muted: #c5bfd1;
+  --ui-accent: #ffbd85;
+  --ui-line: rgb(255 255 255 / 14%);
+  --ui-radius: 10px;
+}
 :root { --cream: #ffeccb; --ink: #1d1636e6; --line: #ffeccb33; --hot: #ff9a6b; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; color: var(--cream);
@@ -55,3 +63,123 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 #panel .live a { color: inherit; }
 #panel .live output { grid-column: 1/-1; font: 13px/1.4 system-ui, sans-serif; overflow-wrap: anywhere; }
 #panel .live output:empty { display: none; }
+
+.city #map .picture, .city #map .arrow { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.city #map .arrow { width: 0; height: 0; }
+.city #map .arrow:not(.pin) svg { position: absolute; left: -17px; top: -20px; width: 34px; height: 40px; fill: var(--ui-text); stroke: var(--ui-bg); stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
+.city #map .north { position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--ui-bg); color: var(--cream); font: 800 12px/20px system-ui, sans-serif; text-align: center; }
+
+/* Driving screen. Keep the handling prototype's controls independent. */
+.city {
+  --cream: var(--ui-text); --hot: var(--ui-accent); --line: var(--ui-line);
+  --edge: clamp(12px, 1.6vw, 24px);
+  --glass: rgb(25 23 37 / 88%);
+  --mini: clamp(142px, 15vw, 200px);
+  font: 500 14px/1.45 system-ui, sans-serif; color: var(--ui-text); font-variant-numeric: tabular-nums;
+}
+.city #view { image-rendering: pixelated; }
+.city :is(button,summary) { cursor: pointer; }
+.city button { font: inherit; color: inherit; }
+.city a { color: var(--ui-text); text-underline-offset: 3px; }
+.city :focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.city #drive-nav:not([hidden]) {
+  position: fixed; inset: var(--edge) var(--edge) auto; display: flex; justify-content: space-between;
+  pointer-events: none; z-index: 4;
+}
+.city :is(#tools,#controls,#map,#panel,[popover]) {
+  background: var(--glass); border: 1px solid var(--ui-line); border-radius: var(--ui-radius);
+  box-shadow: 0 2px 10px #100b2726; pointer-events: auto;
+}
+.city #tools { display: flex; align-items: center; }
+.city #keys, .city #keys > span { display: contents; }
+.city #drive-nav :is(#controls,#radio-open,#toggle,#gps-open) {
+  display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: auto;
+  position: static; height: 44px; min-height: 44px; padding: 0 15px;
+  color: var(--ui-text); font: 600 14px system-ui, sans-serif; text-shadow: none; border-radius: var(--ui-radius);
+}
+.city #tools :is(#toggle,#radio-open,#gps-open) { background: transparent; border: 0; }
+.city #drive-nav :is(#toggle[aria-expanded=true],#radio-open.playing) { color: var(--ui-accent); background: #ffbd851a; }
+.city #drive-nav svg { width: 18px; height: 18px; color: inherit; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; }
+.city #drive-nav kbd { display: none; }
+.city #drive-nav button:hover, .city [popover] button:hover { background-color: #393649 !important; }
+.city #guide, .city #attribution {
+  position: fixed; margin: 0; padding: 14px 18px 18px; color: var(--ui-text); background: var(--ui-bg);
+  width: min(334px, 100vw - 2 * var(--edge)); max-height: calc(100dvh - 2 * var(--edge) - 58px); overflow: auto;
+}
+.city #guide { inset: calc(var(--edge) + 54px) auto auto var(--edge); }
+.city #attribution { inset: auto var(--edge) calc(var(--edge) + 32px) auto; }
+.city [popover] header { display: flex; justify-content: space-between; align-items: center; font-size: 17px; }
+.city [popover] button { background: none; border: none; border-radius: 8px; margin: -5px -10px -5px 0; width: 42px; height: 42px; font-size: 23px; }
+.city #guide dl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 7px; }
+.city #guide dd { margin: 0; text-align: right; color: var(--ui-muted); }
+.city #guide kbd { display: inline-block; font: 600 13px/22px system-ui; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 5px; min-width: 24px; padding: 0 5px; text-align: center; }
+.city #guide nav { display: flex; justify-content: space-between; padding: 14px 0; border-block: 1px solid var(--ui-line); }
+.city [popover] a { color: var(--ui-accent); text-decoration: none; }
+.city [popover] a:hover { text-decoration: underline; }
+.city #credit, .city #guide p { font-size: 13px; color: var(--ui-muted); margin: 12px 0; line-height: 1.6; }
+.city #guide details { margin-top: 12px; color: var(--ui-muted); }
+.city #perf { position: static; font-size: 12px; white-space: pre-wrap; margin-top: 8px; }
+.city #panel {
+  top: calc(var(--edge) + 54px); right: var(--edge); bottom: var(--edge); z-index: 3;
+  background: var(--ui-bg); padding: 12px 15px; width: min(320px, 100vw - 2 * var(--edge));
+}
+.city #panel .tools { top: -12px; background: var(--ui-bg); }
+.city #panel :is(button,input[type=search],input[type=checkbox]):not([aria-pressed=true],:checked) { background: #302d40; }
+.city #panel button:enabled:hover { border-color: var(--hot); }
+.city #panel summary { padding: 13px 0; font-weight: 600; }
+.city #panel summary:hover { background: #ffffff0a; }
+.city #panel small { color: var(--ui-muted); }
+.city #panel .bar button, .city #panel .caps button { min-height: 36px; }
+.city #map {
+  position: fixed; left: var(--edge); bottom: calc(var(--edge) + 38px); padding: 0;
+  width: var(--mini); height: var(--mini); overflow: hidden; background: var(--ui-bg);
+}
+.city #map.big {
+  --size: min(100dvh - 184px, (100vw - 2 * var(--edge)) / var(--shape));
+  width: calc(var(--size) * var(--shape)); height: var(--size); bottom: 95px; z-index: 2;
+}
+.city #hud { inset: 0; text-shadow: 0 1px 4px #100c22; }
+.city #street {
+  position: absolute; bottom: var(--edge); left: var(--edge); max-width: min(44vw, 400px);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px;
+  border-radius: 8px; padding: 6px 10px; background: var(--glass);
+}
+.city #street:empty { display: none; }
+.city .rate { position: absolute; right: var(--edge); bottom: calc(var(--edge) + 36px); display: flex; align-items: baseline; gap: 6px; }
+.city #speed { font-size: 46px; font-weight: 650; letter-spacing: -.04em; }
+.city #unit { font-weight: 600; }
+.city #sources {
+  position: fixed; right: var(--edge); bottom: var(--edge); font-size: 11px;
+  padding: 7px 9px; background: var(--glass); border-radius: 8px; border: none;
+}
+.city #heat { position: fixed; bottom: var(--edge); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 3px; pointer-events: none; }
+.city #heat.cold { opacity: 0; }
+.city #heat canvas { display: block; image-rendering: pixelated; filter: drop-shadow(1px 1px 1px #191725); }
+.city #heat .word { opacity: 0; }
+@media (max-width: 760px) {
+  .city { --mini: 116px; }
+  .city #drive-nav :is(#controls,#radio-open,#toggle,#gps-open) { padding: 0 11px; }
+  .city #radio-open { max-width: 102px; }
+  .city #speed { font-size: 36px; }
+  .city #street:not(:empty) {
+    font-size: 12px; max-width: min(210px, 100vw - 164px); white-space: normal;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere;
+  }
+  .city #map:not(.big) { bottom: calc(var(--edge) + 55px); }
+  .city #sources span { display: none; }
+  .city #sources { padding-block: 11px; }
+  .city .rate { bottom: calc(var(--edge) + 42px); }
+  .city #drive-nav #toggle { min-width: 44px; }
+  .city #heat { left: auto; right: var(--edge); bottom: 96px; transform: none; justify-items: end; }
+  .city #heat canvas { max-width: min(44vw, 180px); height: auto !important; }
+  .city #heat .word canvas { max-width: 58vw; }
+  .city #panel { width: calc(100vw - 2 * var(--edge)); }
+  .city #drive-nav #toggle span { display: none; }
+}
+@media (max-width: 370px) {
+  .city #controls span { display: none; }
+}
+@media (max-height: 460px) {
+  .city { --mini: min(28vh, 110px); --edge: 9px; }
+  .city #speed { font-size: 34px; }
+}
