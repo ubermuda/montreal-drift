@@ -1,5 +1,6 @@
 // Imported only by the contributor page. Game and gallery never fetch this index.
 import { loadOutdoorInventory } from './outdoor-rows.js';
+import visibleEntrances from './hospital-entrances.json';
 import { PREVIEWS } from './registry.js';
 import { catalog } from './catalog.js';
 import { STOREFRONTS } from './brands.js';
@@ -23,9 +24,6 @@ async function footprints() {
 
 const pilots = import.meta.glob(['./pilot-signs.js', './pilot-furniture.js', './pilot-plexes.js']);
 const modules = import.meta.glob(['./*-inventory.js', './park-amenities.js', './procedural-storefronts.js', './*-presence.js']);
-
-// Keep the renderer and its three.js dependency out of the Compendium worker.
-const entrances = import.meta.glob('./hospital-entrances.json',{ eager:true, import:'default' });
 
 async function hospitalInventory() {
   try {
@@ -81,7 +79,7 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
   if (bikes.note) extra.notes.push(bikes.note);
   const data = assembleRegistry({
     hospitals:hospitals || [],
-    visibleEntrances:entrances['./hospital-entrances.json'] || [],
+    visibleEntrances,
     outdoorRows:parks.rows, cycles:bikes.cycles, cyclePresence:bikes.cyclePresence,
     entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index,
     inventory:extra.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,

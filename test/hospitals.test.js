@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import visible from '../src/city/hospital-entrances.json' with { type:'json' };
 import { loadHospitals } from '../src/city/hospitals.js';
 import { mergeHospitals } from '../src/city/hospital-rows.js';
 import { hospitalSearch } from '../src/city/gps-hospitals.js';
@@ -31,7 +32,7 @@ test('Compendium preserves CHUM model and historical IDs, evidence and actual en
     status:'In game',presence:'In game',sources:[],components:[]};
   const leads = new Map([['lead:L293',{area:'Montréal',sources:[]}]]);
   const aliases = new Map();
-  const added = mergeHospitals(sites,leads,new Map([['landmark-chum',model]]),aliases,[{hospitalId:chum,id:'chum-1000-saint-denis'}]);
+  const added = mergeHospitals(sites,leads,new Map([['landmark-chum',model]]),aliases,visible);
   const index = prepare([model,...added]);
   assert.equal(index.byId.get(chum),model);
   assert.equal(index.byId.get('lead:L293').id,'hospital:51223295');
@@ -39,7 +40,9 @@ test('Compendium preserves CHUM model and historical IDs, evidence and actual en
   assert.equal(added.length,43);
   assert.equal(results(index,{q:'Jewish General'}).length,1);
   assert.equal(results(index,{q:'1001 Sanguinet'})[0],model);
-  assert.equal(model.components.filter(c=>c.fidelity==='Hand-modelled').length,1);
+  assert.deepEqual(model.components.filter(c=>c.fidelity==='Hand-modelled').map(c=>c.id).sort(),
+    ['chum-1000-saint-denis','chum-1001-sanguinet']);
+  assert.equal(model.components.find(c=>c.id==='chum-1051-sanguinet').fidelity,'Unknown');
   assert.ok(added.every(s=>s.presence==='Unknown'));
 });
 
@@ -52,6 +55,7 @@ test('all indexed sites land on named road projections and CHUM approaches route
   }
   const main = find('CHUM plaza',0,0)[0], bay = find('CHUM urgence',0,0)[0];
   assert.ok(main.id.endsWith('chum-1000-saint-denis'));
+  assert.equal(find('1001 Sanguinet',0,0)[0].id,bay.id);
   assert.ok(bay.id.endsWith('chum-1001-sanguinet'));
   assert.ok(Math.hypot(main.x-bay.x,main.z-bay.z)>100);
   for (const to of [main,bay]) assert.ok(route({x:184,z:99,fx:1,fz:0,to}).total>0);
