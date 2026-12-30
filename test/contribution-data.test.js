@@ -20,7 +20,10 @@ const shops = JSON.parse(readFileSync('public/city/stores.json'));
 const inventory = [];
 if (existsSync('src/city/store-inventory.js')) inventory.push(...await (await import('../src/city/store-inventory.js')).loadStores());
 if (existsSync('src/city/bixi-inventory.js')) inventory.push(...await (await import('../src/city/bixi-inventory.js')).loadBixi({ live:false }));
-const input = { entries,map,index,inventory,stores:STOREFRONTS,
+const cycles = await (await import('../src/city/cycle-network.js')).loadCycleNetwork();
+const cyclePresence = existsSync('src/city/cycle-presence.js') ?
+  (await import('../src/city/cycle-presence.js')).cyclePresence : undefined;
+const input = { entries,map,index,inventory,cycles,cyclePresence,stores:STOREFRONTS,
   bridges:JSON.parse(readFileSync('src/city/bridges.json')),buildings:read('buildings'),outdoors:read('outdoors'),claims:read('claims') };
 
 test('the committed offline index covers this manifest and GPS file', () => {
@@ -64,6 +67,14 @@ test('fresh clone covers all live previews, claims and stores without counting e
   assert.equal(byId('lead:L2592').presence,'Unknown');
   assert.equal(byId('street:Rue Peel').presence,'In game');
   assert.equal(byId('store:atchoum').fidelity,'Hand-modelled');
+  const bikeRows = rows.filter(r=>r.category==='Cycling segments');
+  assert.equal(bikeRows.length,new Set(cycles.map(s=>s.sourceId ?? s.id)).size);
+  assert.equal(bikeRows.flatMap(r=>r.provenance.partIds).length,cycles.length);
+  assert.ok(notes.some(line=>line.includes('REV segments')));
+  if (cyclePresence) {
+    const represented = new Set(cycles.filter(s=>cyclePresence(s)==='In game').map(s=>s.sourceId ?? s.id));
+    assert.equal(bikeRows.filter(r=>r.presence==='In game').length,represented.size);
+  } else assert.ok(bikeRows.every(r=>r.presence==='Unknown'));
   const previews = rows.filter(r=>r.slug);
   assert.deepEqual(previews.map(r=>r.slug).sort(),entries.map(e=>e.slug).sort());
   assert.equal(previews.filter(r=>r.status==='Preview only').length,entries.filter(e=>e.info.mode==='isolated').length);
@@ -108,7 +119,7 @@ test('a footprint query selects exactly its ring or fails closed', async () => {
 
 test('claims survive row reordering and new models retire their own exact footprints', () => {
   const id = 'fp:0_0:test';
-  const mini = { ...input, inventory:[], records:[], entries:[],stores:[],buildings:'header',outdoors:'header',
+  const mini = { ...input, cycles:[], inventory:[], records:[], entries:[],stores:[],buildings:'header',outdoors:'header',
     index:{header:{links:{},coverage:{},labels:[],roads:[],counts:{sites:1,tiles:1}},tiles:['["0_0",["test",5,3,-1,0]]']},
     claims:'ID\tOwner\n'+id+'\tme\n', bridges:{groups:[]} };
   const [row] = assembleRegistry(mini).rows;

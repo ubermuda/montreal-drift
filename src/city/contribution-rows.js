@@ -1,4 +1,5 @@
 // Registry only. This module also runs in Node without Vite, WebGL or the network.
+import { cycleRows } from './cycle-rows.js';
 import { outside, worldOutlines } from './plain.js';
 
 import { footprint, leadDetails, linkSources, mapDetails, modelDetails, applyContributions, mergeInventory } from './compendium.js';
@@ -56,7 +57,7 @@ function replacements(entries, coverage) {
 }
 
 export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index,
-  inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
+  cycles = [], cyclePresence, inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
   const { header, tiles } = index;
   const { covered, centres } = replacements(entries,header.coverage);
   const models = new Map();
@@ -169,6 +170,8 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   }
   const shops = stores.map(store => add('store:'+store.id,store.name,'Storefronts','In game',store.x,store.z,store.address));
   mergeInventory(rows, shops, inventory, areaFor, frontageIds);
+  const segments = cycleRows(cycles,areaFor,cyclePresence);
+  for (const row of segments) rows.push(row);
   for (const [name,x,z] of header.roads) {
     if (name==='Pont Jacques-Cartier') continue;
     add('street:'+name,name,'Streets','Site',x,z);
@@ -209,5 +212,10 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     'Streets group identical GPS names. Crossings group connected bridge paths. Site means the visual work needs review, even where a road or deck is drivable.',
     '© OpenStreetMap contributors (ODbL), Ville de Montréal (CC BY 4.0), Natural Resources Canada. See the data guide for sources and scope.'
   ];
+  if (cycles.length) {
+    const rev = segments.filter(row => row.provenance.rev).length;
+    notes.push(segments.length.toLocaleString('en-CA')+' municipal cycling segments include '+rev.toLocaleString('en-CA')+
+      ' REV segments. One route can include many segments. In game means at least one strip was generated. Gaps and seasonal visibility vary.');
+  }
   return {rows,notes};
 }
