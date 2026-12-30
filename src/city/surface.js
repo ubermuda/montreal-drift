@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { facadeShader } from './facade.js';
 
 const shader = /* glsl */`
+  uniform vec4 season; // snow cover, wet road, ice glaze, autumn
   float hash(vec3 p) { p = fract(p * vec3(.1031, .1130, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 
   // A random tone for each triangle of a grid: the same cut-paper look as the models.
@@ -17,21 +18,61 @@ const shader = /* glsl */`
     float soft = max(fwidth(p.x), fwidth(p.y));
     vec3 c = kind < .5 ? vec3(.27, .26, .46) : kind < 1.5 ? vec3(.48, .46, .68) : kind < 2.5 ? vec3(.60, .58, .80)
       : kind < 3.5 ? vec3(.63, .62, .84) : kind < 4.5 ? vec3(.52, .48, .70) : kind < 6.5 ? vec3(.33, .42, .68) : seed < .5 ? vec3(.62, .13, .24) : vec3(.80, .76, .92);
+    if (season.x < 1.0 && kind < 6.5) {
+      vec3 grass = mix(vec3(.16,.31,.22), vec3(.40,.28,.17), season.w);
+      vec3 bare = kind < .5 ? vec3(.165,.16,.235) : kind < 1.5 ? vec3(.39,.36,.45)
+        : kind < 3.5 ? grass : kind < 4.5 ? vec3(.42,.36,.39) : vec3(.10,.23,.39);
+      c = mix(bare, c, season.x);
+    }
     c *= 1.0 + (facet(p, 4.5) - .5) * .13 * (1.0 - smoothstep(.8, 3.0, soft));
-    if (kind < .5) { // scattered flakes of loose snow, big enough to read as shapes and to show speed
+    if (kind < .5 && season.x > 0.0) { // scattered flakes of loose snow, big enough to read as shapes and to show speed
       vec2 g = p / 1.7, i = floor(g), f = g - i - .5; float r = hash(vec3(i, 5.0));
       f += (vec2(r, fract(r * 17.0)) - .5) * .5; float turn = r * 40.0; f = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * f;
       float fleck = step(abs(f.x) * 1.0 + abs(f.y) * 2.2, .05 + .15 * fract(r * 31.0)) * step(.6, fract(r * 7.0));
-      c = mix(c, vec3(.42, .41, .64), fleck * .75 * (1.0 - smoothstep(.12, .5, soft)));
+      c = mix(c, vec3(.42, .41, .64), fleck * season.x * .75 * (1.0 - smoothstep(.12, .5, soft)));
+    }
+    if (kind < .5 && season.y + season.z > 0.0) {
+      // Broad, faceted sky highlights at grazing angles. No reflection pass.
+      float sheen = 1.0 - abs(normalize(vNear).y);
+      float wetness = facet(p, 3.5);
+      vec3 asphalt = mix(vec3(.07,.065,.13), vec3(.23,.32,.49), season.z);
+      c = asphalt + vec3(.24,.23,.38) * sheen * sheen * (.35 + .65 * wetness);
     }
     return c;
   }
 
 `;
 
+// Raised roads have vertex colours instead of tile tags. Both bridge
+// builders reserve #8e8abe for asphalt. Keep their original finish at rest.
+export function createDeckMaterial(season) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = s => {
+    s.uniforms.season = { value: season };
+    s.uniforms.deckPaint = { value: new THREE.Color(0x8e8abe) };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNear;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvNear = (modelMatrix * vec4(position,1.0)).xyz - cameraPosition;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vNear;
+      uniform vec3 deckPaint;
+      ${shader}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        if (season.x < 1.0 || season.y + season.z > 0.0) {
+          vec3 pavement = ground(0.0, 0.0, vNear.xz + cameraPosition.xz);
+          if (distance(vColor.rgb, deckPaint) < .001) diffuseColor.rgb = pavement;
+          else if (vColor.b > .7) diffuseColor.rgb *= .55 + .45 * season.x;
+        }`);
+  };
+  return m;
+}
+
 export function createSurface() {
   const m = new THREE.MeshLambertMaterial({ flatShading: true });
+  const season = new THREE.Vector4(1, 0, 0, 0);
+  m.deckMaterial = createDeckMaterial(season);
+  m.setSeason = ({ snowCover, road, foliage }) => season.set(snowCover, Number(road === 'wet'), Number(road === 'ice'), foliage);
   m.onBeforeCompile = (s) => {
+    s.uniforms.season = { value: season };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tag, localHeight; attribute vec2 wall; flat varying vec2 vWall; varying vec3 vAt; varying vec3 vNear; flat varying vec3 vCorner; flat varying float vTag;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = vCorner = vec3(position.x, localHeight, position.z) / 64.0; vTag = tag; vWall = wall / 64.0;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvNear = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;');
@@ -41,7 +82,7 @@ export function createSurface() {
         // Slopes are taken from the camera, where numbers are small: from the tile's centre they were too coarse up close.
         vec3 n = normalize(cross(dFdx(vNear), dFdy(vNear))), lights = vec3(0.0);
         if (kind < 15.5) diffuseColor.rgb = ground(kind, seed, vNear.xz + cameraPosition.xz); // world position, so the pattern runs on across tiles
-        else if (abs(n.y) > .55) diffuseColor.rgb = vec3(.60, .58, .80);
+        else if (abs(n.y) > .55) diffuseColor.rgb = mix(vec3(.26,.23,.32), vec3(.60,.58,.80), season.x);
         else {
           float finish = kind - 24.0;
           diffuseColor.rgb = facade(mod(finish, 9.0), step(8.5, finish), seed, vAt, n, lights);
