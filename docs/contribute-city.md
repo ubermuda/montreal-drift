@@ -22,7 +22,7 @@ Follow [setup](../CONTRIBUTING.md#try-a-model-locally) and [check for overlappin
 |---|---|---|
 | [Model one building](../CONTRIBUTING.md#a-building). Try the Bain Schubert lookup before choosing an available footprint. | Compare **Before** and **Street** in the preview, then **Drive there**. | `npm run new -- "Bain Schubert" --dry` |
 | [Survey a block](../CONTRIBUTING.md#a-street-block). Document a corner return like [Rue Panet](panet/survey.md) and match it to its footprint. | Compare both sides at the junction and check the roofline from above. | `node --test test/panet-block.test.js` |
-| [Verify a business](store-inventory.md). Match one address and tenant to its source ID. | Search the Compendium for both name and address. Check adjacent tenants remain distinct. | `node --test test/store-inventory.test.js` |
+| [Verify a business](businesses.md). Match one address and tenant to its source ID. | Search the Compendium for both name and address. Check adjacent tenants remain distinct. | `node --test test/store-inventory.test.js` |
 | [Detail a storefront](stores.md). Adjust a sign in [storestyles.js](../src/city/storestyles.js) on an existing wall such as Ti Mordons. Keep real names in sourced records and signs fictional. | Approach from both ends of the sidewalk. Check the sign clears windows and doors. | `node --test test/stores.test.js` |
 | [Draw a repeating texture](../CONTRIBUTING.md#a-texture). Follow [red brick](../textures/red-brick/texture.json) with original pixels. | Preview it on a long wall. Look for seams and unwanted glow. | `npm run check red-brick` |
 
