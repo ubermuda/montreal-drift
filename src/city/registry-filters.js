@@ -78,7 +78,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const segment = id.startsWith('cycle:') && byId.get(id.split(':',2).join(':'));
   const exact = segment && (id === segment.id || segment.provenance.partIds.includes(id));
   const direct = byId.get(id);
-  const target = exact ? segment : direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') ? direct : null;
+  const target = exact ? segment : direct?.pilot || direct?.outdoorTerms || direct?.aliases || (id.startsWith('sports:') || id.startsWith('surface:')) ? direct : null;
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
   const rev = category === 'Cycling segments' && words.includes('rev');
   if (!pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;

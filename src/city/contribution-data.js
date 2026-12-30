@@ -1,5 +1,6 @@
 // Imported only by the contributor page. Game and gallery never fetch this index.
 import { loadOutdoorInventory } from './outdoor-rows.js';
+import { loadRoadSurfaces } from './road-surfaces.js';
 import { PREVIEWS } from './registry.js';
 import { catalog } from './catalog.js';
 import { STOREFRONTS } from './brands.js';
@@ -52,21 +53,26 @@ export async function loadBixiRows({ live = false } = {}) {
 
 export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
   const city = import.meta.env.BASE_URL+'city/';
-  const [map,bridges,index,extra,bikes,pilot,parks] = await Promise.all([
+  const [map,bridges,index,extra,bikes,pilot,parks,surfaces] = await Promise.all([
     get(city+'map.json').then(r=>r.json()),
     get(new URL('./bridges.json',import.meta.url)).then(r=>r.json()),
     footprints(),
     optionalInventory(modules, { liveBixi }),
     cycling(),
     loadPilots(pilots),
-    loadOutdoorInventory(modules)
+    loadOutdoorInventory(modules),
+    loadRoadSurfaces().catch(()=>null)
   ]);
+  if (!surfaces) {
+    extra.notes.push('Road surface records unavailable. Other categories are still available.');
+    extra.unavailable.push('surface:');
+  }
   extra.notes.push(...parks.notes);
   extra.unavailable.push(...parks.unavailable);
   if (!bikes.cycles.length) extra.unavailable.push('cycle:');
   if (bikes.note) extra.notes.push(bikes.note);
   const data = assembleRegistry({
-    outdoorRows:parks.rows, cycles:bikes.cycles, cyclePresence:bikes.cyclePresence,
+    surfaces, outdoorRows:parks.rows, cycles:bikes.cycles, cyclePresence:bikes.cyclePresence,
     entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index,
     inventory:extra.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,
   });

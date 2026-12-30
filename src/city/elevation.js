@@ -22,7 +22,7 @@ export function terrain(samples) {
 // Clip only ground faces. A road can otherwise span a whole valley in one triangle.
 // First split along the grid planes, then along any local changes in grade.
 const cuts = [(p) => p.x, (p) => p.z, (p) => p.x - p.z];
-export function drape(verts, indices, cx, cz, height) {
+export function drape(verts, indices, cx, cz, height, finishRoad) {
   const spacing = height.spacing?.(cx, cz) ?? CELL;
   const data = [], faces = [], points = [];
   const axes = nearCarrieres(cx, cz, 125) ? [...cuts, ...carrieresCuts] : cuts; // 250 m tiles
@@ -59,7 +59,19 @@ export function drape(verts, indices, cx, cz, height) {
       split(left, tag, axis + 1); split(right, tag, axis);
       return;
     }
-    for (let i = 2; i < poly.length; i++) faces.push(poly[0].id, poly[i - 1].id, poly[i].id);
+    for (let i = 2; i < poly.length; i++) {
+      const a = poly[0], b = poly[i-1], c = poly[i];
+      // Only the last corner supplies the flat tag. Duplicate that corner
+      // for a changed road face so adjacent triangles keep their own finish.
+      const finish = tag === 0 && finishRoad?.((a.x+b.x+c.x)/3, (a.z+b.z+c.z)/3);
+      let last = c.id;
+      if (finish) {
+        last = data.length / 5;
+        const at = c.id * 5;
+        data.push(data[at], data[at+1], data[at+2], finish, data[at+4]);
+      }
+      faces.push(a.id, b.id, last);
+    }
   }
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i], b = indices[i + 1], c = indices[i + 2], tag = verts[4 * a + 3];

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { UNIT } from './format.js';
 import { drape } from './elevation.js';
 import { cycleStrips, indexCycles, innerLimit, reserveCycleLanes } from './cycle-layout.js';
-import { cycleMaterial } from './cycle-paint.js';
+import { olmstedStrips } from './road-surfaces.js';
+import { cycleMaterial, paint } from './cycle-paint.js';
 
 // Clip to the tile before cutting along the elevation grid. Reconstruct
 // texture coordinates from the originating strip after both operations.
@@ -87,9 +88,24 @@ export function createCycleTracks(rows,ground,blocked,material = cycleMaterial()
       snowy = state.snowCover>=.5;
       loaded.forEach(apply);
     },
-    add(group,info,tile) {
-      const geo = cycleGeometry(cycleStrips(candidates(info),tile,info,blocked),info,ground);
+    add(group,info,tile,finish,surface) {
+      const strips = cycleStrips(candidates(info),tile,info,blocked);
+      const earth = olmstedStrips(strips,finish);
+      // Separate the permanent path from its seasonal bicycle paint.
+      for (const strip of earth) strip.style = paint.shared;
+      const geo = cycleGeometry(strips,info,ground);
       if (!geo) return;
+      const trail = cycleGeometry(earth,info,ground);
+      if (trail) {
+        const n = trail.attributes.position.count;
+        trail.setAttribute('tag',new THREE.BufferAttribute(new Uint8Array(n).fill(1),1));
+        trail.setAttribute('wall',new THREE.BufferAttribute(new Uint8Array(n*2),2));
+        trail.setAttribute('localHeight',new THREE.BufferAttribute(new Uint8Array(n),1));
+        const base = new THREE.Mesh(trail,surface);
+        base.receiveShadow = true;
+        group.add(base);
+        geo.addEventListener('dispose',()=>trail.dispose());
+      }
       const mesh = new THREE.Mesh(geo,material);
       mesh.name = 'cycle-tracks';
       mesh.receiveShadow = true;
