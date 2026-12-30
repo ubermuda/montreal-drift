@@ -1,0 +1,4 @@
+[
+  { "id":"chum-1000-saint-denis", "hospitalId":"hospital:51236297", "model":"chum", "localX":79.7, "localZ":-17.01, "facing":1, "slope":-0.010294, "estimated":true },
+  { "id":"chum-1001-sanguinet", "hospitalId":"hospital:51236297", "model":"chum", "localX":-26, "localZ":-53.72, "facing":-1, "slope":-0.00503, "estimated":true }
+]

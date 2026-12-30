@@ -32,6 +32,7 @@ import { createCycleTracks } from './cycle-tracks.js';
 import { loadCycleNetwork } from './cycle-network.js';
 import { createBixi } from './bixi.js';
 import { createFuel } from './fuel.js';
+import { reserveHospitalAccess } from './hospital-entrances.js';
 import { createSigns } from './pilot-sign-mesh.js';
 import { buildTileStores, createStores } from './stores.js';
 import { addStationWalls } from './transit/network.js';
@@ -106,6 +107,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const sports = createSports(ground, fields);
   const bixi = createBixi(props, ground, scale, solids, sidewalks);
   const fuel = createFuel();
+  const hospital = map.landmarks.find(l => l.model === 'chum');
   const addSigns = await createSigns(map.tileSize).catch(() => null);
   const cycles = createCycleTracks(network, ground, (x,z) => bridge.onDeck(x,z,2) || solids.indoors(x*scale,z*scale));
   bridge.addPiers(solids);
@@ -134,8 +136,9 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     cycles.reserve(tile, info);
     fuel.reserve(tile, info);
+    const access = reserveHospitalAccess(hospital, tile, info);
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
-    const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
+    const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const storefronts = buildTileStores(info, tile.verts, index, ground);
     if (storefronts) group.add(new THREE.Mesh(storefronts, props));
     const { data, faces } = drape(tile.verts, index, info.x, info.z, ground);
