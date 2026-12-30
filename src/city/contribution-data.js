@@ -1,4 +1,5 @@
 // Imported only by the contributor page. Game and gallery never fetch this index.
+import { mergeChurches } from './church-inventory.js';
 import { loadOutdoorInventory } from './outdoor-rows.js';
 import { loadRoadSurfaces } from './road-surfaces.js';
 import { PREVIEWS } from './registry.js';
@@ -76,6 +77,7 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
     entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index,
     inventory:extra.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,
   });
+  mergeChurches(data,map.labels);
   data.notes.push(...extra.notes,...pilot.notes);
   return data;
 }

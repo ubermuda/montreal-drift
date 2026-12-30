@@ -1,5 +1,7 @@
 // Forgiving search over addresses, streets and places. Plain code, no drawing: it runs in the GPS worker and in tests.
 // Each word typed must match a word of the name: whole, its beginning, in the other language, or with a slip of the finger.
+import { churchPlaces } from './churches.js';
+
 const SAME = Object.fromEntries(Object.entries({
   saint: 'st ste sainte saints saintes', rue: 'street str', avenue: 'av ave', boulevard: 'boul blvd bd boulevards', chemin: 'ch road rd', place: 'pl square sq', autoroute: 'aut highway hwy',
   est: 'e east', ouest: 'o w west', nord: 'n north', sud: 's south',
@@ -91,7 +93,13 @@ export function createSearch(data) {
   const streets = data.streets.map(([label, name, numbers]) => ({ label, name, numbers, tokens: words(label) }));
   const covered = new Set(streets.map((s) => s.name));
   data.names.forEach((label, name) => { if (!covered.has(name) && lines.has(name)) streets.push({ label, name, numbers: [], tokens: words(label) }); });
-  const places = data.places.map(([label, kind, x, z]) => ({ label, kind, x, z, tokens: words(label) }));
+  const places = churchPlaces(data.places).map(([label, kind, x, z, site]) => {
+    const tokens=words(label);
+    if (!site?.names) return { label,kind,x,z,tokens };
+    // Search translated names and use labels without penalising long aliases.
+    const aliases=words([...site.names.slice(1),site.terms].join(' ')).map(t=>({...t,weak:true}));
+    return { label,kind,x,z,tokens:tokens.concat(aliases),site };
+  });
   const nearestOn = (s, x, z) => {
     let best = null; let d = Infinity;
     const look = (px, pz) => { const q = Math.hypot(px - x, pz - z); if (q < d) { d = q; best = { x: px, z: pz }; } };
@@ -110,7 +118,14 @@ export function createSearch(data) {
         if (homes.length) for (const at of homes) add(p + (at.exact ? 2 : 0.5 - Math.min(at.miss, 1000) / 1000), { label: `${at.number} ${s.label}`, note: at.exact ? 'Address' : `Closest to ${number}`, x: at.x, z: at.z, street: s.name });
         else add(p + (number === null ? 1 : -1), { label: s.label, note: number === null ? 'Street, nearest point' : 'Street, no numbers known', ...nearestOn(s, x, z), street: s.name });
       }
-      for (const s of places) { const p = score(all, s.tokens, loose); if (p >= 0) add(p + (s.kind === 'landmark' ? 1.3 : s.kind === 'metro' ? 0.5 : 0), { label: s.label, note: kindOf(s.kind), x: s.x, z: s.z, street: -1 }); }
+      const churchList=all.length===1 && /^(church|churches|eglise|eglises)$/.test(all[0].raw);
+      for (const s of places) {
+        const p = churchList && s.site ? 8 : score(all,s.tokens,loose);
+        if (p<0) continue;
+        const bonus = churchList && s.site ? 0 : s.site?.model || s.kind==='landmark' ? 1.3 : s.kind==='metro' ? .5 : 0;
+        const note = s.site ? 'Church · '+s.site.use : kindOf(s.kind);
+        add(p+bonus, { label:s.label,note,x:s.x,z:s.z,street:-1 });
+      }
       return found;
     };
     let found = look(false); if (!found.length || (number !== null && !found.some((f) => f.note === 'Address'))) found = look(true); // "1455 pel" fits Peel better than a street without that number

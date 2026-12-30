@@ -149,7 +149,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     const sign = row.tenant && row.tenant!==row.name ? 'Game sign · '+row.name : '';
     const subtitle = [row.pilot && 'Saint-Denis · '+row.kind,address,sign,row.businessType,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
     if (subtitle) place.append(element('p',subtitle,'location'));
-    const area = element('span',[row.category,row.area].filter(Boolean).join(' · '),'area');
+    const area = element('span',[row.category,row.churchUse,row.area].filter(Boolean).join(' · '),'area');
     const action = row.slug ? link('Preview ↗','./preview.html?building='+encodeURIComponent(row.slug),'action')
       : button(row.status==='Ready' ? 'Start →' : 'Details →',open,'action');
     action.setAttribute('aria-label',action.textContent + ' ' + (row.tenant || row.name));

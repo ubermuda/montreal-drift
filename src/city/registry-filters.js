@@ -64,7 +64,7 @@ export function prepare(rows) {
     const query = row.query === row.id ? '' : row.query;
     const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement,row.provenance?.reason].join(' ');
     return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
-      row.groceryTerms,row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms].join(' '));
+      row.churchTerms,row.groceryTerms,row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms].join(' '));
   });
   const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
   return { entries, index, parts, byId, summary };
@@ -115,6 +115,15 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
     const stores = matches.filter(branch);
     if (category === 'Storefronts') return stores;
     if (stores.length) return stores.concat(matches.filter(row => !branch(row) && !row.groceryDuplicateOf));
+  }
+  // A site name outranks a generic match or a street named after the church.
+  if (words.some(word=>/^(church|churches|eglise|eglises|chapel|chapelle|oratory|oratoire|basilica|basilique|cathedral|cathedrale)$/.test(word))) {
+    const phrase=words.join(' ');
+    const churches=matches.filter(r=>r.churchUse);
+    const named=row=>row.churchNames.some(name=>fold(name).includes(phrase));
+    const names=churches.filter(named);
+    if (words.length>1) names.sort((a,b)=>Number(!!b.slug)-Number(!!a.slug));
+    return names.concat(churches.filter(r=>!named(r)),matches.filter(r=>!r.churchUse));
   }
   // An avenue can have hundreds of Ready addresses bearing the park name.
   // Keep exact site names ahead of address-only hits without sorting the city.
