@@ -58,8 +58,9 @@ try {
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{ __city.draw(1); done(); })));
     await at('#controls').tap();
     await check('controls','#guide');
-    assert.equal(await page.locator('#guide :is(dt, summary, nav a) > svg.ui-icon[aria-hidden=true]:first-child').count(), 14);
-    const gamepad = at('#guide summary');
+    assert.equal(await page.locator('#guide :is(dt, summary, nav a) > svg.ui-icon[aria-hidden=true]:first-child').count(), 15);
+    assert.ok(await at('#touch-help summary').isVisible());
+    const gamepad = at('#guide summary[data-icon=Gamepad2]');
     await gamepad.tap();
     assert.ok(await gamepad.evaluate(s => s.parentElement.open));
     await gamepad.focus();

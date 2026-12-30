@@ -1,0 +1,51 @@
+/* Keep the controls clear of the car, mini-map, home indicator and notch. */
+#touch-drive { display:none; }
+.city.touch #view, #touch-drive button { touch-action:none; -webkit-touch-callout:none; user-select:none; }
+.city.touch {
+  --pedal: clamp(60px, min(19vw, 19dvh), 86px);
+  --bottom: max(var(--edge), env(safe-area-inset-bottom));
+  --left: max(var(--edge), env(safe-area-inset-left));
+  --right: max(var(--edge), env(safe-area-inset-right));
+  --lift: calc(var(--pedal) + var(--bottom) + 12px);
+  --mini: clamp(68px, min(23dvh, 27vw), 132px);
+}
+.city.touch #drive-nav { left: var(--left); right: var(--right); top: max(var(--edge), env(safe-area-inset-top)); }
+.city.touch #touch-drive:not([hidden]) {
+  position: fixed; left: var(--left); right: var(--right); bottom: var(--bottom);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: clamp(6px,2vw,16px); pointer-events: none;
+}
+#touch-drive button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  height: var(--pedal); width: var(--pedal); flex-shrink:0; color: var(--ui-text);
+  font: 600 clamp(10px, 2.6vw, 13px) system-ui,sans-serif;
+  border: 1px solid #ffffff52; border-radius: 38%; background: var(--glass);
+  pointer-events:auto; box-shadow: inset 0 1px #ffffff16; -webkit-tap-highlight-color: transparent;
+}
+#touch-drive [data-drive=throttle] { background:#ffbd85ee; color:#241e31; }
+#touch-drive [data-drive=brake] { color:#ffab9b; }
+#touch-drive [data-drive].held { transform:scale(.94); background:#fff0d8; color:#251b33; }
+#touch-drive [data-drive=brake].held { background:#ffab9b; }
+#touch-drive #tilt { height:44px; width:100%; border-radius:12px; font-size:11px; }
+#touch-drive #tilt[aria-pressed=true] { color:var(--ui-accent); border-color:currentColor; }
+#touch-drive .steering { width: clamp(68px,18vw,104px); display:grid; gap:3px; margin-right:auto; }
+#touch-status { text-shadow:0 1px 3px #110e20, 0 0 6px #110e20; font-size:11px; line-height:1.1; text-align:center; overflow-wrap:anywhere; }
+#touch-status:empty { display:none; }
+.city.touch #map:not(.big) { left:var(--left); bottom:calc(var(--lift) + 50px); }
+.city.touch #street { left:var(--left); bottom:var(--lift); max-width:calc(100vw - var(--left) - var(--right) - 140px); }
+.city.touch #sources { right:var(--right); bottom:var(--lift); min-height:30px; }
+.city.touch #sources span { display:none; }
+.city.touch .rate { right:var(--right); bottom:calc(var(--lift) + 40px); }
+.city.touch #heat { bottom:calc(var(--lift) + 92px); }
+.city.touch #attribution { bottom:calc(var(--lift) + 38px); max-height:calc(100dvh - var(--lift) - 50px); }
+@media(max-height:510px) {
+  .city.touch #heat { bottom:var(--bottom); left:50%; right:auto; transform:translateX(-50%); justify-items:center; }
+  .city.touch #heat canvas { max-width:22vw; height:auto !important; }
+  .city.touch #heat .word canvas { max-width:35vw; }
+  .city.touch #speed { font-size:30px; }
+}
+
+.city:not(.touch) #touch-help { display:none; }
+.city.touch #guide > p { display:none; }
+.city.touch #touch-help { display:block; }
+.city.touch:has(#panel:not([hidden]), #map.big, [popover]:popover-open) #touch-drive { display:none; }
