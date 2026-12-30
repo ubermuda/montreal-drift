@@ -99,3 +99,23 @@ test('unrelated tiles, missing data and stale or broken replacements preserve or
   t.mock.method(globalThis,'fetch',async () => { throw Error('offline'); });
   assert.equal(await loadFurniture(),null);
 });
+
+test('placements clear the municipal cycle network, including the REV', async () => {
+  const { loadCycleNetwork } = await import('../src/city/cycle-network.js');
+  const lines = await loadCycleNetwork();
+  let checked = 0;
+  for (const { id, points, rev } of lines) {
+    for (let i = 1; i < points.length; i++) {
+      const [x,z] = points[i-1], [u,v] = points[i];
+      if (Math.min(x,u) > 500 || Math.max(x,u) < -3600 ||
+          Math.max(z,v) < -4400 || Math.min(z,v) > -1500) continue;
+      if (rev) checked++;
+      const dx = u-x, dz = v-z;
+      for (const p of placed) {
+        const t = Math.max(0, Math.min(1, ((p.x-x)*dx + (p.z-z)*dz)/(dx*dx+dz*dz || 1)));
+        if ((p.x-x-t*dx)**2 + (p.z-z-t*dz)**2 <= 1.85**2) assert.fail(p.id+' near '+id);
+      }
+    }
+  }
+  assert.ok(checked > 0);
+});
