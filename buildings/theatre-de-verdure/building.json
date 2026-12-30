@@ -1,0 +1,19 @@
+{
+  "name": "Théâtre de Verdure",
+  "address": "3939, avenue du Parc-La Fontaine",
+  "foundation": true,
+  "footprint": "fp:0_10:2ng7sm",
+  "author": "ubermuda",
+  "sources": [
+    "https://montreal.ca/lieux/theatre-de-verdure",
+    "https://lemay.com/projects/theatre-de-verdure/",
+    "Estimated stage opening, louvres, lighting grid, bench layout and terrace rise."
+  ],
+  "x": 10.16,
+  "z": -2690.73,
+  "turn": -1.9947,
+  "height": 9.5,
+  "outlines": [
+    [[9.14,-14.59],[-9.14,-14.62],[-9.11,14.58],[9.14,14.62]]
+  ]
+}

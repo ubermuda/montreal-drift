@@ -1,0 +1,20 @@
+{
+  "name": "Chalet du parc La Fontaine",
+  "address": "3933, avenue du Parc-La Fontaine",
+  "foundation": true,
+  "footprint": "fp:0_10:1ulyk35",
+  "author": "ubermuda",
+  "sources": [
+    "https://montreal.ca/lieux/chalet-du-parc-la-fontaine",
+    "https://www.ekmarchitecture.com/data-projects/1021-lafontaine-eng",
+    "https://imtl.org/edifices/Chalet_du_parc_Lafontaine.php?id=4789&im=3",
+    "Estimated window spacing, colours, terrace rails, curved approach gradients and landing heights."
+  ],
+  "x": 134.55,
+  "z": -2659.22,
+  "turn": -2.6332,
+  "height": 8.7,
+  "outlines": [
+    [[17.44,-38.2],[10.36,-38.45],[10.32,-37.64],[3.87,-36.25],[1.67,-35.11],[-0.44,-33.73],[-2.3,-31.91],[-5.04,-27.64],[-6.08,-24.67],[-6.62,-20.54],[-17.03,-20.69],[-17.44,20.11],[-6.99,20.29],[-6.16,25.49],[-3.48,30.76],[-1.83,32.68],[2.04,35.44],[4.63,36.62],[9.81,37.34],[9.85,38.35],[17.09,38.45],[17.1,29.76],[9.93,29.64],[9.93,30.54],[8.12,30.39],[6.22,29.78],[3.29,27.91],[0.98,24.67],[0.31,22.62],[0.06,16.53],[4.2,16.56],[4.2,-16.28],[0.17,-16.47],[0.18,-21.18],[1.48,-25.4],[4.01,-28.48],[5.73,-29.57],[7.97,-30.4],[10.29,-30.62],[10.2,-29.89],[16.71,-29.65]]
+  ]
+}

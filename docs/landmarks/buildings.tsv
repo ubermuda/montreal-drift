@@ -6,7 +6,7 @@ Ready	Gare Centrale de Montréal	Gare de train	895 Rue De La Gauchetière Ouest	
 Ready	Musée des hospitalières de l’Hôtel-Dieu de Montréal	Musée et centre d'interprétation / d'exposition	201 Avenue des Pins Ouest	Le Plateau-Mont-Royal	Musée des Hospitalières de l'Hôtel-Dieu de Montréal			L651;G-447,-1335
 Ready	Musée McCord Stewart	Musée et centre d'interprétation / d'exposition	690 Rue Sherbrooke Ouest	Ville-Marie	Musée McCord Stewart			G-164,-330;L2183
 Ready	Saint Patrick's Basilica	building	x 505, z -255	near Quartier chinois	Saint Patrick's Basilica			G505,-255
-Ready	Théâtre de Verdure	Lieu de diffusion municipal	4020 Avenue du Parc-La Fontaine	Le Plateau-Mont-Royal	Théâtre de Verdure			L798;G10,-2691
+In game	Théâtre de Verdure	Lieu de diffusion municipal	3939, avenue du Parc-La Fontaine	Le Plateau-Mont-Royal			theatre-de-verdure	L798;G10,-2691
 Ready	Théâtre du Nouveau Monde	Théâtre / salle de spectacle / petit lieu de diffusion	84 Rue Sainte-Catherine Ouest	Ville-Marie	Théâtre du nouveau monde			L2947;G554,-826
 Ready	Tour de ventilation nord du tunnel Wellington	building	x 1093, z 1166	near Griffintown	Tour de ventilation nord du tunnel Wellington			G1093,1166
 Ready	Église anglicane Saint-Georges	Édifice de culte	1101 rue De La Gauchetière Ouest	Ville-Marie	Église anglicane Saint-Georges			G168,405;H719
@@ -642,7 +642,7 @@ Research	Chalet de l'île Sainte-Hélène	Patrimoine	200 chemin du Tour-de-l'Isl
 Research	Chalet du marché du Nord	Patrimoine	7075 avenue Casgrain	Rosemont–La Petite-Patrie				H1181
 Research	Chalet du parc Baldwin	Patrimoine	4355 rue Fullum	Le Plateau-Mont-Royal				H1223
 Research	Chalet du parc Campbell-Ouest	Patrimoine	1990 rue de Maricourt	Le Sud-Ouest				H1171
-Research	Chalet du parc Lafontaine	Patrimoine	3933 avenue du Parc-La Fontaine	Le Plateau-Mont-Royal				H1224
+In game	Chalet du parc Lafontaine	Patrimoine	3933 avenue du Parc-La Fontaine	Le Plateau-Mont-Royal			chalet-du-parc-la-fontaine	H1224
 Research	Chalet du parc Lalancette	Patrimoine	2315 rue Nicolet	Mercier–Hochelaga-Maisonneuve				H1205
 Research	Chalet du parc Morgan	Patrimoine	4370 rue Sainte-Catherine Est	Mercier–Hochelaga-Maisonneuve				H1217
 Research	Chalet du parc Oliva-Pelletier	Patrimoine	4493 rue Ontario Est	Mercier–Hochelaga-Maisonneuve				H1220

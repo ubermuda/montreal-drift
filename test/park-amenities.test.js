@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Group, MeshBasicMaterial } from 'three';
+import { createSolids } from '../src/city/solid.js';
+import { createCar, copyCar, step, STEP } from '../src/physics.js';
+import { defaults } from '../src/params.js';
+import { toWorld, toModel } from '../src/city/plain.js';
+import { addParkAmenities, loadOutdoorRows } from '../src/city/park-amenities.js';
+import { map, open } from './help/city.js';
+import { tileSites } from '../tools/registry-footprints.mjs';
+import { readBuilding } from '../tools/buildings.mjs';
+
+const info = map.tiles.find(t => t.file === '0_10.tile');
+const tile = open(info);
+const stage = readBuilding('theatre-de-verdure');
+
+test('park amenities reuse both measured model and footprint identities', async () => {
+  const sites = tileSites(info,tile,map,[],{});
+  const rows = await loadOutdoorRows();
+  assert.equal(new Set(rows.map(row => row.id)).size, 2);
+  for (const row of rows) {
+    const building = readBuilding(row.slug);
+    assert.equal(row.id,'model:'+row.slug);
+    assert.equal(row.components[0].confidence,'Estimated');
+    const site = sites.find(s => building.footprint === 'fp:0_10:'+s.key);
+    assert.ok(site);
+    building.outlines[0].forEach((p,i) => {
+      const [x,z] = toWorld(building,p);
+      assert.ok(Math.hypot(x-site.ring[i][0],z-site.ring[i][1]) < .02);
+    });
+  }
+});
+
+test('drive both ways between stage and seating, hit each face and unload the fan', () => {
+  const root = new Group(), group = new Group(), solids = createSolids();
+  root.add(group);
+  const material = new MeshBasicMaterial();
+  const add = t => addParkAmenities(group,t,() => 32,solids,material);
+  add({file:'0_11.tile'});
+  assert.equal(group.children.length,0);
+  add(info);
+  const [mesh] = group.children;
+  assert.ok(mesh.geometry.attributes.position.count/3 < 3000);
+  assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+  solids.addTile(tile,info.x,info.z);
+  const inside = x => solids.indoors(...toWorld(stage,[x,0]));
+  assert.ok(inside(30) && !inside(23.14) && inside(8));
+  const params = defaults();
+  function drive(start, direction) {
+    const [x,z] = toWorld(stage,[start,0]);
+    const heading = stage.turn - direction*Math.PI/2;
+    const car = {...createCar(),x,z,heading,travel:heading,speed:25}, prev = createCar();
+    let limit = start;
+    for (let i=0; i<180; i++) {
+      copyCar(prev,car);
+      step(car,{throttle:1,brake:0,steer:0,drift:false},params);
+      solids.move(car,prev,STEP);
+      const [r] = toModel(stage,[car.x,car.z]);
+      if (direction*(r-limit)>0) limit = r;
+    }
+    return limit;
+  }
+  const front = drive(15,1), back = drive(46,-1), apron = drive(23.14,-1);
+  assert.ok(front > 22 && front < 26, front);
+  assert.ok(back > 42.8 && back < 46, back);
+  assert.ok(apron > 9 && apron < 13, apron);
+  root.remove(group);
+  assert.ok(!inside(30) && inside(8));
+  material.dispose();
+});
