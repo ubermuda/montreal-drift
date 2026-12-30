@@ -24,7 +24,7 @@ export function unpack(raw) {
 }
 
 /** The closest point on a line: { d, along, x, z, dx, dz }, with dx, dz the way the line runs there. */
-function closest(line, x, z) {
+export function closest(line, x, z) {
   let best = { d: Infinity }; let along = 0;
   for (let i = 0; i + 3 < line.length; i += 2) {
     const dx = line[i + 2] - line[i]; const dz = line[i + 3] - line[i + 1]; const long = Math.hypot(dx, dz); if (!long) continue;

@@ -4,6 +4,8 @@ Use the [registry guide](registry.md) for starter commands, coverage and reserva
 
 Choose a site with the [Montréal building-type checklist · Types de bâtiments montréalais](../building-types.md). It covers building forms, tenants, mixed uses, site features and a reproducible coverage audit.
 
+For hospital campuses, shared addresses and visible entrances, see the [hospital site inventory](../hospitals.md).
+
 ## Read an object
 
 `loadRegistry()` in `src/city/contribution-data.js` returns `{ rows, notes }`. Keep the original ID even if a display name changes. Use a row ID plus a component ID to refer to one detail. Do not merge by address, coordinates, brand name or station number. The eight existing signs keep their `store:<key>` IDs and wall locations. The real business name is in `tenant`. The original `name` preserves the game sign. Other store IDs use `store:osm:<type>:<id>`. BIXI uses `bixi:<station_id>`.

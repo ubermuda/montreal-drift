@@ -2,6 +2,7 @@
 import { unpack, createRouter } from './route.js';
 import { nearbyRoads } from './gps-view.js';
 import { createSearch } from './places.js';
+import { withHospitals } from './gps-hospitals.js';
 import { businessSearch } from './gps-business.js';
 
 // Fetch only the requested inventory, never the Compendium or scene models.
@@ -18,7 +19,8 @@ async function load(url, more = []) {
   if (!r.ok) throw new Error(`${r.status} for ${url}`);
   const data = unpack(await r.json());
   data.places.push(...more);
-  return { search:businessSearch(createSearch(data), data.places, loaders), route:createRouter(data), data };
+  const places = await withHospitals(createSearch(data),data);
+  return { search:businessSearch(places, data.places, loaders), route:createRouter(data), data };
 }
 
 onmessage = async ({ data: { id, load: url, more, search, route, roads } }) => {
