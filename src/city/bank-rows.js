@@ -10,7 +10,6 @@ const names = {
   BMO:'Bank of Montreal Banque de Montréal',
   RBC:'Royal Bank of Canada Banque Royale du Canada',
   TD:'TD Canada Trust Toronto Dominion',
-  'TD Canada Trust':'Toronto Dominion',
   CIBC:'Canadian Imperial Bank of Commerce Banque Canadienne Impériale de Commerce',
   'Banque Nationale':'National Bank of Canada BNC NBC',
   'Banque Scotia':'Scotiabank Bank of Nova Scotia',
@@ -19,18 +18,20 @@ const names = {
 
 async function coverage(modules, notes) {
   const signs = new Map();
+  let complete = true;
   for (const file of ['./procedural-storefronts.js','./bank-frontages.js']) {
-    if (!modules[file]) continue;
+    if (!modules[file]) { complete = false; continue; }
     try {
       const { BANK_FRONTAGE_IDS, BANK_FRONTAGES, PROCEDURAL_STOREFRONTS } = await modules[file]();
       const faces = BANK_FRONTAGES ?? PROCEDURAL_STOREFRONTS ?? [];
       const labels = new Map(faces.map(face => [face.id,face.name]));
       for (const id of BANK_FRONTAGE_IDS ?? labels.keys()) signs.set(id,{ file, name:labels.get(id) });
     } catch {
+      complete = false;
       notes.push('Bank sign coverage incomplete. Unconfirmed locations remain searchable.');
     }
   }
-  return signs;
+  return { signs, complete };
 }
 
 export async function bankRows(inventory, modules, notes) {
@@ -39,33 +40,42 @@ export async function bankRows(inventory, modules, notes) {
   try {
     const { loadBanks } = await load();
     const banks = await loadBanks();
-    const before = notes.length;
-    const signs = await coverage(modules, notes);
-    const missing = notes.length !== before || !modules['./bank-frontages.js'];
-    const owners = new Map();
+    if (!banks.length) throw Error('Empty bank index');
+    const { signs, complete } = await coverage(modules, notes);
+    // A secondary source may already have its own store ID. Join only the
+    // primary URL of that record, never an address or the nearest map point.
+    const owners = new Map(), ids = new Set();
     for (const bank of banks) {
-      if (!bank.name || !Object.hasOwn(terms,bank.kind) || !bank.sources?.length ||
+      if (!bank.id.startsWith('store:') || ids.has(bank.id) || !bank.name ||
+          !Object.hasOwn(terms,bank.kind) || !bank.sources?.length ||
           !Number.isFinite(bank.x) || !Number.isFinite(bank.z)) throw Error('Invalid bank');
-      for (const id of [bank.id,...(bank.aliases || [])]) {
-        if (!id.startsWith('store:') || owners.has(id)) throw Error('Invalid bank identity');
-        owners.set(id,bank);
+      ids.add(bank.id);
+      for (const url of bank.sources) {
+        if (!url.startsWith('https://')) continue;
+        if (owners.has(url)) throw Error('Duplicate bank source');
+        owners.set(url,bank.id);
       }
     }
-    // Remove only exact source identities. A branch can share an address with
-    // another tenant or a separately mapped cash machine.
-    const stores = new Map(), other = [];
+    const stores = new Map(), linked = new Map(), other = [];
     for (const row of inventory) {
-      if (owners.has(row.id)) stores.set(row.id,row);
-      else other.push(row);
+      const id = ids.has(row.id) ? row.id : owners.get(row.provenance?.url);
+      if (!id) { other.push(row); continue; }
+      stores.set(row.id,row);
+      if (id !== row.id) {
+        if (!linked.has(id)) linked.set(id,[]);
+        linked.get(id).push(row.id);
+      }
     }
     for (const bank of banks) {
-      const { id, name, brand, kind, x, z, address, area, aliases = [] } = bank;
+      const { id, name, brand, kind, x, z, address, area } = bank;
+      const aliases = linked.get(id) || [];
       const keys = [id,...aliases];
       const group = keys.map(key => stores.get(key)).filter(Boolean);
-      const first = group[0];
+      const first = stores.get(id);
       const signId = keys.find(key => signs.has(key));
       const sign = signs.get(signId);
       const sources = [...new Set([...bank.sources,...group.flatMap(r => r.sources)])];
+      if (!first) sources.push('© OpenStreetMap contributors (ODbL 1.0) · src/city/banks.json');
       const components = [...(first?.components || [])];
       if (!first) components.push({ id:'location', name:'Mapped location', fidelity:'Unknown', confidence:'Estimated',
         evidence:sources, contributors:[] });
@@ -76,7 +86,7 @@ export async function bankRows(inventory, modules, notes) {
       const row = {
         query:'', slug:'', owner:'', ...first, id, aliases, x,z, address, area, category:'Storefronts',
         tenant:name, name:sign?.name || name, brand, bankKind:kind, businessType:'Banks and ATMs', storeType:kind,
-        status:sign ? 'In game' : 'Research', presence:sign ? 'In game' : missing ? 'Unknown' : 'Absent',
+        status:sign ? 'In game' : 'Research', presence:sign ? 'In game' : complete ? 'Absent' : 'Unknown',
         fidelity:sign ? 'Procedural' : 'Unknown', components, sources, contributors:first?.contributors || [],
         businessTerms:[terms[kind],names[brand],...group.map(r=>[r.tenant,r.brand,r.address].join(' '))].join(' '),
       };
