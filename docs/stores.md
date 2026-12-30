@@ -38,10 +38,12 @@ The [placement file](../tools/map/areas/central.stores.json) supplies the street
 
 [See the same approaches from above](storefronts-approaches.jpg). The first row shows 350 Émery, 6341 Monk and 407 De Maisonneuve Est. The last row shows 6396, 6525 and 6440 Monk. These are game captures.
 
-The 55 generated fronts use [reviewed entrance records](../src/city/store-frontages.json) from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Each record links the business and its door, either a named entrance node or the single main or shop entrance of a named building. The [inventory notes](store-inventory.md) describe the snapshot. Trading status may change. We omit two Monk nodes tagged level 1 and a [duty-free shop behind airport screening](https://www.yulexpress.com/wp-content/uploads/2019/03/faq-montreal-trudeau-new-configuration-of-the-sterile-area.pdf).
+The original 55 generated fronts use [reviewed entrance records](../src/city/store-frontages.json) from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Each record links the business and its door, either a named entrance node or the single main or shop entrance of a named building. The [inventory notes](store-inventory.md) describe the snapshot. Trading status may change. We omit two Monk nodes tagged level 1 and a [duty-free shop behind airport screening](https://www.yulexpress.com/wp-content/uploads/2019/03/faq-montreal-trudeau-new-configuration-of-the-sterile-area.pdf).
 
 [The sign list](../src/city/procedural-storefronts.js) pairs each approved ID with the file containing the actual wall. Import PROCEDURAL_STOREFRONT_IDS for presence. Keep this list opt-in. A new inventory pin, street address or building centre alone cannot assign a frontage. Check the entrance level, public access, category, clear width and neighbouring doors first.
 
 The door centre is projected onto the measured wall. Bay widths, thresholds, details and colours are estimates. Signs are invented. Shallow panels follow the existing terrain without changing sidewalks, stairs, ramps, collisions or the road surface. A removed or misaligned wall draws nothing. Outer shops share the availability of their map tiles. No inventory download is needed to drive.
 
-Run the placement test against all 27 affected tiles by pointing STOREFRONT_TILE_ROOT at an existing city directory containing the outer subdirectory. Without that cache, npm test checks the bundled walls and verifies geometry and clearance for every design.
+[Grocery entrances](grocery-frontages.md) add 26 reviewed doors to the same ID list. The supermarket headers need 5.22 m of clear wall.
+
+Run the placement test against all 51 affected tiles by pointing STOREFRONT_TILE_ROOT at an existing city directory containing the outer subdirectory. Without that cache, npm test checks the bundled walls and verifies geometry and clearance for every design.
