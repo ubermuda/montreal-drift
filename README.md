@@ -1,5 +1,7 @@
 # Montreal Drift
 
+![Montréal Drift cover showing a white coupe drifting through the snow at dusk with Olympic Stadium in the background](docs/artwork/montreal-drift-cover.png)
+
 Drift a small car through the whole island of Montreal, at dusk, in the snow. It runs in the browser:
 **[play it](https://montreal-drift.pages.dev)** (touchscreen, keyboard or gamepad).
 
