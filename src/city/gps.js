@@ -104,7 +104,7 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   });
   map.hidden = !picker;
   box.oncancel = e => { e.preventDefault(); close(); };
-  const button = el('button', { id: 'gps-open', type: 'button' }, icon(Navigation, 18), el('kbd', { textContent: 'G' }), 'GPS'); const hint = el('span', {}, button);
+  const button = el('button', { id: 'gps-open', type: 'button', ariaLabel: 'GPS' }, icon(Navigation, 18), el('kbd', { textContent: 'G' }), el('span', { textContent:'GPS' })); const hint = el('span', {}, button);
   document.getElementById('keys').append(hint);
   let items = []; let chosen = 0; let turn = 0; let enter = false; // enter: pressed before the answers to the last letters came
 

@@ -34,6 +34,9 @@ try {
   const url = base+'city.html?measure&dots=0.6';
   await page.goto(url);
   await page.waitForFunction(()=>window.__city?.city.ready(__city.car.x,__city.car.z));
+  const contribute = at('hud-contribute');
+  assert.equal(await contribute.getAttribute('href'),'https://github.com/ubermuda/montreal-drift/blob/main/CONTRIBUTING.md');
+  assert.equal(await contribute.innerText(),'Contribuer');
   assert.equal(await at('welcome').getAttribute('lang'),'fr-CA');
   assert.ok(await at('desktop-hint').isVisible());
   await at('language').click();
@@ -48,6 +51,8 @@ try {
   await page.keyboard.down('ArrowUp');
   await at('welcome').waitFor({state:'hidden'});
   await page.keyboard.up('ArrowUp');
+  assert.ok(await contribute.isVisible());
+  assert.equal(await contribute.innerText(),'Contribute');
   await open();
   await page.evaluate(()=>{window.mockPads = [{connected:true,mapping:'standard',buttons:[{value:1}],axes:[0]}];});
   await at('welcome').waitFor({state:'hidden'});
@@ -58,6 +63,13 @@ try {
     for (const language of ['fr-CA','en']) {
       await at('language').click();
       assert.equal(await at('welcome').getAttribute('lang'),language);
+      assert.equal(await contribute.innerText(),language === 'en' ? 'Contribute' : 'Contribuer');
+      assert.ok(await contribute.evaluate(el => {
+        const {left,right} = el.getBoundingClientRect();
+        const tools = document.querySelector('#tools').getBoundingClientRect();
+        return left > document.querySelector('#controls').getBoundingClientRect().right &&
+          right < tools.left && tools.right <= innerWidth && el.querySelector('img').naturalWidth > 0;
+      }));
       if (width < 600) assert.ok(await at('mobile-hint').isVisible());
       assert.ok(await at('welcome').evaluate(el => {
         const rect = el.getBoundingClientRect();

@@ -216,3 +216,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
   .city { --mini: min(28vh, 110px); --edge: 9px; }
   .city #speed { font-size: 34px; }
 }
+
+.city #hud-contribute {
+  display: flex; align-items: center; gap: 8px; margin: 0 auto 0 8px; padding-inline: 14px;
+  background: var(--glass); border: 1px solid var(--ui-line); border-radius: var(--ui-radius);
+  pointer-events: auto; text-decoration: none; font-weight: 600;
+}
+.city #hud-contribute img { filter: invert(1); }
+.city #hud-contribute:hover { background: #393649; color: var(--ui-accent); }
+@media (max-width:800px) {
+  .city #controls span { display: none; }
+  .city #hud-contribute { padding-inline: 10px; font-size: 13px; }
+}
+@media (max-width:500px) {
+  .city #drive-nav :is(#controls,#radio-open,#toggle,#gps-open,#hud-report) { padding: 0; width: 44px; }
+  .city #drive-nav :is(#radio-open,#gps-open) span { display: none; }
+}
+@media (max-width:385px) {
+  .city #drive-nav :is(#controls,#radio-open,#toggle,#gps-open,#hud-report) { width: clamp(36px, 20vw - 28px, 44px); min-width: 36px; }
+  .city #hud-contribute { padding-inline: 7px; font-size: 12px; gap: 5px; margin-left: 4px; }
+}
