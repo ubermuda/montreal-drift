@@ -120,12 +120,10 @@ export function createRadio(params, panel) {
   el('next').onclick = () => player.step(1);
   el('play').onclick = player.toggle;
   el('mix').onclick = player.mix;
-  for (const id of ['dub', 'minimal']) {
-    el(id).onclick = () => {
-      player.pause();
-      window.open('https://radio.oldforge.tech/player/?station=' + id, '_blank', 'noopener,noreferrer');
-    };
-  }
+  el('uk').onclick = () => {
+    player.pause();
+    window.open('https://radio.oldforge.tech/uk', '_blank', 'noopener,noreferrer');
+  };
   render();
 
   trigger.onclick = () => dialog.showModal();

@@ -95,8 +95,17 @@ try {
     await key('k');
     await page.evaluate(() => { window.tuner.error = {}; window.tuner.onerror(); });
     assert.equal(await at('#radio-play').textContent(),'Retry');
-    await at('#radio-dub').tap();
-    assert.equal(await page.evaluate(() => window.externalPlayer),'https://radio.oldforge.tech/player/?station=dub');
+    await at('#radio-stations').selectOption({label:'Old Forge Sound System'});
+    assert.equal(await page.evaluate(() => window.tuner.src),'');
+    await at('#radio-play').tap();
+    assert.match(await page.evaluate(() => window.tuner.src), /dub\/radio.mp3$/);
+    await key(']');
+    assert.match(await page.evaluate(() => window.tuner.src), /minimal\/radio.mp3$/);
+    assert.equal(await page.evaluate(() => window.externalPlayer),undefined);
+    await at('#radio-uk').tap();
+    assert.equal(await page.evaluate(() => window.externalPlayer),'https://radio.oldforge.tech/uk');
+    assert.equal(await page.evaluate(() => window.tuner.src),'');
+    await page.evaluate(() => { delete window.externalPlayer; });
     await at('#radio-new').tap();
     // Empty local file fixtures exercise selection without playing audio.
     await page.fill('#radio-name','Morning');
