@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Group, MeshBasicMaterial } from 'three';
 import { terrain } from '../src/city/elevation.js';
-import { PROP } from '../src/city/format.js';
+import { viauPlans } from '../src/city/viau-block.js';
+import { outside } from '../src/city/plain.js';
+import { PROP, readTile } from '../src/city/format.js';
 import { createSolids } from '../src/city/solid.js';
 import { addViau, reserveViau } from '../src/city/viau-site.js';
 import { crossings, fixtures, paving } from '../src/city/viau-layout.js';
@@ -112,4 +114,30 @@ test('Furniture follows scale and unloads, with vehicle barriers at the park end
     for (const geo of geos) geo.dispose();
     for (const [, , x, z] of fixtures) assert.ok(!solids.indoors(x * scale, z * scale));
   }
+});
+
+const root = process.env.VIAU_TILES;
+test('The concrete approaches meet all 40 companion stoops on the shipped tiles', { skip: !root }, () => {
+  const walks = Object.values(paving).flat().filter(([finish]) => finish === 4);
+  const solids = createSolids();
+  const geos = tiles.map(info => addViau(new Group(), info, ground, solids, material, material));
+  let total = 0;
+  for (const info of tiles) {
+    const bytes = readFileSync(root + '/' + info.file);
+    const plans = viauPlans(info, readTile(Uint8Array.from(bytes).buffer));
+    for (const {site, landing, front} of plans) {
+      if (!site.steps) continue;
+      total++;
+      const [x,z] = landing;
+      assert.ok(walks.some(([, ring]) => outside(ring, x, z) <= .001), site.id);
+      assert.ok(!solids.indoors(x,z), site.id);
+      // A level first tread must meet both sides of the sloped approach.
+      for (const side of [-.6,.6]) {
+        const edge = ground(x + side*front.nz, z - side*front.nx);
+        assert.ok(Math.abs(edge - ground(x,z)) < .025, site.id);
+      }
+    }
+  }
+  assert.equal(total,40);
+  for (const geo of geos) geo.dispose();
 });
