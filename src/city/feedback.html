@@ -4,31 +4,38 @@
 </div>
 <form autocomplete="off">
   <fieldset>
-    <legend>What would you like to send?</legend>
+    <legend>What would you like to report?</legend>
     <label><input type="radio" name="type" value="bug" checked><span>Report a bug</span></label>
     <label><input type="radio" name="type" value="model"><span>Request a model</span></label>
   </fieldset>
+  <p data-scope></p>
   <p data-site hidden></p>
   <label>Title<input name="title" type="text" required maxlength="120"></label>
   <label><span data-prompt></span><textarea name="details" required maxlength="2400" rows="4"></textarea></label>
   <label><span data-place></span><input name="location" type="text" maxlength="200" placeholder="Address, intersection or street segment"></label>
-  <label data-position hidden><input name="include" type="checkbox"><span></span></label>
   <input name="website" type="text" hidden aria-hidden="true" tabindex="-1">
-  <p>Anonymous and private. Leave out personal information and contact details.</p>
-  <button class="send" type="submit">Review</button>
+  <p>GitHub issues are public. Leave out personal information and contact details. Nothing is sent until you choose to publish.</p>
+  <button class="send" type="submit">Preview issue</button>
 </form>
 <div data-review hidden>
-  <strong></strong>
-  <div data-details></div>
-  <p data-context></p>
-  <p>Only this report goes to the Montréal Drift team. Check for personal information before sending.</p>
+  <p class="warning">Anyone can read and copy this issue on GitHub. Check every detail before publishing.</p>
+  <article aria-label="GitHub issue preview">
+    <h3></h3>
+    <div data-body></div>
+  </article>
+  <button type="button" data-retake hidden>Retake screenshot</button>
+  <p data-shot role="status"></p>
+  <details data-source>
+    <summary>View exact GitHub Markdown</summary>
+    <pre tabindex="0" aria-label="Issue Markdown"></pre>
+  </details>
   <p role="alert"></p>
   <div class="buttons">
     <button type="button" data-edit>Edit</button>
-    <button class="send" type="button" data-send>Send anonymously</button>
+    <button class="send" type="button" data-send disabled>Publish to GitHub</button>
   </div>
 </div>
 <div data-success hidden>
-  <p role="status"></p>
+  <p data-receipt role="status"></p>
   <button type="button" class="send" data-close>Done</button>
 </div>

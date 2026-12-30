@@ -24,7 +24,7 @@ const repo = 'https://github.com/ubermuda/montreal-drift';
 const tracker = repo + '/blob/main/docs/landmarks/registry.md';
 const $ = id => document.getElementById(id);
 const dialog = document.querySelector('dialog');
-$('report').onclick = () => openFeedback();
+$('report').onclick = () => openFeedback({ page:'compendium' });
 const number = n => n.toLocaleString('en-CA');
 
 for (const link of document.querySelectorAll('.game')) link.href = import.meta.env.DEV ? './city.html' : './';
@@ -462,7 +462,7 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
       }
     }
     const report = button('Feedback', () => openFeedback({
-      siteId: row.id, name: row.tenant || row.name, address: row.address,
+      page:'compendium', siteId: row.id, name: row.tenant || row.name, address: row.address,
     }),'',MessageSquarePlus);
     report.setAttribute('aria-haspopup','dialog');
     actions.append(report);

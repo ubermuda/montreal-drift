@@ -4,11 +4,15 @@ export function gamePosition({ x, z, heading }, scale) {
     heading: Number(Math.atan2(Math.sin(heading), Math.cos(heading)).toFixed(3)) };
 }
 
-export function feedbackData(fields, { siteId, position, street }) {
-  const { type, title, details, location, include, website } = fields;
+export function feedbackData(fields, { page, siteId, position, street, screenshot, trace }) {
+  const { type, title, details, location, website } = fields;
   const data = { type, title: title.trim(), details: details.trim(), website };
   if (siteId) data.siteId = siteId;
-  if (include && position) data.position = position;
+  if (type === 'bug') {
+    data.page = page;
+    if (page === 'city') Object.assign(data, { position, screenshot, trace });
+    else data.basic = true;
+  }
   const place = location.trim() || (data.position && street);
   if (place) data.location = place.slice(0, 200);
   return data;
@@ -22,8 +26,8 @@ export async function sendFeedback(data) {
   });
   if (response.status === 429) return { error: 'Duplicate report or too many submissions. Please wait before retrying.' };
   if (response.status === 400) return { error: 'Please edit your report and check the fields.' };
-  if (!response.ok) throw new Error('Feedback unavailable');
+  if (response.status !== 202) throw new Error('Feedback unavailable');
   const receipt = await response.json();
-  if (receipt?.ok !== true || typeof receipt.id !== 'string' || !receipt.id) throw new Error('Missing receipt');
+  if (receipt?.ok !== true || !receipt.id || receipt.id !== data.id) throw new Error('Missing receipt');
   return { id: receipt.id };
 }
