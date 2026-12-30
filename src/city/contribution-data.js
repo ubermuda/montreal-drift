@@ -1,5 +1,6 @@
 // Imported only by the contributor page. Game and gallery never fetch this index.
 import { loadOutdoorInventory } from './outdoor-rows.js';
+import { retailRows } from './retail-rows.js';
 import { loadRoadSurfaces } from './road-surfaces.js';
 import { PREVIEWS } from './registry.js';
 import { catalog } from './catalog.js';
@@ -23,7 +24,7 @@ async function footprints() {
 }
 
 const pilots = import.meta.glob(['./pilot-signs.js', './pilot-furniture.js', './pilot-plexes.js']);
-const modules = import.meta.glob(['./*-inventory.js', './park-amenities.js', './procedural-storefronts.js', './*-presence.js']);
+const modules = import.meta.glob(['./*-inventory.js', './fuel.json', './cafe-frontages.js', './park-amenities.js', './procedural-storefronts.js', './*-presence.js']);
 
 async function cycling() {
   try {
@@ -63,18 +64,19 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
     loadOutdoorInventory(modules),
     loadRoadSurfaces().catch(()=>null)
   ]);
+  const retail = await retailRows(extra.inventory, modules);
+  extra.notes.push(...parks.notes,...retail.notes);
   if (!surfaces) {
     extra.notes.push('Road surface records unavailable. Other categories are still available.');
     extra.unavailable.push('surface:');
   }
-  extra.notes.push(...parks.notes);
   extra.unavailable.push(...parks.unavailable);
   if (!bikes.cycles.length) extra.unavailable.push('cycle:');
   if (bikes.note) extra.notes.push(bikes.note);
   const data = assembleRegistry({
     surfaces, outdoorRows:parks.rows, cycles:bikes.cycles, cyclePresence:bikes.cyclePresence,
     entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index,
-    inventory:extra.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,
+    inventory:retail.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,
   });
   data.notes.push(...extra.notes,...pilot.notes);
   return data;
