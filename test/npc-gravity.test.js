@@ -4,6 +4,7 @@ import { Object3D } from 'three';
 import { createCar, STEP } from '../src/physics.js';
 import { createTraffic } from '../src/city/traffic.js';
 import { createBody, createSolids } from '../src/city/solid.js';
+import { GRAVITY, reboundSpeed } from '../src/city/gravity.js';
 import { PROP } from '../src/city/format.js';
 import { tumble } from '../src/city/npc.js';
 
@@ -26,7 +27,7 @@ for (const scale of [0.5,1,3]) {
     const [c] = traffic.cars;
     c.speed = 16;
     crest = c.x + 1;
-    let peak = 0, launch;
+    let peak = 0, launch, rebounds = 0;
     for (let i=0; i<240; i++) {
       traffic.step(away,STEP,1);
       solids.move(away,away,STEP);
@@ -35,12 +36,16 @@ for (const scale of [0.5,1,3]) {
         if (launch) {
           near(c.vx,launch.vx);
           near(c.speed,launch.speed);
-          near(c.vy,launch.vy - 9.81*STEP);
+          if (c.vy > launch.vy) {
+            assert.ok(launch.vy < -3.5 && c.vy > 0 && c.vy <= 1.8);
+            rebounds++;
+          } else near(c.vy,launch.vy - GRAVITY*STEP);
         }
         launch = { vx:c.vx, speed:c.speed, vy:c.vy };
       }
       peak = Math.max(peak,c.y);
     }
+    assert.equal(rebounds,1);
     assert.ok(peak > 0.4 && peak < 2, 'peak '+peak);
     assert.equal(c.y,0);
     near(c.floor,0.35*crest);
@@ -153,10 +158,17 @@ test('struck traffic keeps falling until contact before recovery or permanent wr
       near(c.vx,vx);
       near(c.y,2-9.81*((i+1)*STEP)**2/2);
     }
+    let bounced = false;
     for (let i=0;i<460;i++) {
       traffic.step(away,STEP,1);
       solids.move(away,away,STEP);
+      if (c.vy > 0) {
+        bounced = true;
+        assert.ok(c.y > 0 && solids.moving(c));
+        assert.equal(c.state,state);
+      }
     }
+    assert.ok(bounced);
     assert.equal(c.y,0);
     assert.equal(c.state,state==='hit' ? 'drive' : 'wreck');
   }
@@ -168,5 +180,52 @@ test('an airborne player clears a parked body but still strikes it at bumper hei
     Object.assign(w.player,{airborne:true,elevation});
     ram(w,false);
     assert.equal(w.solids.moving(w.c),elevation < 1);
+  }
+});
+
+test('a tossed parked car rebounds once upright, then stays on the ground', () => {
+  const w = lot();
+  ram(w,true);
+  const {c,solids} = w;
+  let rebounds = 0;
+  for (let i=0; i<600; i++) {
+    const before = c.vy;
+    solids.move(away,away,STEP);
+    if (before < 0 && c.vy > 0) {
+      rebounds++;
+      assert.ok(c.vy <= 1.8 && solids.moving(c));
+      assert.deepEqual([c.roll,c.rolling],[0,0]);
+    }
+  }
+  assert.equal(rebounds,1);
+  assert.deepEqual([c.y,c.vy,c.py],[0,0,0]);
+});
+
+test('rebound uses normal impact and cannot add energy uphill or downhill', () => {
+  for (const slope of [-0.35,0,0.35]) {
+    for (const impact of [1,3.5,5,12,35]) {
+      const ground = x => slope*x;
+      const solids = createSolids(1,bridgeAt(() => ground));
+      const c = Object.assign(createBody(2,1,1),{ vx:18, deck:0 });
+      solids.join(c);
+      // Arrange touchdown halfway through the tick, with known normal speed.
+      const half = STEP/2, normal = Math.hypot(1,slope);
+      const closing = normal*impact;
+      c.y = (closing-GRAVITY*half/2)*half;
+      c.vy = slope*c.vx-closing+GRAVITY*half;
+      const energy = () => (c.vx**2 + c.vy**2)/2 + GRAVITY*(ground(c.x)+c.y);
+      const before = energy();
+      c.px = c.x;
+      c.x += c.vx*STEP;
+      solids.join(c,STEP);
+      if (impact <= 3.5) {
+        assert.equal(c.y,0);
+        near(c.vy,slope*c.vx);
+        continue;
+      }
+      assert.ok(c.y > 0 && c.vx <= 18);
+      near((c.vy+GRAVITY*half-slope*c.vx)/normal,reboundSpeed(impact));
+      assert.ok(energy() <= before+1e-8);
+    }
   }
 });
