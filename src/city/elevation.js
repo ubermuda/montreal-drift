@@ -1,4 +1,5 @@
 // Map metres, before ?scale. See tools/map/elevation.py for the grid origin and units.
+import { carrieresCuts, carrieresDepth, nearCarrieres } from './carrieres.js';
 import { UNIT } from './format.js';
 
 const CELL = 50;
@@ -13,16 +14,17 @@ export function terrain(samples) {
     const k = i + j * WIDTH, a = u - i, b = v - j;
     // Two planes per cell, split along the NW-SE diagonal.
     return (samples[k] * (1 - Math.max(a, b)) + samples[k + WIDTH + 1] * Math.min(a, b)
-      + samples[k + (a > b ? 1 : WIDTH)] * Math.abs(a - b)) / 4;
+      + samples[k + (a > b ? 1 : WIDTH)] * Math.abs(a - b)) / 4 - carrieresDepth(x, z);
   };
 }
 
 // Clip only ground faces. A road can otherwise span a whole valley in one triangle.
-// The three families of cuts match terrain() exactly, even at tile boundaries.
+// First split along the grid planes, then along any local changes in grade.
 const cuts = [(p) => p.x, (p) => p.z, (p) => p.x - p.z];
 export function drape(verts, indices, cx, cz, height) {
   const spacing = height.spacing?.(cx, cz) ?? CELL;
   const data = [], faces = [], points = [];
+  const axes = nearCarrieres(cx, cz, 125) ? [...cuts, ...carrieresCuts] : cuts; // 250 m tiles
   function vertex(x, y, z, tag) {
     const id = data.length / 5;
     data.push((x - cx) * UNIT, y + height(x, z) * UNIT, (z - cz) * UNIT, tag, y);
@@ -32,12 +34,14 @@ export function drape(verts, indices, cx, cz, height) {
     points.push(vertex(cx + verts[i] / UNIT, verts[i + 1], cz + verts[i + 2] / UNIT, verts[i + 3]));
   }
   function split(poly, tag, axis = 0) {
-    for (; axis < cuts.length; axis++) {
-      const at = cuts[axis];
+    for (; axis < axes.length; axis++) {
+      // After the grid cuts every point lies within one cell of the first.
+      if (axis === cuts.length && !nearCarrieres(poly[0].x, poly[0].z, CELL)) break;
+      const at = axes[axis];
       let lo = Infinity, hi = -Infinity;
       for (const p of poly) { const d = at(p); lo = Math.min(lo, d); hi = Math.max(hi, d); }
-      const line = (Math.floor((lo + 1e-7) / spacing) + 1) * spacing;
-      if (line >= hi - 1e-7) continue;
+      const line = axis < cuts.length ? (Math.floor((lo + 1e-7) / spacing) + 1) * spacing : 0;
+      if (line <= lo + 1e-7 || line >= hi - 1e-7) continue;
       const left = [], right = [];
       let a = poly.at(-1);
       for (const b of poly) {
