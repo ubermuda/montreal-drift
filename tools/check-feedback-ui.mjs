@@ -20,7 +20,7 @@ try {
       requests.push(req.postDataJSON());
       if (req.headers().cookie || req.headers().referer) errors.push('Unexpected identifying headers');
       if (requests.length % 2) return route.fulfill({ status:503, json:{ok:false} });
-      return route.fulfill({ status:202, json:{ok:true,id:req.postDataJSON().id} });
+      return route.fulfill({ status:202, json:{ok:true,delayed:true,id:req.postDataJSON().id} });
     }
     return req.method() === 'GET' ? route.continue() : route.abort();
   });
@@ -48,6 +48,7 @@ try {
     const response = await received;
     assert.equal(response.status(),202);
     await at('#feedback [data-success]').waitFor();
+    assert.match(await at('#feedback [data-receipt]').textContent(),/posting is delayed/);
     const report = requests.at(-1);
     assert.deepEqual(report,requests.at(-2));
     assert.equal(report.publish,true);

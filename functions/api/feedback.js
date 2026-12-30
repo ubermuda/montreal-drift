@@ -1,4 +1,5 @@
 // The inbox has no public read path. Never log request bodies or client metadata.
+import { publisherDelayed } from './feedback/status.js';
 import { githubSession, sessionName } from '../../src/feedback/github-session.js';
 import { validPosition, gameTrace, screenshotBlob } from '../../src/feedback/evidence.js';
 
@@ -81,7 +82,7 @@ const insert = `
   INSERT INTO feedback_outbox (id,consent_version,fingerprint,title,body,screenshot,image_digest,github_login,issue)
   SELECT ?1,?2,?3,?4,?5,?6,?7,?8,CASE WHEN ?8 IS NOT NULL THEN 0 END
   WHERE (SELECT count(*) FROM feedback_outbox WHERE created_at > unixepoch()-60) < 30
-    AND (SELECT count(*) FROM feedback_outbox WHERE created_at > unixepoch()-86400) < 60
+    AND (SELECT count(*) FROM feedback_outbox WHERE created_at > unixepoch()-86400) < 240
     AND (SELECT count(*) FROM feedback_outbox) < 1800
     AND NOT EXISTS (SELECT 1 FROM feedback_outbox WHERE created_at > unixepoch()-60 AND fingerprint=?3)
   ON CONFLICT(id) DO NOTHING`;
@@ -148,7 +149,8 @@ export async function onRequest({ request, env }) {
     const db = env.FEEDBACK_DB;
     const [id,,,title,body] = values;
     const [, result] = await db.batch([
-      db.prepare('DELETE FROM feedback_outbox WHERE created_at <= unixepoch()-2592000'),
+      db.prepare(`DELETE FROM feedback_outbox WHERE created_at <= unixepoch()-2592000
+        OR (created_at <= unixepoch()-432000 AND screenshot IS NULL AND (issue>0 OR rejected=1))`),
       db.prepare(insert).bind(...values,login ?? null),
     ]);
     if (!result.success) throw Error();
@@ -163,7 +165,9 @@ export async function onRequest({ request, env }) {
     }
     if (result.meta.changes !== 1) throw Error();
     if (session) return postSigned(db,session,values);
-    return Response.json({ok:true,id},{status:202,headers:{'Cache-Control':'no-store'}});
+    // Health lookup failure must never turn a committed submission into a retry.
+    const delayed = await publisherDelayed(db).catch(()=>true);
+    return Response.json({ok:true,id,delayed},{status:202,headers:{'Cache-Control':'no-store'}});
   } catch {
     return failure(503,'Feedback storage unavailable. Please try again later.');
   }

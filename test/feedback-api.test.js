@@ -7,6 +7,7 @@ import { onRequest } from '../functions/api/feedback.js';
 
 import { issuePreview, CONSENT_VERSION } from '../src/feedback/issue.js';
 import { onRequest as imageRequest } from '../functions/api/feedback/image/[id]/[file].js';
+import { onRequest as health } from '../functions/api/feedback/status.js';
 import { onRequest as publisher } from '../functions/api/feedback/outbox.js';
 
 const schema = readFileSync('migrations/0001_feedback.sql','utf8');
@@ -38,6 +39,7 @@ function inbox(t) {
   t.after(()=>sql.close());
   sql.exec(schema);
   sql.exec(readFileSync('migrations/0002_feedback_github.sql','utf8'));
+  sql.exec(readFileSync('migrations/0003_feedback_health.sql','utf8'));
   const db = {
     prepare(query) {
       const stmt = sql.prepare(query);
@@ -56,7 +58,7 @@ function inbox(t) {
 
 test('feedback preserves existing Pages routes and exposes no read method', async () => {
   const { include } = JSON.parse(readFileSync('public/_routes.json'));
-  for (const path of ['/live/weather','/live/traffic','/api/feedback','/api/feedback/outbox','/api/feedback/image/*']) assert.ok(include.includes(path));
+  for (const path of ['/live/weather','/live/traffic','/api/feedback','/api/feedback/outbox','/api/feedback/status','/api/feedback/image/*']) assert.ok(include.includes(path));
   for (const method of ['GET','HEAD','OPTIONS','PUT','DELETE']) {
     const response = await submit(null,undefined,{},method);
     assert.equal(response.status,405);
@@ -90,7 +92,7 @@ test('stores only preview and publication metadata and returns a queue receipt',
   assert.equal(response.status,202);
   const {id,...rest} = await response.json();
   assert.match(id,/^[a-f0-9-]{36}$/);
-  assert.deepEqual(rest,{ok:true});
+  assert.deepEqual(rest,{ok:true,delayed:true});
   const row = sql.prepare('SELECT * FROM feedback_outbox').get();
   assert.equal(row.id,id);
   assert.equal(row.title,'Bug · Glitch');
@@ -114,8 +116,9 @@ test('expires stale reports and enforces shared quotas and duplicate suppression
   assert.equal(sql.prepare('SELECT count(*) AS n FROM feedback_outbox').get().n,30);
   sql.exec(`UPDATE feedback_outbox SET created_at = unixepoch()-120;
     INSERT INTO feedback_outbox(id,consent_version,title,body,fingerprint,created_at)
-    WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<30)
+    WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<209)
     SELECT 'seed'||i,1,'seed','seed','fingerprint',unixepoch()-120 FROM n`);
+  assert.equal((await submit(db,{...bug,title:'last allowed'})).status,202);
   assert.equal((await submit(db,bug)).status,429);
 });
 
@@ -405,4 +408,74 @@ test('unsupported temporary image framing is rejected before a signed report rea
   const fetch = t.mock.method(globalThis,'fetch',()=>{throw Error('unexpected');});
   assert.equal((await signed(db,report)).status,400);
   assert.equal(fetch.mock.callCount(),0);
+});
+
+test('only a successful publisher can clear delay and outstanding old reports still warn', async t => {
+  const {db,sql} = inbox(t);
+  const status = () => health({request:new Request(origin+'/api/feedback/status'),env:{FEEDBACK_DB:db}});
+  const pulse = {action:'heartbeat'};
+  assert.equal((await outbox(db,pulse,'wrong')).status,403);
+  assert.equal((await outbox(db,{...pulse,id:'x'})).status,400);
+  assert.deepEqual(await (await status()).json(),{delayed:true});
+  assert.equal((await outbox(db,pulse)).status,204);
+  assert.deepEqual(await (await status()).json(),{delayed:false});
+  assert.equal((await (await submit(db,bug)).json()).delayed,false);
+  sql.exec('UPDATE feedback_outbox SET created_at=unixepoch()-2701');
+  assert.deepEqual(await (await status()).json(),{delayed:true});
+  sql.exec('UPDATE feedback_outbox SET issue=1');
+  assert.deepEqual(await (await status()).json(),{delayed:false});
+  sql.exec('UPDATE feedback_health SET completed_at=unixepoch()-2701');
+  assert.deepEqual(await (await status()).json(),{delayed:true});
+  assert.equal((await outbox(db,pulse)).status,204);
+  sql.exec('DROP TABLE feedback_health');
+  assert.equal((await status()).status,503);
+  assert.equal((await (await submit(db,bug)).json()).delayed,true);
+});
+
+test('prunes five-day completed rows while retaining outstanding reports and signed images', async t => {
+  const {db,sql} = inbox(t);
+  for (const title of ['pending','closed','rejected','unconfirmed','image']) {
+    assert.equal((await submit(db,{...(title==='image' ? city : bug),title})).status,202);
+  }
+  sql.exec(`UPDATE feedback_outbox SET created_at=unixepoch()-432001;
+    UPDATE feedback_outbox SET issue=2 WHERE title LIKE '%closed';
+    UPDATE feedback_outbox SET rejected=1 WHERE title LIKE '%rejected';
+    UPDATE feedback_outbox SET github_login='Test',issue=0 WHERE title LIKE '%unconfirmed';
+    UPDATE feedback_outbox SET github_login='Test',issue=3 WHERE screenshot IS NOT NULL`);
+  assert.equal((await submit(db,bug)).status,202);
+  assert.deepEqual(sql.prepare('SELECT title FROM feedback_outbox ORDER BY title').all().map(r=>r.title),
+    ['Bug · Glitch','Bug · image','Bug · pending','Bug · unconfirmed']);
+});
+
+// CI runs this case in the read-only publisher job with Pillow installed.
+if (process.env.FEEDBACK_TEST_PYTHON) test('anonymous city report reaches a simulated verified issue via the real publisher', async t => {
+  const {spawn} = await import('node:child_process');
+  const {createInterface} = await import('node:readline');
+  const {once} = await import('node:events');
+  const {db,sql} = inbox(t);
+  const child = spawn(process.env.FEEDBACK_TEST_PYTHON,['-B','tools/feedback/offline_publisher.py'],
+    {stdio:['pipe','pipe','inherit']});
+  t.after(()=>child.kill());
+  const finished = once(child,'exit');
+  let report, published;
+  for await (const line of createInterface({input:child.stdout})) {
+    const data = JSON.parse(line);
+    if (!report) {
+      report = await consent({...city,screenshot:data});
+      assert.equal((await post(db,report)).status,202);
+      assert.equal((await post(db,report)).status,429);
+    } else if (data.published) {
+      published = data.published;
+    } else {
+      const res = await outbox(db,data);
+      assert.ok(res.ok);
+      child.stdin.write(JSON.stringify(res.status===204 ? null : await res.json())+'\n');
+    }
+  }
+  assert.equal((await finished)[0],0);
+  assert.deepEqual({title:published.title,body:published.body},report.preview);
+  const saved = sql.prepare('SELECT * FROM feedback_outbox WHERE id=?').get(report.id);
+  assert.equal(saved.issue,123);
+  assert.equal(saved.screenshot,null);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM feedback_health').get().n,1);
 });

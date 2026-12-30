@@ -24,11 +24,13 @@ The [private outbox](../functions/api/feedback/outbox.js) accepts authenticated 
 
 ## Operations
 
+Apply migrations in order through [0003_feedback_health.sql](../migrations/0003_feedback_health.sql) before releasing the health check. The authenticated publisher sends `{"action":"heartbeat"}` after processing both queues. The anonymous HTTP 202 receipt and public GET `/api/feedback/status` include a `delayed` boolean when the last success is missing or at least 45 minutes old, or an eligible anonymous report has waited that long. No report data is available from this status endpoint. See [monitoring and recovery](../tools/feedback/README.md#monitoring-and-recovery).
+
 Apply [the migration](../migrations/0001_feedback.sql) to the dedicated production database before enabling submissions. [Wrangler configuration](../wrangler.toml) binds `FEEDBACK_DB` exclusively to production. Configure the same high-entropy secret separately in production Pages and the trusted GitHub Actions publisher. Never grant preview builds access to production bindings. Rotate both secret copies together.
 
-The queue has shared limits of 30 submissions per minute, 60 per rolling day and 1,800 retained rows. Matching text, page and coordinates are suppressed for 60 seconds even after a retake. These controls limit accepted storage, not request volume. One sender can exhaust capacity. The handler records no IP, cookies or user agent. Infrastructure logs are separate. Treat all submissions as untrusted.
+The queue has shared limits of 30 submissions per minute, 240 per rolling day and 1,800 retained rows. Matching text, page and coordinates are suppressed for 60 seconds even after a retake. These controls limit accepted storage, not request volume. One sender can exhaust capacity. The handler records no IP, cookies or user agent. Infrastructure logs are separate. Treat all submissions as untrusted.
 
-Claims exclude rows older than 30 days. Valid submission batches purge older rows. During idle periods they remain until the next cleanup. Authorized operators can run `DELETE FROM feedback_outbox WHERE created_at <= unixepoch()-2592000` privately in the verified database. This policy only covers the queue. Public issues, images and provider backups are independent.
+Claims exclude rows older than 30 days. Valid submission batches purge older rows and remove completed or rejected reports without a pending screenshot after five days. At 240 completed reports per day, five days use 1,200 of the 1,800 slots. The hard cap leaves space for unresolved reports, but a sustained outage can fill it. During idle periods they remain until the next cleanup. Authorized operators can run `DELETE FROM feedback_outbox WHERE created_at <= unixepoch()-2592000` privately in the verified database. This policy only covers the queue. Public issues, images and provider backups are independent.
 
 ## Local checks
 
