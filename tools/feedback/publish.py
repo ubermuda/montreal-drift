@@ -26,8 +26,8 @@ def request(host, path, token, method, data=None, *, missing=False):
                               'Content-Type': 'application/json', 'Accept': 'application/json'})
         response = conn.getresponse()
         # The older deployed outbox rejects unknown actions. Leave the
-        # optional image queue alone until the matching backend is active.
-        if response.status == 400 and data == {'action': 'claimImage'}:
+        # optional actions alone until the matching backend is active.
+        if response.status == 400 and data in ({'action': 'claimImage'}, {'action': 'heartbeat'}):
             return None
         if response.status == 204 or (missing and response.status == 404):
             return None
@@ -200,6 +200,7 @@ def main():
     try:
         publish(outbox, github)
         publish_images(outbox, github)
+        outbox({'action': 'heartbeat'})
     except Exception:
         # Never print exception details, report text, leases or image bytes in CI.
         sys.exit('Publishing stopped. The next run will reconcile any unacknowledged issue.')

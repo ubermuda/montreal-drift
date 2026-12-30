@@ -48,6 +48,12 @@ export async function onRequest({ request,env }) {
   const {action,id,lease,issue} = input;
   const db = env.FEEDBACK_DB;
   try {
+    if (action === 'heartbeat' && Object.keys(input).length === 1) {
+      const result = await db.prepare(`INSERT INTO feedback_health(singleton,completed_at)
+        VALUES (?1,unixepoch()) ON CONFLICT(singleton) DO UPDATE SET completed_at=excluded.completed_at`)
+        .bind(1).run();
+      return empty(result.success ? 204 : 503);
+    }
     const imageOnly = action === 'claimImage';
     if ((action === 'claim' || imageOnly) && Object.keys(input).length === 1) {
       const token = crypto.randomUUID();

@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 
 from PIL import Image
 
+import monitor
 import publish as worker
 
 
@@ -40,6 +41,35 @@ def stored(digest, image):
 
 
 class Publisher(unittest.TestCase):
+    def test_health_only_after_both_queues_succeed(self):
+        with patch.dict(os.environ, {'FEEDBACK_OUTBOX_SECRET': 'fake', 'GITHUB_TOKEN': 'fake'}):
+            with patch.object(worker, 'request', return_value=None) as request:
+                worker.main()
+                self.assertEqual([c.args[4]['action'] for c in request.call_args_list],
+                                 ['claim', 'claimImage', 'heartbeat'])
+            with patch.object(worker, 'request', side_effect=[None, RuntimeError()]) as request:
+                with self.assertRaises(SystemExit):
+                    worker.main()
+                self.assertEqual(request.call_count, 2)
+
+    def test_monitor_requires_explicit_dispatch_and_checks_recent_runs(self):
+        with patch.object(monitor, 'delayed', return_value=True) as delayed, patch.object(monitor.subprocess, 'run') as run:
+            self.assertEqual(monitor.main([]), 1)
+            run.assert_not_called()
+            run.return_value.stdout = '[{"status":"queued","createdAt":"2025-01-01T00:00:00Z"}]'
+            self.assertEqual(monitor.main(['--dispatch-if-stale']), 1)
+            self.assertEqual(run.call_count, 1)
+            run.return_value.stdout = '[]'
+            self.assertEqual(monitor.main(['--dispatch-if-stale']), 0)
+            self.assertEqual(run.call_args.args[0], ['gh','workflow','run','feedback.yml','--repo',worker.REPO,'--ref','main'])
+            delayed.return_value = False
+            run.reset_mock()
+            self.assertEqual(monitor.main(['--dispatch-if-stale']), 0)
+            run.assert_not_called()
+            self.assertEqual(monitor.main(['--dispatch']), 0)
+            self.assertEqual(run.call_count, 1)
+
+
     def test_empty_queue_and_auth_failures_do_not_touch_github(self):
         github = Mock()
         worker.publish(Mock(return_value=None), github)

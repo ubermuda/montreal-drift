@@ -36,5 +36,5 @@ export async function sendFeedback(data) {
     if (!Number.isSafeInteger(receipt.issue) || receipt.issue < 1) throw Error('Missing GitHub issue number');
     return { id:receipt.id, issue:receipt.issue };
   }
-  return { id:receipt.id };
+  return receipt.delayed === true ? { id:receipt.id, delayed:true } : { id:receipt.id };
 }

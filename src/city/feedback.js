@@ -261,7 +261,9 @@ function setup(dialog, context, key) {
           find('[data-receipt]').textContent = 'Published as @' + githubLogin + '.';
           show(success, 'Issue published');
         } else {
-          find('[data-receipt]').textContent = 'Queued for public GitHub posting. Your reference is ' + result.id + '.';
+          find('[data-receipt]').textContent = (result.delayed
+            ? 'GitHub posting is delayed. Your report is queued. No need to resend.'
+            : 'Queued for public GitHub posting.') + ' Your reference is ' + result.id + '.';
           show(success, 'Issue queued');
         }
         return;
