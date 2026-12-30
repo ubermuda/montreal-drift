@@ -20,7 +20,7 @@ export function terrain(samples) {
 // Clip only ground faces. A road can otherwise span a whole valley in one triangle.
 // The three families of cuts match terrain() exactly, even at tile boundaries.
 const cuts = [(p) => p.x, (p) => p.z, (p) => p.x - p.z];
-export function drape(verts, indices, cx, cz, height) {
+export function drape(verts, indices, cx, cz, height, spacing = CELL) {
   const data = [], faces = [], points = [];
   function vertex(x, y, z, tag) {
     const id = data.length / 5;
@@ -35,7 +35,7 @@ export function drape(verts, indices, cx, cz, height) {
       const at = cuts[axis];
       let lo = Infinity, hi = -Infinity;
       for (const p of poly) { const d = at(p); lo = Math.min(lo, d); hi = Math.max(hi, d); }
-      const line = (Math.floor((lo + 1e-7) / CELL) + 1) * CELL;
+      const line = (Math.floor((lo + 1e-7) / spacing) + 1) * spacing;
       if (line >= hi - 1e-7) continue;
       const left = [], right = [];
       let a = poly.at(-1);
