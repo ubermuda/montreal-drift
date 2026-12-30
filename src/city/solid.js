@@ -9,6 +9,7 @@
 // which the tyres wear off within a moment. Away from any contact they are exactly 0 and the
 // car drives exactly as physics.js says.
 import { vehicleStats } from './vehicle-stats.js';
+import { PARKED, parkedStyle } from './civilian.js';
 import { UNIT, PROP } from './format.js';
 
 const CELL = 16;
@@ -407,7 +408,9 @@ export function createSolids(scale = 1, bridge, params = {}) {
       for (const p of tile.props ?? []) {
         const x = (cx + p.x) * scale; const z = (cz + p.z) * scale;
         if (p.type === PROP.CAR) {
-          const car = Object.assign(createBody(2.15 * scale, 0.88 * scale, 1.15), { x, z, yaw: p.turn - Math.PI / 2 });
+          const style = parkedStyle(p.variant);
+          const { hl, hw, mass, stats } = PARKED[style];
+          const car = Object.assign(createBody(hl * scale, hw * scale, mass, stats), { x, z, style, yaw: p.turn - Math.PI / 2 });
           car.home = { x, z, yaw: car.yaw }; Object.assign(car, { px: x, pz: z, pyaw: car.yaw, stale: false }); put(carGrid, car); cars.push(car); parked.push(car);
         } else if (p.type === PROP.CONE) {
           const o = { home: { x, z }, dirX: 1, dirZ: 0, turn: p.turn, stale: false }; stand(o); put(coneGrid, o); cones.push(o); loose.push(o);

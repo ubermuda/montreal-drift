@@ -11,15 +11,17 @@ import { withStats } from './vehicle-stats.js';
 import { EMERGENCY, createDispatch, yieldSpeed } from './emergency.js';
 import { plow, garbage, tractor } from './fleet.js';
 import { createTractors } from './tractors.js';
+import { CIVILIANS, civilianVariant } from './civilian.js';
 import { createBody } from './solid.js';
 
 /** hl, hw: half length and width in metres. often: relative weight. Optional roads restrict spawning and guide turns. */
-export const KINDS = [
+const BASE_KINDS = [
   withStats({ name: 'car', hl: 2.15, hw: 0.88, often: 0.5 }), withStats({ name: 'taxi', rate: 'taxiRate', hl: 2.15, hw: 0.88, often: 0.17 }),
   withStats({ name: 'suv', hl: 2.3, hw: 0.94, often: 0.18 }), withStats({ name: 'van', hl: 2.75, hw: 1, often: 0.15 }),
   withStats({ name: 'bus', rate: 'busRate', hl: 5.95, hw: 1.25, often: 0.065, roads: ['primary', 'secondary', 'trunk'], axle: 3 }),
   plow, garbage, tractor, ...EMERGENCY,
 ];
+export const KINDS = [...BASE_KINDS, ...CIVILIANS];
 /** Cruising speed in km/h and how busy each kind of street is. Quiet streets stay mostly free for drifting. */
 const STREETS = {
   motorway: [70, 1], trunk: [70, 1], primary: [50, 1], secondary: [50, 1], tertiary: [40, 0.5], residential: [32, 0.28], unclassified: [32, 0.28], living_street: [22, 0.1],
@@ -42,9 +44,14 @@ function pickKind(lane, roll, tuning) {
     const rate = k === plow ? 'winterRate' : EMERGENCY.includes(k) ? 'emergencyRate' : k.rate;
     return k.often * (tuning[rate] ?? 1);
   };
-  const eligible = KINDS.filter((k) => !k.roads || k.roads.includes(lane.kind));
+  const eligible = BASE_KINDS.filter((k) => !k.roads || k.roads.includes(lane.kind));
   let pick = roll * eligible.reduce((sum, k) => sum + weight(k), 0);
-  return KINDS.indexOf(eligible.find((k) => (pick -= weight(k)) < 0) ?? eligible.at(-1));
+  for (const k of eligible) {
+    const span = weight(k);
+    if (pick < span) return KINDS.indexOf(civilianVariant(k, pick / span, tuning.civilianVariety));
+    pick -= span;
+  }
+  return 0;
 }
 
 function path(points) {
