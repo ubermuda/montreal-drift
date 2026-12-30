@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Group, MeshBasicMaterial } from 'three';
+import { footprintKey, signature } from '../src/city/footprint-key.js';
+import { readTile } from '../src/city/format.js';
+import { panetPlans, addPanetBlock, nearPanetDoor } from '../src/city/panet-block.js';
+import { createSolids } from '../src/city/solid.js';
+import { outside, hidePlain } from '../src/city/plain.js';
+import { terrain } from '../src/city/elevation.js';
+import sites from '../src/city/panet-sites.json' with { type:'json' };
+
+function verify(info,tile,plans,ground) {
+  const group = new Group(), scene = new Group(), solids = createSolids();
+  scene.add(group);
+  const index = hidePlain(tile.verts,tile.index,info.x,info.z,plans.map(p=>[p.ring]));
+  assert.ok(index.length<tile.index.length);
+  const mesh = addPanetBlock(group,info,plans,ground,solids,new MeshBasicMaterial());
+  const vertices = mesh.geometry.attributes.position;
+  assert.ok(vertices.count/3<plans.length*2000);
+  assert.ok(vertices.array.every(Number.isFinite));
+  for (const {front,door,reach,site} of plans) {
+    const p = front.point(door,reach/2);
+    if (site.steps) assert.ok(solids.indoors(...p));
+  }
+  scene.remove(group);
+  for (const {landing} of plans) assert.ok(!solids.indoors(...landing));
+  return vertices.count/3;
+}
+
+test('Panet reuses all 29 rings and collision follows the stoops',()=>{
+  const data = readFileSync('src/city/montreal.bin');
+  const ground = terrain(new Uint16Array(data.buffer,data.byteOffset,data.length/2));
+  const all = [];
+  let triangles = 0;
+  for(const info of JSON.parse(readFileSync('public/city/map.json')).tiles) {
+    if (!/^(5_7|5_8)\.tile$/.test(info.file)) continue;
+    const bytes = readFileSync('public/city/'+info.file);
+    const tile = readTile(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length));
+    const plans = panetPlans(info,tile);
+    triangles += verify(info,tile,plans,ground);
+    all.push(...plans);
+  }
+  assert.equal(all.length,29);
+  assert.deepEqual(new Set(all.map(p=>p.site.id)),new Set(sites.map(s=>s.id)));
+  for (const p of all) {
+    assert.equal(p.site.id.split(':')[2],footprintKey(signature(p.ring)));
+    const [x,z]=p.landing;
+    const lateral=.551*(x-1479.3)-.8345*(z+1947.9);
+    assert.ok(Math.abs(lateral)>5,p.site.id);
+    assert.ok(Number.isFinite(ground(x,z)));
+    assert.equal(p.reach,p.site.steps ? .78+.3*p.site.steps : 0);
+  }
+  assert.ok(all.filter(p=>p.site.style!=='church').every(p=>nearPanetDoor(all,...p.landing)));
+  assert.equal(all.filter(p=>p.site.steps).length,16);
+  assert.ok(triangles<42000);
+  for (const p of all) for (const q of all) {
+    if (p!==q && p.site.style!=='church') assert.ok(outside(q.ring,...p.landing)>0,p.site.id);
+  }
+});
