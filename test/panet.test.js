@@ -80,19 +80,22 @@ test('Panet fixtures stream once, with open approaches and a clear drive in both
     for(const sign of [-1,1])assert.ok(solids.indoors(...position(t+sign*(width/2+.2),-14)));
   }
   const input={throttle:1,brake:0,steer:0,drift:false},params=defaults();
-  for(const {t,front,rear} of panetPortals){
-    // Start inside the private passage, past the closed gate. Gate impacts are tested in panet-court.test.js.
-    const [x,z]=position(t,front-3.4), heading=Math.atan2(-s,c);
+  // Drive the private pavement behind the gate both ways. Separate impact
+  // probes in panet-court.test.js check the closed leaves from both sides.
+  for(const portal of panetPortals)for(const sign of [-1,1]){
+    const {t,rear}=portal, limit=gateDepth(portal)-3.5;
+    const start=sign<0?limit:rear-1, end=sign<0?rear:limit;
+    const [x,z]=position(t,start), heading=Math.atan2(sign*s,-sign*c);
     const car={...createCar(),x,z,heading,travel:heading};
     seatCar(car,ground);
-    for(let i=0;i<8/STEP && across(car.x,car.z)>rear-.5;i++){
+    for(let i=0;i<8/STEP && sign*(across(car.x,car.z)-end)<.5;i++){
       const prev={...car};
       driveCar(car,input,params,ground,STEP);
       solids.move(car,prev,STEP);
       contact(car,prev,ground,STEP);
       assert.ok(!solids.takeHit(),'passage at '+t);
     }
-    assert.ok(across(car.x,car.z)<rear);
+    assert.ok(sign*(across(car.x,car.z)-end)>0);
   }
   for(const t of [76.7,90.61])assert.ok(y(t,-9)<y(t,-7)-.6);
   for(const sign of [1,-1]){
