@@ -31,6 +31,7 @@ import { createLandmarks } from './landmarks.js';
 import { createCycleTracks } from './cycle-tracks.js';
 import { loadCycleNetwork } from './cycle-network.js';
 import { createBixi } from './bixi.js';
+import { createFuel } from './fuel.js';
 import { createSigns } from './pilot-sign-mesh.js';
 import { buildTileStores, createStores } from './stores.js';
 import { addStationWalls } from './transit/network.js';
@@ -104,6 +105,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const sidewalks = new Set();
   const sports = createSports(ground, fields);
   const bixi = createBixi(props, ground, scale, solids, sidewalks);
+  const fuel = createFuel();
   const addSigns = await createSigns(map.tileSize).catch(() => null);
   const cycles = createCycleTracks(network, ground, (x,z) => bridge.onDeck(x,z,2) || solids.indoors(x*scale,z*scale));
   bridge.addPiers(solids);
@@ -131,6 +133,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     sports.reserve(tile, info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     cycles.reserve(tile, info);
+    fuel.reserve(tile, info);
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
     const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const storefronts = buildTileStores(info, tile.verts, index, ground);
@@ -152,6 +155,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     const bridges = park.crossings(group, info, tile, ground, props);
     const amenities = addParkAmenities(group, info, ground, solids, props);
     const pitches = sports.add(group, info, tile);
+    const forecourts = fuel.add(group, info, tile, ground, props);
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
     for (const r of runs) sidewalks.add(r);
@@ -196,7 +200,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, geo, own: [geo, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, geo, own: [geo, banks, storefronts, tracks, signs, bridges, pitches, forecourts, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     trees.drop(group);
