@@ -1,8 +1,6 @@
 // The city page. The car, its controls and its numbers come straight from the handling prototype.
 // Drawn at one dot per CSS pixel and enlarged without smoothing: the chunky pixels are part of the look (?dots=2 for sharp).
 // Address options: ?scale=1.2 widens the city, ?models shows the model line-up, ?x=&z=&heading= picks a start, ?fire relights the car whenever it goes out.
-import { ExternalLink, Menu, SlidersHorizontal, X } from 'lucide';
-import { icon } from '../icons.js';
 import * as THREE from 'three';
 import { contact, driveCar, seatCar } from './contact.js';
 import { createCar, copyCar, roadKmh, STEP } from '../physics.js';
@@ -11,7 +9,7 @@ import { createLoop } from '../loop.js';
 import { defaults } from '../params.js';
 import { createInput } from '../input.js';
 import { createRadio } from './radio.js';
-import { bindDriveTools } from './drive-tools.js';
+import { bindDriveTools, addDriveIcons } from './drive-tools.js';
 import { createPanel } from '../panel.js';
 import { debrisSurface } from './debris.js';
 import { createCar3D, createTracks, createSpray, createChunks } from './car.js';
@@ -37,10 +35,7 @@ import { createModels, propMaterial, NAMES } from './models.js';
 import { BUILDINGS } from './registry.js';
 
 const $ = (id) => document.getElementById(id);
-$('controls').prepend(icon(Menu, 18));
-$('toggle').prepend(icon(SlidersHorizontal, 18));
-for (const close of document.querySelectorAll('[popover] button[popovertargetaction="hide"]')) close.append(icon(X, 20));
-for (const link of document.querySelectorAll('[popover] a[target="_blank"]')) link.append(' ', icon(ExternalLink, 13));
+addDriveIcons();
 
 const query = new URLSearchParams(location.search);
 // Do not combine unvalidated legacy spawn overrides with a GPS destination.
