@@ -8,14 +8,14 @@ import { NAMES } from './models.js';
 const ACROSS = 400; // metres shown while small
 const AREA = 7000; // metres shown when enlarged once
 const SPARE = 1.7; // how much larger than its window the small canvas is
-const C = { ground: '#1d1740', park: '#2f6156', ice: '#3b6c9c', lane: '#594c8c', street: '#b7a6e6', main: '#fff1d6', here: '#ffb347', edge: '#1d1740', name: '#ffffff', metro: '#4fc3ff' };
+const C = { ground: '#191725', park: '#2f6156', ice: '#3b6c9c', lane: '#615a79', street: '#c5bfd1', main: '#faf6ed', here: '#ffbd85', edge: '#191725', name: '#ffffff', metro: '#4fc3ff' };
 const WAY = '#4dff9e'; // the GPS route and its pin
 const FILLS = { 3: C.park, 6: C.ice }; // by surface kind
 const METRO = NAMES.indexOf('metro sign');
 const RANK = { service: 0, living_street: 1, residential: 1, unclassified: 1, tertiary: 2, secondary: 3, primary: 3, trunk: 3, motorway: 3 };
 const LEAST = [null, [0, 0.45, 1.2, 2.2], [0, 0, 0.4, 1]]; // thinnest lines when enlarged once and twice
 const LOOK = [[C.lane, 1.5], [C.street, 4], [C.street, 5], [C.main, 7]]; // colour and thinnest line on the small map, by rank
-const FONT = 'ui-monospace, Menlo, Consolas, monospace';
+const FONT = 'system-ui, sans-serif';
 export const short = (name) => name.replace(/^(Rue|Avenue|Boulevard|Place|Chemin|Côte|Autoroute) (de la |du |des |de |d'|d’)?/, '').replace(/ (Ouest|Est)$/, '');
 
 /** The part of a segment inside a rectangle, or null. */
