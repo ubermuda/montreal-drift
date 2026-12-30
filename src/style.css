@@ -1,3 +1,4 @@
+@import './icons.css';
 :root {
   --ui-bg: #191725;
   --ui-text: #faf6ed;
@@ -34,12 +35,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 #panel input[type=search] { width: 100%; margin-top: 8px; cursor: text; padding: 8px; }
 #panel input::placeholder { color: #cec4dd; }
 #panel details { border-top: 1px solid var(--line); }
-#panel summary { padding: 11px 0; font-weight: bold; cursor: pointer; }
-#panel summary::marker, #panel details[open] summary { color: var(--hot); }
+#panel .presets { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 10px; }
+#panel .presets button:first-child { grid-column: 1/-1; }
+#panel summary::-webkit-details-marker { display: none; }
+#panel summary { display: flex; gap: 5px; align-items: center; justify-content: space-between; padding: 11px 0; font-weight: bold; cursor: pointer; }
+#panel details[open] summary { color: var(--hot); }
+#panel details[open] summary .ui-icon { transform: rotate(90deg); }
 #panel .setting { display: grid; align-items: center; grid-template-columns: 1fr auto 28px; gap: 0 6px; padding-bottom: 12px; }
+#panel :is(.bar,.caps) .ui-icon { margin-right: 5px; }
 #panel .setting button { padding: 3px; font-size: 15px; }
 #panel button:disabled { opacity: .35; cursor: default; }
-#panel button:enabled:hover, #panel summary:hover { color: #fff; background: #51386d; }
+#panel button:enabled:hover:not([aria-pressed=true]), #panel summary:hover { color: #fff; background: #51386d; }
 #panel input[type=range] { grid-column: 1/-1; width: 100%; margin: 0; height: 26px; accent-color: var(--hot); }
 #panel .changed output { color: var(--hot); font-weight: bold; }
 #panel small { grid-column: 1/-1; display: block; color: #d3c9e1; font: 12px/1.4 system-ui, sans-serif; }
@@ -66,7 +72,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 
 .city #map .picture, .city #map .arrow { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; }
 .city #map .arrow { width: 0; height: 0; }
-.city #map .arrow:not(.pin) svg { position: absolute; left: -17px; top: -20px; width: 34px; height: 40px; fill: var(--ui-text); stroke: var(--ui-bg); stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
+.city #map .arrow:not(.pin) svg { position: absolute; left: -17px; top: -17px; fill: var(--ui-text); stroke: var(--ui-bg); stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
 .city #map .north { position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--ui-bg); color: var(--cream); font: 800 12px/20px system-ui, sans-serif; text-align: center; }
 
 /* Driving screen. Keep the handling prototype's controls independent. */
@@ -99,7 +105,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 }
 .city #tools :is(#toggle,#radio-open,#gps-open) { background: transparent; border: 0; }
 .city #drive-nav :is(#toggle[aria-expanded=true],#radio-open.playing) { color: var(--ui-accent); background: #ffbd851a; }
-.city #drive-nav svg { width: 18px; height: 18px; color: inherit; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; }
+.city #drive-nav svg { stroke-width: 1.8; }
 .city #drive-nav kbd { display: none; }
 .city #drive-nav button:hover, .city [popover] button:hover { background-color: #393649 !important; }
 .city #guide, .city #attribution {
@@ -111,13 +117,30 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 .city [popover] header { display: flex; justify-content: space-between; align-items: center; font-size: 17px; }
 .city [popover] button { background: none; border: none; border-radius: 8px; margin: -5px -10px -5px 0; width: 42px; height: 42px; font-size: 23px; }
 .city #guide dl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 7px; }
+.city #guide :is(dt, summary, nav a) { display: flex; align-items: center; gap: 8px; }
+.city #guide dt .ui-icon { color: var(--ui-muted); }
 .city #guide dd { margin: 0; text-align: right; color: var(--ui-muted); }
 .city #guide kbd { display: inline-block; font: 600 13px/22px system-ui; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 5px; min-width: 24px; padding: 0 5px; text-align: center; }
-.city #guide nav { display: flex; justify-content: space-between; padding: 14px 0; border-block: 1px solid var(--ui-line); }
+.city #guide nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 4px 0; border-block: 1px solid var(--ui-line); }
+.city #guide nav a { min-height: 40px; gap: 5px; }
 .city [popover] a { color: var(--ui-accent); text-decoration: none; }
 .city [popover] a:hover { text-decoration: underline; }
 .city #credit, .city #guide p { font-size: 13px; color: var(--ui-muted); margin: 12px 0; line-height: 1.6; }
-.city #guide details { margin-top: 12px; color: var(--ui-muted); }
+.city #guide details { color: var(--ui-muted); }
+.city #guide summary { min-height: 40px; }
+.city #guide summary::-webkit-details-marker { display: none; }
+.city #guide summary .ui-icon:last-child { margin-left: auto; }
+.city #guide details[open] summary .ui-icon:last-child { transform: rotate(90deg); }
+.city #guide summary:hover { color: var(--ui-text); }
+@media (max-width: 350px) {
+  .city #guide { padding-inline: 12px; }
+  .city #guide nav a { font-size: 13px; }
+}
+@media (max-height: 680px) {
+  .city #guide { padding-block: 10px 6px; }
+  .city #guide dl { row-gap: 4px; margin-block: 8px; }
+  .city #guide p { margin-block: 8px; line-height: 1.4; }
+}
 .city #perf { position: static; font-size: 12px; white-space: pre-wrap; margin-top: 8px; }
 .city #panel {
   top: calc(var(--edge) + 54px); right: var(--edge); bottom: var(--edge); z-index: 3;
@@ -176,7 +199,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
   .city #panel { width: calc(100vw - 2 * var(--edge)); }
   .city #drive-nav #toggle span { display: none; }
 }
-@media (max-width: 370px) {
+@media (max-width: 400px) {
   .city #controls span { display: none; }
 }
 @media (max-height: 460px) {

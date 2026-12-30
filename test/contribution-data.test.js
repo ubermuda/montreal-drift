@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
+import { gameState } from '../src/city/registry-filters.js';
 import { loadPilots } from '../src/city/compendium.js';
 import { assembleRegistry, decodeIndex } from '../src/city/contribution-rows.js';
 import { catalog } from '../src/city/catalog.js';
@@ -76,6 +77,7 @@ test('fresh clone covers all live previews, claims and stores without counting e
   const panet = rows.filter(r=>r.components.some(c=>c.name.startsWith('Rue Panet ·')));
   assert.equal(panet.length,29);
   for (const r of panet) {
+    assert.equal(gameState(r),'Modelled',r.id);
     assert.ok(r.id.startsWith('fp:'));
     assert.equal(r.status,'In game',r.id);
     assert.equal(r.components.find(c=>c.id==='threshold').confidence,'Estimated');
@@ -83,6 +85,7 @@ test('fresh clone covers all live previews, claims and stores without counting e
   const viau = rows.filter(r=>r.components.some(c=>c.name.startsWith('MTL-80 · Îlot Viau')));
   assert.equal(viau.length,43);
   for (const r of viau) {
+    assert.equal(gameState(r),'Modelled',r.id);
     assert.ok(r.id.startsWith('fp:'));
     assert.equal(r.status,'In game');
     assert.equal(r.fidelity,'Procedural');

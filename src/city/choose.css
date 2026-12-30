@@ -4,10 +4,8 @@
   width: 100%; padding-inline: 14px; cursor: pointer; font: inherit;
 }
 .choose > button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.choose > button::after {
-  content: ''; flex: none; width: 7px; height: 7px; border: solid var(--ui-muted,#c5bfd1);
-  border-width: 0 1.7px 1.7px 0; transform: translateY(-2px) rotate(45deg); margin-inline: 2px;
-}
+.choose > button .ui-icon { color: var(--ui-muted,#c5bfd1) }
+.choose > button[aria-expanded=true] .ui-icon { transform: rotate(180deg) }
 .choose > button[aria-expanded=true] { border-color: var(--ui-accent,#ffbd85) }
 .choices {
   position: fixed; inset: auto; box-sizing: border-box; margin: 0; padding: 5px; overflow: auto;
@@ -23,7 +21,6 @@
   font: inherit; color: inherit; cursor: pointer; overflow-wrap: anywhere;
 }
 .choices button[aria-checked=true] { color: var(--ui-accent,#ffbd85) }
-.choices button[aria-checked=true]::after { content: '✓'; font-weight: bold }
 .choices button:hover, .choices button:focus-visible { background: #ffffff12 }
 .choices button:focus-visible { outline: 2px solid var(--ui-accent,#ffbd85); outline-offset: -2px }
 @media (pointer:coarse) { .choices button { min-height: 44px } }

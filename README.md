@@ -9,18 +9,29 @@ Go and play it. Our code, models and art are our own, and the people behind Toro
 The streets, the outlines and nearly all the heights are real. Most of the buildings are still plain blocks. We want the
 island to feel like the actual Montreal, in our own art style, and that takes people who know their street.
 
-## Play your own audio
+[Find a way to contribute](docs/contribute-city.md), from reporting a missing ramp to improving traffic, transit or sound.
 
-In the city, press **J** or tap **Radio**. Name a station after a genre or playlist, choose one or more local audio files, then press **Play**.
-Use **+ New** for another station. Switch stations with the top menu, pick a track with the lower menu, or turn on **Shuffle**.
-Driving pauses while the radio is open. Close it with **Esc** or **×** to drive while listening.
+## Radio
 
-While driving, **K** plays or pauses and **[** and **]** change tracks. Each station loops. Restarting or teleporting keeps playback going.
-Radio volume and mute are independent of horns and sirens. Volume is also in the tuning panel. Some phones use hardware volume controls.
+Press **J** or tap **Radio**, then **Play**. **K** starts or stops the selected station, even while driving.
+Use **[** and **]** to cycle through four worldwide [Old Forge Radio](https://oldforge.tech/radio/) stations.
 
-Audio stays on your device. The radio works offline once the game has loaded. It accepts local audio such as MP3, WAV and M4A,
-subject to browser support. It reads no playlist links or remote streams. Removing a station leaves your files intact.
-Reloading clears all stations and playback. Only the radio volume is saved with your settings.
+- [Global](https://oldforge.tech/radio/old-forge-radio-global.m3u) plays classical music, opera and vintage records from public-domain and CC0 recordings.
+- [Piano](https://oldforge.tech/radio/old-forge-radio-piano.m3u) plays solo piano rendered from public-domain scores.
+- [Sound System](https://oldforge.tech/radio/old-forge-radio-dub.m3u) plays instrumental dub and drum and bass.
+- [Minimal](https://oldforge.tech/radio/old-forge-radio-minimal.m3u) plays microhouse and minimal techno.
+
+Old Forge generates the music on Sound System and Minimal using AI. **Old Forge UK** is for UK listeners only. Expand it to review the restriction. Choosing **Open UK player in a new tab** stops in-game playback and opens the [UK station page](https://radio.oldforge.tech/uk). Outside the UK, that page may return HTTP 451 (unavailable for legal reasons). The four worldwide stations above play in the game.
+Close with **Esc** or **×** to resume driving. Restarting or teleporting keeps playback going.
+
+The game connects your browser directly to the station after Play or **K**. Switching between live stations while listening retunes immediately.
+The station receives your IP address. The game does not relay, record or store streams.
+
+If a station is offline, retry, change stations or choose **Local files**. Name a playlist and select audio such as MP3, WAV or M4A.
+Files stay on your device and work offline after the game loads. Select a track or use **Shuffle**. Each playlist loops.
+For files, **K** pauses or resumes and **[** and **]** change tracks. Switching between files and internet radio stops playback.
+Reloading clears local playlists and stops audio. Only radio volume is saved. Volume and mute are independent of horns and sirens.
+Some phones use hardware volume controls.
 
 ## GPS
 
@@ -32,23 +43,22 @@ Use **Pick on map** for any point on the island. Drag to pan, scroll or pinch to
 
 ## Add your building
 
-[Open the Compendium](https://montreal-drift.pages.dev/compendium) or browse the [source lists](docs/landmarks/README.md). Filter by area and choose **Ready** for a starter query. Open a place to check existing work, copy a test command or start a GitHub claim. **Copy link** shares your filters or the selected entry.
+[Open the Compendium](https://montreal-drift.pages.dev/compendium) or browse the [source lists](docs/landmarks/README.md). Filter by area and choose **More filters → Ready to model** for a starter query. Open a place to check existing work, copy a test command or start a GitHub claim. **Copy link** shares your filters or the selected entry.
 
 Locally, run `npm run dev` and open `/compendium`. Search by place, business, BIXI station or contributor. The business filter covers storefronts, workshops, offices, commercial and industrial sites. Check whether a site is in the game and which details have been confirmed or estimated. Each entry links its sources and credits contributors by role. The inventory covers part of Montréal and includes research leads and individual station entrances. Old registry links still open the same entries. BIXI uses a packaged snapshot until you choose **Check live availability** on a station. That action contacts BIXI and leaves the local inventory unchanged.
 
-You need [Node](https://nodejs.org) 22 or newer. There is no big download: the map comes in as you look at it.
+[Start with the contributor guide](CONTRIBUTING.md). It covers forks, claims, street blocks and submissions. With [Node](https://nodejs.org) 24 (minimum 22.12), try this from the repository root.
 
-```
-npm install
-npm run new -- "Bain Schubert" --name "Bain Schubert"
+```sh
+npm ci
+npm run new -- "Bain Schubert" --dry
 npm run dev
 ```
 
-The second command finds the building on the map and makes a folder with its measured outline and height. The page it names
-shows your model in its real street and changes as you save. Before drawing, [review every requested frontage](CONTRIBUTING.md#review-every-requested-frontage) in real street-level photos. Include the [full site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, ramps and changes in street level.
+The dry run checks the footprint without creating a model. Open `/preview.html?building=cathedrale-christ-church` at the printed server URL to try an existing model.
+Before drawing, [review every requested frontage](CONTRIBUTING.md#review-every-requested-frontage) in real street-level photos. Include the [full site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, ramps and changes in street level.
 
-You don't have to write the model yourself. Open this folder in Claude Code or another coding assistant and say
-"model the building at 2146 place Dublin". [AGENTS.md](AGENTS.md) tells it how.
+If you use a coding assistant, give it [AGENTS.md](AGENTS.md), the claimed address or footprint ID and your references.
 
 ## Browse the models
 

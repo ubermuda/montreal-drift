@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { propMaterial } from './models.js';
 import { C, TAU, Shape, chance, square, round, rect } from './shape.js';
 import { TOWERS, towerMaterial, ringModel } from './towers.js';
-import { stadium, tower, hazeMaterial } from './olympic.js';
+import { stadium, tower, hazeMaterial, landmarkContrast } from './olympic.js';
 import { viau } from './viau.js';
 
 /** Battlements along z at x (or along x at z, if flip), standing on y. */
@@ -134,9 +134,9 @@ function cityhall(ring) {
 }
 
 /** The cross on Mount Royal: 31.4 m of steel, its arms 11 m across, outlined in white lights. */
-function cross() {
+function cross(_ring, _blocks, footing = 0) {
   const s = new Shape(); const arm = 5.5; const y = 25.6; const h = 1.05; const lit = (a, b, r = 0.26) => s.bar(a, b, r, C.bulb, 1);
-  s.lathe(0, 0, [[4.4, 0], [4.4, 0.8]], 8, C.rubble); s.lathe(0, 0, [[4.2, 0.8], [2.9, 5.2], [2.1, 9.6], [2.9, 11], [1.4, 11.2]], 8, [C.steel, C.steel, C.dark, C.snow]);
+  s.lathe(0, 0, [[4.4, footing], [4.4, 0.8]], 8, C.rubble); s.lathe(0, 0, [[4.2, 0.8], [2.9, 5.2], [2.1, 9.6], [2.9, 11], [1.4, 11.2]], 8, [C.steel, C.steel, C.dark, C.snow]);
   for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.bar([dx * 1.9, 9.6, dz * 1.9], [dx * h, 16, dz * h], 0.2, C.steel);
   s.box(-h * 0.7, h * 0.7, 11, 31, -h * 0.7, h * 0.7, 0x6a6790); s.box(-h * 0.7, h * 0.7, y - 1, y + 1, -arm + 0.2, arm - 0.2, 0x6a6790);
   for (let k = 0; k < 6; k++) for (const x of [-h, h]) { const a = 13 + k * 2.1; const d = k % 2 ? 1 : -1; s.bar([x, a, -h * d], [x, a + 2.1, h * d], 0.11, C.steel); }
@@ -165,10 +165,25 @@ function clock() {
 }
 
 /** Place Ville Marie keeps its mapped towers. This adds the blue line round the roof of the cross and the housing of the beacon. */
+function pvmCross(a, b) {
+  return [[a, -b], [a, -a], [b, -a], [b, a], [a, a], [a, b], [-a, b], [-a, a], [-b, a], [-b, -a], [-a, -a], [-a, -b]];
+}
 function villemarie() {
-  const s = new Shape(); const [a, b] = [12.2, 45]; const p = [[a, -b], [a, -a], [b, -a], [b, a], [a, a], [a, b], [-a, b], [-a, a], [-b, a], [-b, -a], [-a, -a], [-a, -b]];
+  const s = new Shape(); const p = pvmCross(12.2, 45);
   p.forEach(([x, z], i) => { const [q, w] = p[(i + 1) % p.length]; s.bar([x, 175.4, z], [q, 175.4, w], 0.8, 0x4a63ff, 1); });
   s.lathe(0, 0, [[3, 187], [3, 189.4], [0, 190.4]], 8, [C.dark, C.snow]); return s;
+}
+
+// The detailed shaft lives in 0_0.tile. Match its measured roof and mechanical
+// storeys, enclosing the tile walls by about a metre during the distant handoff.
+function distantVilleMarie(horizon) {
+  const s = new Shape();
+  s.facade(pvmCross(14, 45), -8, 175.14, C.trim, 0, C.slate); // skirt meets sloping terrain
+  s.box(-17, 17, 175.14, 187.19, -10, 9, C.slate, C.snow);
+  const shaft = new THREE.Mesh(s.build(), hazeMaterial(towerMaterial(), horizon));
+  shaft.name = 'villemarie-shaft';
+  shaft.visible = false; // The gallery provides its own studio support.
+  return shaft;
 }
 
 /** A row of columns along z at x (or along x at z, if flip), with a dark gap behind them. */
@@ -353,24 +368,67 @@ function createBeacon() {
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('fade', new THREE.Float32BufferAttribute(fade, 2)); g.computeBoundingSphere();
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: { intensity: { value: 1 } },
     vertexShader: 'attribute vec2 fade; varying vec2 q; void main(){ q = fade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 q; void main(){ float v = q.x * q.x * (1.0 - q.y * q.y); gl_FragColor = vec4(vec3(.62, .68, 1.0) * v * .55, 1.0); }',
+    fragmentShader: 'uniform float intensity; varying vec2 q; void main(){ float v = q.x * q.x * (1.0 - q.y * q.y); gl_FragColor = vec4(vec3(.62, .68, 1.0) * v * .55 * intensity, 1.0); }',
   }));
   mesh.renderOrder = 2; return mesh;
 }
 
-/** Adds the landmarks of map.json to the city. Returns update(x, z, see, seconds): hides what the fog hides, turns the beacon. */
-export function createLandmarks(root, list = [], scale = 1, ground = () => 0) {
-  const material = propMaterial(); const towers = towerMaterial(); const lights = propMaterial(); lights.fog = false; const haze = hazeMaterial(); // lights that carry through the haze, and giants that show in it
-  const all = list.filter((l) => LANDMARKS[l.model]).map((l) => {
-    const far = ['cross', 'villemarie', 'clock'].includes(l.model); const giant = l.model === 'stadium' || l.model === 'olympictower'; const shape = LANDMARKS[l.model](l.ring, l.blocks).build(); const mesh = new THREE.Mesh(shape, giant ? haze : far ? lights : shape.attributes.wall ? towers : material);
-    mesh.position.set(l.x, ground(l.x, l.z) + (l.y ?? 0), l.z); mesh.rotation.y = l.turn; let beam = null;
-    if (l.model === 'chum') addHospitalEntrances(mesh,l,ground);
-    if (l.model === 'villemarie') { beam = createBeacon(); beam.position.y = 188.6; mesh.add(beam); }
-    mesh.name = l.model; root.add(mesh); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
-    return { mesh, beam, x: l.x * scale, z: l.z * scale, far: giant ? 700 : far ? 1100 : 270 * scale, least: giant || far ? 480 : 0 };
+// Keep full detail in the street tiles. Only the major silhouettes travel
+// beyond them. The shared range is in world metres, like camera position.
+export function createLandmarks(root, list = [], scale = 1, ground) {
+  const inCity = !!ground;
+  ground ??= () => 0;
+  const horizon = { value: 1e6 }; // The gallery calls no distance updates.
+  const material = propMaterial();
+  const towers = hazeMaterial(towerMaterial(), horizon);
+  const haze = hazeMaterial(propMaterial(), horizon);
+  const summit = hazeMaterial(propMaterial(), horizon, true);
+  const prominent = new Set(['cross', 'stadium', 'olympictower']);
+  const silhouettes = new Set(['clock', 'villemarie', 'sunlife', 'basilica', 'cathedral', 'habitat']);
+  const all = list.filter(l => LANDMARKS[l.model]).map(l => {
+    // The east side of the cross drops 0.5 m across the plinth. The coarse
+    // distant hillside sits another 5 m below it. Extend only its eight walls
+    // below both grades, keeping the surveyed height and gallery unchanged.
+    const footing = l.model === 'cross' && inCity ? -8 : 0;
+    const shape = LANDMARKS[l.model](l.ring, l.blocks, footing).build();
+    const paint = prominent.has(l.model) ? summit : shape.attributes.wall ? towers : silhouettes.has(l.model) ? haze : material;
+    const skyline = paint !== material;
+    const mesh = new THREE.Mesh(shape, paint);
+    mesh.position.set(l.x, ground(l.x, l.z) + (l.y ?? 0), l.z);
+    mesh.rotation.y = l.turn;
+    let beam, shaft;
+    if (l.model === 'chum') addHospitalEntrances(mesh, l, ground);
+    if (l.model === 'villemarie') {
+      shaft = distantVilleMarie(horizon);
+      beam = createBeacon();
+      beam.position.y = 188.6;
+      mesh.add(shaft, beam);
+    }
+    mesh.name = l.model;
+    root.add(mesh);
+    mesh.updateMatrix();
+    mesh.matrixAutoUpdate = false;
+    return { mesh, beam, shaft, x: l.x * scale, z: l.z * scale, skyline };
   });
-  return (x, z, see, seconds) => {
-    for (const { mesh, beam, x: lx, z: lz, far, least } of all) { mesh.visible = Math.hypot(lx - x, lz - z) < Math.max(see, least) + far; if (beam && mesh.visible) beam.rotation.y = -seconds * 0.25; }
+  return (x, z, see, seconds, range = Math.max(480, see) + 1100) => {
+    // Dense weather reduces the scene's fog distance below the normal tile range.
+    const fogFar = root.parent?.fog?.far ?? see;
+    horizon.value = fogFar < see ? fogFar : range;
+    for (const { mesh, beam, shaft, x: lx, z: lz, skyline } of all) {
+      const distance = Math.hypot(lx - x, lz - z);
+      mesh.visible = distance < (skyline ? horizon.value : see + 270 * scale);
+      if (!beam) continue;
+      if (!mesh.visible) {
+        beam.visible = shaft.visible = false;
+        continue;
+      }
+      shaft.material.opacity = THREE.MathUtils.smoothstep(distance, .55 * see, .94 * see);
+      shaft.visible = shaft.material.opacity > 0;
+      beam.rotation.y = -seconds * .25;
+      beam.material.uniforms.intensity.value = landmarkContrast(distance, see) * (1 - THREE.MathUtils.smoothstep(distance, .28 * horizon.value, .76 * horizon.value));
+      beam.visible = beam.material.uniforms.intensity.value > 0;
+    }
   };
 }

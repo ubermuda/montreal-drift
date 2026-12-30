@@ -1,6 +1,23 @@
+import {
+  ArrowLeft, ArrowRight, ArrowUpRight, Bike, Building2, CarFront, Check, ChevronDown, Church,
+  ClipboardList, Copy, Fuel, Hospital, Info, LampFloor, Landmark, Layers, LayoutGrid, LibraryBig,
+  Link2, MapPin, Milestone, Palette, RefreshCw, Route, Scan, Signpost, Store, TrafficCone,
+  TrainFront, TrainTrack, TramFront, TreeDeciduous, Trees, Volleyball, X,
+} from 'lucide';
+import { icon } from '../icons.js';
+import { browseIcons } from './browse-icons.js';
 import { startPreview, vehicleFacts } from './vehicle-details.js';
 import { choose } from './choose.js';
-import { dimensions, starter, statuses } from './registry-filters.js';
+import { dimensions, gameState, starter, statuses } from './registry-filters.js';
+
+const categoryIcons = {
+  BIXI:Bike, 'Building leads':ClipboardList, Buildings:Building2, Churches:Church,
+  Crossings:TrafficCone, 'Cycling segments':Route, Footprints:Scan, 'Fuel stations':Fuel,
+  Hospitals:Hospital, Landmarks:Landmark, Métro:TrainFront, Museums:Palette,
+  'Outdoor sites':TreeDeciduous, Parks:Trees, 'Public libraries':LibraryBig, 'Railway tracks':TrainTrack,
+  REM:TramFront, 'Road surfaces':Layers, Signs:Signpost, Sports:Volleyball, Storefronts:Store,
+  'Street furniture':LampFloor, Streets:Milestone, Vehicles:CarFront,
+};
 
 const repo = 'https://github.com/ubermuda/montreal-drift';
 const tracker = repo + '/blob/main/docs/landmarks/registry.md';
@@ -10,88 +27,97 @@ const number = n => n.toLocaleString('en-CA');
 
 for (const link of document.querySelectorAll('.game')) link.href = import.meta.env.DEV ? './city.html' : './';
 
+browseIcons();
+$('about').prepend(icon(Info));
+$('share').prepend(icon(Link2,18));
+$('prev').prepend(icon(ArrowLeft));
+$('next').append(icon(ArrowRight));
+dialog.querySelector('.close').append(icon(X,21));
+for (const a of document.querySelectorAll('.guide, footer a')) a.append(icon(ArrowUpRight,14));
+document.querySelector('.advanced summary').prepend(icon(ChevronDown));
+
 function element(tag, text, cls) {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
   if (cls) node.className = cls;
   return node;
 }
-function button(text, click, cls) {
+function button(text, click, cls, glyph) {
   const b = element('button',text,cls);
+  if (glyph) b.prepend(icon(glyph));
   b.onclick = click;
   return b;
 }
-function link(text, url, cls) {
+function link(text, url, cls, glyph) {
   const a = element('a',text,cls);
+  if (glyph) a.prepend(icon(glyph));
   a.href = url;
   return a;
 }
-function badge(status) {
-  const label = element('span',status,'badge');
-  label.style.setProperty('--tone',statuses[status][0]);
+function driveAction(row) {
+  const { label, href, hint } = row.drive;
+  if (!href) return element('span',label,'no-drive');
+  const action = link(label,href,'drive-link');
+  action.prepend(icon(href.includes('?find=') ? MapPin : CarFront));
+  action.title = hint;
+  action.setAttribute('aria-label',label+' · '+(row.tenant || row.name)+'. '+hint);
+  return action;
+}
+function badge(row) {
+  const state = gameState(row);
+  const label = element('span',state,'badge');
+  label.dataset.state = state;
   label.prepend(element('i','','dot'));
   return label;
 }
+function disclosure(title,...children) {
+  const node = element('details','','more');
+  const summary = element('summary',title);
+  summary.prepend(icon(ChevronDown));
+  node.append(summary,...children);
+  return node;
+}
 async function copy(trigger,text) {
-  const last = trigger.lastChild;
-  const label = last.textContent;
+  const original = [...trigger.childNodes];
   try {
     await navigator.clipboard.writeText(text);
-    last.textContent = 'Copied!';
+    trigger.replaceChildren(icon(Check), 'Copied!');
     trigger.disabled = true;
-    setTimeout(() => { last.textContent = label; trigger.disabled = false; },1600);
+    setTimeout(() => { trigger.replaceChildren(...original); trigger.disabled = false; },1600);
   } catch {
     window.prompt('Copy this text',text);
   }
 }
 
 const worker = new Worker(new URL('./registry-worker.js',import.meta.url), { type:'module' });
-function init({summary:{counts,categories,models,areas,businesses,pilot},notes}) {
+function init({summary:{states,categories,areas,businesses,pilot},notes}) {
   for (const note of notes.filter(note => note.includes('unavailable') || note.startsWith('Could not load'))) {
     $('workspace').before(element('p',note,'notice'));
   }
-  const section = stats => stats.game ? 'Status · In game / tracked' : stats.ready ? 'Status · Ready / tracked' : 'For review';
-  const groups = [...categories].sort((a,b) => Number(!!b[1].game)-Number(!!a[1].game)
-    || b[1].ready-a[1].ready || b[1].total-a[1].total);
-  const statusButtons = new Map(), categoryButtons = new Map();
+  const groups = [...categories].sort(([a],[b]) => a.localeCompare(b,'fr'));
+  const categoryButtons = new Map(), renderButtons = new Map(), statusButtons = new Map();
   let state, request = 0, timer, focusResults = false;
-  const groupLabel = ({game,ready,total}) => (game || ready ? number(game || ready) + ' / ' : '') + number(total);
-  $('totals').textContent = 'Gallery · ' + number(models.game) + ' in game · ' + number(models.preview) + ' preview only';
-  $('bar').title = 'Gallery models in game and preview only';
-  for (const [status,n] of [['In game',models.game],['Preview only',models.preview]]) {
-    const segment = element('i');
-    segment.style.flex = n;
-    segment.style.setProperty('--tone',statuses[status][0]);
-    if (n) $('bar').append(segment);
+  $('totals').textContent = number(states.Modelled || 0)+' modelled · '+number(states.Procedural || 0)+' procedural';
+  for (const key of ['', 'Modelled','Procedural']) {
+    const b = button(key || 'All',() => change({render:key}));
+    renderButtons.set(key,b);
+    $('render').append(b);
   }
-  for (const [status,n] of Object.entries(counts)) {
-    const b = button(status,() => change({status:state.status === status ? '' : status}));
-    b.style.setProperty('--tone',statuses[status][0]);
-    b.prepend(element('i','','dot'));
-    b.append(element('b',number(n)));
-    b.title = statuses[status][1];
+  const labels = { Ready:'Ready to model', Claimed:'Claimed', Site:'Other places', Research:'Needs research' };
+  $('statuses').append(element('span','For contributors'));
+  for (const status of ['Ready','Claimed']) {
+    const b = button(labels[status],() => change({status:state.status === status ? '' : status}));
     statusButtons.set(status,b);
     $('statuses').append(b);
   }
-  let heading;
   for (const [category,stats] of [['',null],...groups]) {
     const b = button('',() => change({category}));
     categoryButtons.set(category,b);
-    if (stats && heading !== section(stats)) {
-      heading = section(stats);
-      $('categories').append(element('h3',heading));
-    }
     $('categories').append(b);
-    if (!stats) { b.textContent = 'All categories'; continue; }
     const line = element('span','','line');
-    line.append(element('span',category || 'All categories'),element('small',groupLabel(stats)));
+    line.append(icon(categoryIcons[category] ?? LayoutGrid),element('span',category || 'All categories'));
+    if (stats) line.append(element('small',number(stats.total)));
     b.append(line);
-    b.setAttribute('aria-label',category + ' · ' + section(stats) + ' · ' + groupLabel(stats));
-    if (!stats.game && !stats.ready) continue;
-    const bar = element('i','',stats.game ? '' : 'ready'), fill = element('span');
-    fill.style.width = (100*(stats.game || stats.ready) / stats.total) + '%';
-    bar.append(fill);
-    b.append(bar);
   }
   const categorySelect = choose($('category'),'Category',[['','All categories'],...groups.map(([k]) => [k,k])],'',category => change({category}));
   const areaSelect = choose($('area'),'Area',[['','All areas'],...areas.map(k => [k,k])],'',area => change({area}));
@@ -100,11 +126,10 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
   const optionsByKey = {...dimensions};
   if (businesses.length) {
     $('business').hidden = false;
-    optionsByKey.business = ['Business type',...businesses];
-  }
-  for (const [key,[label,...options]] of Object.entries(optionsByKey)) {
-    const choices = [['',label],...options.map(value => [value,key==='business' ? value : label+' · '+value])];
-    selectors[key] = choose($(key),label,choices,'',value => change({[key]:value}));
+    const label = 'Business type';
+    optionsByKey.business = [label,...businesses];
+    const choices = [['',label],...businesses.map(value => [value,value])];
+    selectors.business = choose($('business'),label,choices,'',business => change({business}));
   }
 
   const pilotButtons = new Map();
@@ -122,7 +147,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     const valid = (key,set) => set.has(params.get(key)) ? params.get(key) : '';
     const filters = {};
     for (const [key,options] of Object.entries(optionsByKey)) filters[key] = valid(key,new Set(options.slice(1)));
-    return { ...filters, q:params.get('q') || '', status:valid('status',statusButtons), area:valid('area',new Set(areas)),
+    return { ...filters, q:params.get('q') || '', render:valid('render',renderButtons), status:valid('status',new Set(Object.keys(statuses))), area:valid('area',new Set(areas)),
       pilot:valid('pilot',pilotButtons), category:valid('category',categories), page:Math.max(1,parseInt(params.get('page'),10)||1), id:params.get('id') || '',
       component:params.get('id') ? params.get('component') || '' : '' };
   }
@@ -148,17 +173,18 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     place.append(button(row.tenant || row.name,open));
     const address = row.address === row.name ? '' : row.address;
     const sign = row.tenant && row.tenant!==row.name ? 'Game sign · '+row.name : '';
-    const subtitle = [row.french !== row.name && row.french,row.role,row.pilot && 'Saint-Denis · '+row.kind,address,sign,row.businessType,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
+    const subtitle = [row.french !== row.name && row.french,row.role,row.pilot && 'Saint-Denis · '+row.kind,address,sign,row.businessType].filter(Boolean).join(' · ');
     if (subtitle) place.append(element('p',subtitle,'location'));
     const area = element('span',[row.category,row.churchUse,row.area].filter(Boolean).join(' · '),'area');
-    const action = row.slug ? link('Preview ↗','./preview.html?building='+encodeURIComponent(row.slug),'action')
-      : button(row.status==='Ready' ? 'Start →' : 'Details →',open,'action');
+    const action = row.slug ? link('Preview','./preview.html?building='+encodeURIComponent(row.slug),'action',ArrowUpRight)
+      : button('Details',open,'action',ArrowRight);
     action.setAttribute('aria-label',action.textContent + ' ' + (row.tenant || row.name));
     const meta = element('div','','meta');
-    meta.append(badge(row.status));
-    if (row.fidelity) meta.append(element('span',row.fidelity === 'Unknown' ? 'Fidelity unknown' : row.fidelity));
-    if (row.presence && row.presence !== row.status) area.append(element('small','Presence · '+row.presence));
-    item.append(place,area,meta,action);
+    meta.append(badge(row));
+    const links = element('div','','row-links');
+    links.append(action);
+    if (row.drive.label !== gameState(row)) links.append(driveAction(row));
+    item.append(place,area,meta,links);
     return item;
   }
   function show(method='replaceState') {
@@ -167,8 +193,10 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
       if (select.value !== state[key]) select.set(state[key]);
       $(key).classList.toggle('active',!!state[key]);
     }
-    const applied = [state.status, pilotLabels[state.pilot]];
-    for (const key of Object.keys(selectors)) {
+    for (const [key,b] of renderButtons) b.setAttribute('aria-pressed',String(key===state.render));
+    // Older shared URLs still apply their original inventory filters.
+    const applied = [labels[state.status] || state.status, pilotLabels[state.pilot]];
+    for (const key of Object.keys(optionsByKey)) {
       if (state[key]) applied.push(optionsByKey[key][0] + ' · ' + state[key]);
     }
     $('applied').textContent = applied.filter(Boolean).join(' / ');
@@ -195,30 +223,15 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     if (!detail && state.id) {
       dialog.dataset.entry = state.id;
       modal('Entry unavailable',element('p','This entry is missing from the loaded inventory. Check the ID or retry when connected.'),
-        element('code',state.id),button('Retry',() => location.reload(),'primary'));
+        element('code',state.id),button('Retry',() => location.reload(),'primary',RefreshCw));
     }
     save('replaceState');
     const label = state.business || state.category || pilotLabels[state.pilot] || 'All categories';
     $('count').textContent = label + ' · ' + number(count) + (count===1 ? ' result' : ' results');
-    const hints = {
-      Vehicles:'Search in English or French. Select a vehicle to inspect its model and compare default handling estimates.',
-      Footprints:'Each outline is a candidate. Verify the map geometry and check adjoining parts before claiming.',
-      Streets:'Records group streets by name. Describe the exact segment and both approaches in your issue.',
-      'Building leads':'These leads may refer to a tenant, a shared footprint or a former building.',
-      Crossings:'Check the bridge, approaches and separate road levels. A crossing can already carry traffic.',
-      Storefronts:'Business names come from source records. Game signs are fictional. Check current occupancy before starting.',
-      'Railway tracks':'Search by name, operator, track ID, bridge or tunnel. Each result represents a mapped line. Use Presence to check game coverage.',
-      'Cycling segments':'Each result represents one municipal segment. A route can include many segments. Search a street, REV, winter or a facility type.',
-      BIXI:'Station data comes from a snapshot. Dock shapes and orientation may be estimates.',
-    };
-    const hint = state.pilot ? 'Sherbrooke to Jean-Talon, nearby cross streets and residential blocks. Use Presence to filter out unplaced records.'
-      : state.business === 'Banks and ATMs' ? 'Search for a bank, caisse, ATM or guichet. Select In game under Presence to find fictional signs.'
-      : state.business ? 'Check business records and current occupancy. One address can have several tenants.'
-      : state.status ? statuses[state.status][1] : hints[state.category];
-    $('hint').textContent = state.confidence
-      ? 'At least one component has this accuracy rating. Other parts may differ.'
-      : hint || 'Open More filters and choose Ready to find a starting point.';
-    $('clear').hidden = !state.pilot && !state.q && !state.status && !state.category && !state.area && !Object.keys(selectors).some(k=>state[k]);
+    $('hint').textContent = state.status==='Ready' ? 'Open Details, then Contribute for the starter command.' :
+      state.status==='Claimed' ? 'Open Details, then Contribute to see who claimed the work.' :
+      state.business==='Banks and ATMs' ? 'Search by institution or game sign.' : '';
+    $('clear').hidden = !state.render && !state.pilot && !state.q && !state.status && !state.category && !state.area && !Object.keys(optionsByKey).some(k=>state[k]);
     $('list').replaceChildren(...rows.map(rowView));
     $('empty').hidden = count > 0;
     $('page').textContent = state.page + ' / ' + pages;
@@ -269,20 +282,12 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     }
     return list;
   }
-  function assessment(row) {
-    const facts = element('dl','','facts');
-    for (const [label,value] of [['Status',badge(row.status)],['Presence',row.presence],['Fidelity',row.fidelity]]) {
-      const pair = element('div'), dd = element('dd');
-      dd.append(value || 'Unknown');
-      pair.append(element('dt',label),dd);
-      facts.append(pair);
-    }
-    return facts;
-  }
   function components(row) {
-    const parts = element('section','','parts');
-    parts.append(element('h3','Component accuracy'));
-    if (!row.components?.length) parts.append(element('p','No components assessed yet.','quiet'));
+    const parts = disclosure('Sources and details',references(row.sources));
+    parts.classList.add('parts');
+    if (Number.isFinite(row.x) && Number.isFinite(row.z) && (row.x || row.z) && !row.address.startsWith('x ')) {
+      parts.append(element('p','Game coordinates · x ' + row.x + ', z ' + row.z));
+    }
     for (const part of row.components || []) {
       const article = element('article');
       article.dataset.component = part.id;
@@ -290,17 +295,19 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
         const url = new URL(location.href);
         url.searchParams.set('component',part.id);
         copy(e.currentTarget,url.href);
-      });
+      },'',Link2);
       const footer = element('div','','part-links');
       footer.append(element('small','Component ID · '+part.id),share);
       const tag = element('span',part.confidence,'confidence');
       tag.dataset.confidence = part.confidence;
       const title = element('div','','line');
       title.append(element('h4',part.name),tag);
-      article.append(title,element('p','Fidelity · '+part.fidelity,'quiet'),references(part.evidence),
-        attribution(part.contributors,'component'),footer);
+      article.append(title,references(part.evidence));
+      if (part.contributors?.length) article.append(attribution(part.contributors,'component'));
+      article.append(footer);
       parts.append(article);
     }
+    parts.append(element('p','Entry ID · '+row.id,'quiet'));
     return parts;
   }
   function dateText(value) {
@@ -337,6 +344,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
       };
       worker.postMessage({station:row.id},[port2]);
     });
+    check.prepend(icon(RefreshCw));
     station.append(check,report);
     return station;
   }
@@ -352,14 +360,18 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     const note = row.kind==='player'
       ? 'Player defaults before tuning. Grip and sturdiness use the default settings as 1×.'
       : 'Grip and sturdiness use the sedan as 1×. Traffic may drive below its top speed.';
-    body.push(element('p',[row.french!==row.name && row.french,row.role,row.status].filter(Boolean).join(' · ')),
+    body.push(element('p',[row.french!==row.name && row.french,row.role].filter(Boolean).join(' · ')),
       viewer,element('h3','Gameplay estimates'),facts,element('p',note,'quiet'));
     return viewer;
   }
   function details(row) {
-    const body = [];
+    const body = [badge(row)];
     const viewer = row.category === 'Vehicles' && vehicleDetails(row,body);
-    if (!viewer) body.push(element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')),assessment(row));
+    if (!viewer) body.push(element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')));
+    const destination = element('div','','destination');
+    destination.append(driveAction(row));
+    if (row.drive.hint) destination.append(element('small',row.drive.hint));
+    if (row.drive.label !== gameState(row)) body.push(destination);
     const source = row.provenance;
     if (row.relatedSites || row.sportsCount) {
       const related = element('div','','actions');
@@ -421,46 +433,44 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     if (source?.station_id != null) {
       body.push(stationInfo(row));
     }
-    if (row.status!=='In game' && row.status!=='Preview only') body.push(element('p',statuses[row.status][1]));
-    if (row.x !== null && row.z !== null && !row.address.startsWith('x ')) {
-      body.push(element('p','Game coordinates · x ' + row.x + ', z ' + row.z));
-    }
-    if (row.status==='Claimed' && row.owner) body.push(element('p','Claimed by '+row.owner));
+    const contribute = disclosure('Contribute');
     const actions = element('div','','actions');
     if (row.slug) {
-      actions.append(link('Open in 3D ↗','./preview.html?building='+encodeURIComponent(row.slug),'primary'));
-    } else if (row.status==='In game') {
-      if (!viewer) body.push(element('p','This feature is part of the city scene. Look for it in the game near the listed area.'));
-      actions.append(link('Open game ↗',document.querySelector('.game').href,'primary'));
-    } else {
+      actions.append(link('Open in 3D','./preview.html?building='+encodeURIComponent(row.slug),'primary',ArrowUpRight));
+    } else if (viewer) {
+      actions.append(link('Open game',document.querySelector('.game').href,'primary',ArrowUpRight));
+    } else if (row.status!=='In game') {
+      if (row.status==='Claimed') contribute.append(element('p','Claimed by '+row.owner));
       const site = (row.pilot && !row.query) || row.status==='Site' || /^(bixi|store):/.test(row.id);
       const query = new URLSearchParams({ q:'is:open "' + (row.tenant || row.name) + '"' });
-      body.push(link('Check open issues and pull requests ↗',repo+'/issues?'+query));
+      contribute.append(link('Check open issues and pull requests',repo+'/issues?'+query,'',ArrowUpRight));
       if (!site && row.query && (row.status==='Ready' || row.query.startsWith('fp:'))) {
         const command = starter(row.query);
-        body.push(element('p','Run this from the project folder after npm install. Check the footprint and survey stairs, ramps and changes in level.'),element('code',command));
-        actions.append(button('Copy command',e => copy(e.currentTarget,command)));
+        contribute.append(element('p','Run this from the project folder after npm ci. Check the footprint and survey stairs, ramps and changes in level.'),element('code',command));
+        contribute.append(button('Copy command',e => copy(e.currentTarget,command),'',Copy));
       }
       if (row.status!=='Claimed') {
         const address = [...new Set([row.tenant || row.name,row.address].filter(Boolean))].join(' — ');
         const reference = 'Compendium entry ' + row.id + '\nhttps://montreal-drift.pages.dev/compendium?id=' + encodeURIComponent(row.id);
         const issue = site ? { title:'Site: '+(row.tenant || row.name), body:address+'\n\n'+reference+'\n\nProposed scope and site references:\n' }
           : { template:'building.yml', title:'Building: '+row.name, address, why:reference+'\n\nSite details and references:\n' };
-        body.push(element('p','Submit the issue to discuss scope. To record a claim, update the existing lead or add a generated site ID to the claims table in a pull request. Use one method per site.'));
-        body.push(link('How to record a claim ↗',tracker+'#reserve-work'));
-        actions.prepend(link(site ? 'Discuss site ↗' : 'Claim on GitHub ↗',repo+'/issues/new?'+new URLSearchParams(issue),'primary'));
+        if (row.category==='Streets') contribute.append(element('p','Include both cross streets and the sides you plan to cover.'));
+        contribute.append(link(site ? 'Discuss site' : 'Claim on GitHub',repo+'/issues/new?'+new URLSearchParams(issue),'primary',ArrowUpRight),
+          link('How to record a claim',tracker+'#reserve-work','',ArrowUpRight));
       }
     }
-    actions.append(button('Copy link',e => copy(e.currentTarget,location.href)));
-    body.push(actions,components(row),element('h3','Object contributors'),attribution(row.contributors,'object'),
-      element('h3','Sources'),references(row.sources),element('p','Entry ID · '+row.id,'quiet'),
-      link('Contribution guide ↗',document.querySelector('.guide').href));
+    actions.append(button('Copy link',e => copy(e.currentTarget,location.href),'',Link2));
+    body.push(actions);
+    if (row.contributors?.length) body.push(element('h3','Contributors'),attribution(row.contributors,'object'));
+    body.push(components(row));
+    if (contribute.childElementCount>1) body.push(contribute);
     dialog.dataset.entry = row.id;
     modal(row.tenant || row.name,...body);
     if (viewer) stopPreview = startPreview(viewer,row.kind);
     if (state.component) {
       const target = [...dialog.querySelectorAll('[data-component]')].find(node => node.dataset.component===state.component);
       if (target) {
+        target.closest('details').open = true;
         target.classList.add('selected');
         target.scrollIntoView({block:'nearest'});
       } else $('details').prepend(element('p','The linked component is unavailable. Showing its object.','notice'));
@@ -468,17 +478,12 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
   }
   $('about').onclick = () => {
     delete dialog.dataset.entry;
-    const items = groups.map(([category,stats]) => {
-      const item = element('article');
-      item.append(element('h4',category+' · '+number(stats.total)+' tracked'),
-        element('p',section(stats)+' · '+groupLabel(stats),'quiet'),
-        element('p',number(stats.present)+' present in game, including '+number(stats.procedural)+' procedural','quiet'));
-      return item;
-    });
-    modal('How we count',element('p','This is a working inventory. Counts describe tracked entries, including separate entrances and unverified leads. They cannot measure how much of Montréal is complete.'),
-      element('p','Status tracks contribution work. Presence tells you where an object appears. Fidelity describes how it was modelled. A procedural storefront can be visible in the game while its business record still needs research.'),
-      element('p','Component accuracy filters for any matching part. A confirmed detail does not verify the whole object. Unknown means we lack an assessment.'),
-      ...notes.map(note=>element('p',note)),link('Data sources and credits ↗',tracker),element('h3','Coverage by category'),...items);
+    modal('How we count',
+      element('p','Modelled places have individually designed features. Procedural places use shared rules to generate their appearance. Both can include estimates.'),
+      element('p','A modelled shopfront can sit on a procedural building. Each entrance, shop or vehicle type can have its own entry.'),
+      element('p','Preview only means the model is in the gallery. Not in game means the feature is absent. Unconfirmed means we cannot verify whether it appears.'),
+      disclosure('Coverage and sources',...notes.map(note=>element('p',note))),
+      link('Data sources and credits',tracker,'',ArrowUpRight));
   };
   function dismiss() {
     // Clear the ID before a new search can issue a request with the old selection.
@@ -490,7 +495,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
   dialog.oncancel = e => { e.preventDefault(); dismiss(); };
   $('search').oninput = e => change({ q:e.target.value },'replaceState');
   $('share').onclick = e => copy(e.currentTarget,location.href);
-  $('clear').onclick = () => { change({q:'',pilot:'',status:'',category:'',area:'',presence:'',fidelity:'',confidence:'',business:''}); $('search').focus(); };
+  $('clear').onclick = () => { change({q:'',render:'',pilot:'',status:'',category:'',area:'',presence:'',fidelity:'',confidence:'',business:''}); $('search').focus(); };
   function turn(delta) {
     focusResults = true;
     change({page:state.page+delta});
@@ -506,7 +511,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
 }
 function failed() {
   $('totals').textContent = 'Could not load the inventory.';
-  $('about').textContent = 'Retry';
+  $('about').replaceChildren(icon(RefreshCw), 'Retry');
   $('about').onclick = () => location.reload();
 }
 worker.onerror = failed;

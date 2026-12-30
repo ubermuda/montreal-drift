@@ -151,16 +151,18 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
         const guide = isPanet ? 'docs/panet/README.md' : 'docs/viau/README.md';
         const block = isPanet ? 'Rue Panet · René-Lévesque Est à Sainte-Catherine Est' : 'MTL-80 · Îlot Viau';
         row.status = 'In game';
+        row.customModel = true;
         row.query = '';
         row.sources = [...row.sources,guide];
+        row.sources.push(guide.replace('README.md','survey.md#')+id.split(':')[2]);
         if (site.style === 'tower') row.name = 'Clocher de Saint-Pierre-Apôtre · rue de la Visitation';
         if (site.style === 'bo') row.name = 'Bō · '+row.name;
         row.components = [footprint.components[0], {
           id:'facade',name:block+' · façade et toiture',fidelity:'Procedural',confidence:'Estimated',
-          evidence:[guide,site.style+' · '+site.floors+' estimated levels. Materials and openings are illustrative.'],contributors:[],
+          evidence:[row.sources.at(-1),site.style+' · '+site.floors+' estimated levels. Materials and openings are illustrative.'],contributors:[],
         },{
           id:'threshold',name:'Seuil et accès',fidelity:'Procedural',confidence:'Estimated',
-          evidence:[guide,site.style==='church' ? 'Entrance via the tower on rue de la Visitation.' : site.steps+' estimated steps from local terrain.'],contributors:[],
+          evidence:[row.sources.at(-1),site.flight && site.flight !== 'none' ? site.steps+' estimated lower steps and 20 estimated upper risers.' : site.flights ? 'Estimated risers by flight · '+site.flights.join(' / ') : site.style==='church' ? 'Entrance via the tower on rue de la Visitation.' : site.steps+' estimated steps from local terrain.'],contributors:[],
         }];
       }
       if (linked) {
@@ -250,12 +252,12 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   const notes = [
     ...pilotNotes,
     available.toLocaleString('en-CA')+' exterior footprints on '+header.counts.tiles.toLocaleString('en-CA')+' tiles. Excludes courtyards, duplicates, built-ins, missing blocks and '+coveredCount+' covered or partly covered outlines. A building may span several footprints.',
-    'Presence describes what appears on the driving map. A procedural building can be ready for a model. Evidence and estimates apply to individual components. Claims do not establish authorship.',
+    'Evidence and estimates apply to individual components. Claims do not establish authorship.',
     'Footprint queries select map geometry. Verify doors, site boundaries and terrain. Addresses are sample points. Map areas use the nearest label, not legal boundaries.',
     'Parks include municipal records and historical leads. Map points are estimates. Coverage in neighbouring municipalities is partial. Individual sports fields and amenities can share a park.',
     'Historical leads can share a building. GPS matches and unique address hints are combined where possible. Unmatched leads need research.',
     'Gallery entries count individual transit entrances and separate off-map previews. Storefronts count shops, not walls or all possible tenants.',
-    'Streets group identical GPS names. Crossings group connected bridge paths. Site means the visual work needs review, even where a road or deck is drivable.',
+    'Streets group identical GPS names. Crossings group connected bridge paths. A road or deck can be drivable even when its appearance is unconfirmed.',
     '© OpenStreetMap contributors (ODbL), Ville de Montréal (CC BY 4.0), Natural Resources Canada. See the data guide for sources and scope.'
   ];
   if (hospitals.length) notes.push(hospitals.length+' hospital records include a campus, facilities, long-term care and a pavilion. Selected Montréal installations from MSSS M02 (CC BY 4.0) and MUHC. Locations are estimates. Entrance addresses do not imply visible doors or current services.');

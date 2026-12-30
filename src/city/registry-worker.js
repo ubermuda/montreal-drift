@@ -3,8 +3,9 @@ import { prepare, results } from './registry-filters.js';
 
 const perPage = 24;
 async function start() {
-  const { rows, notes } = await loadRegistry();
+  const { rows, notes, drive } = await loadRegistry();
   const data = prepare(rows);
+  const present = row => row && { ...row, drive:drive(row) };
   let previous, matches;
   self.onmessage = async ({data:state,ports}) => {
     // Only an explicit button click supplies this port. Never let shared
@@ -21,7 +22,7 @@ async function start() {
       }
       return;
     }
-    const key = JSON.stringify([state.q,state.status,state.category,state.area,state.presence,state.fidelity,state.confidence,state.business,state.pilot]);
+    const key = JSON.stringify([state.q,state.render,state.status,state.category,state.area,state.presence,state.fidelity,state.confidence,state.business,state.pilot]);
     if (previous !== key) {
       matches = results(data,state);
       previous = key;
@@ -30,7 +31,7 @@ async function start() {
     const page = Math.min(pages,state.page);
     const start = (page-1)*perPage;
     self.postMessage({ request:state.request, pages, page, count:matches.length,
-      rows:matches.slice(start,start+perPage), detail:data.byId.get(state.id) });
+      rows:matches.slice(start,start+perPage).map(present), detail:present(data.byId.get(state.id)) });
   };
   self.postMessage({ summary:data.summary, notes });
 }

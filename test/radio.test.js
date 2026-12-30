@@ -19,11 +19,9 @@ function setup() {
   return { player, audio, active };
 }
 
-test('radio only accepts local files and waits for play', () => {
+test('local picker only accepts local files and waits for play', () => {
   const { player, audio, active } = setup();
   assert.equal(player.add('Bad', ['remote.mp3', new File([], 'list.m3u8')]), false);
-  player.toggle();
-  player.step(1);
   player.add('  Jazz ', [file('a'), file('b')]);
   assert.equal(player.station.name, 'Jazz');
   player.step(-1);
@@ -37,7 +35,7 @@ test('radio only accepts local files and waits for play', () => {
   assert.equal(active.size, 0);
   assert.equal(player.station.name, 'Station 2');
   player.toggle();
-  player.select(0);
+  player.select(player.stations.findIndex(s => s.name === 'Jazz'));
   assert.equal(audio.src, 'blob:a.wav');
   player.remove();
   assert.equal(active.size, 0);
@@ -89,4 +87,90 @@ test('local volume uses the tuning default, supports independent mute and honour
   assert.deepEqual(audio, { volume: .25, muted: true });
   applyVolume(audio, 0, false);
   assert.equal(audio.muted, true);
+});
+
+test('live tuning waits for play, cycles while active, stops and releases the stream', () => {
+  const { player, audio } = setup();
+  assert.equal(player.station.name, 'Old Forge Global');
+  player.remove();
+  player.step(-1);
+  assert.equal(audio.src, undefined);
+  player.toggle();
+  assert.equal(audio.crossOrigin, undefined);
+  assert.equal(audio.src, 'https://radio.oldforge.tech/listen/minimal/radio.mp3');
+  assert.equal(player.connecting, true);
+  audio.readyState = 4;
+  audio.onplaying();
+  assert.equal(player.connecting, false);
+  for (const id of ['global', 'piano', 'dub', 'minimal']) {
+    player.step(1);
+    assert.equal(audio.src, 'https://radio.oldforge.tech/listen/' + id + '/radio.mp3');
+  }
+  player.toggle();
+  assert.equal(audio.src, '');
+  player.step(1);
+  assert.equal(audio.src, '');
+  player.dispose();
+});
+
+test('live timeout, disconnect and retry never auto-reconnect or start a stream from files', t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const { player, audio, active } = setup();
+  player.toggle();
+  t.mock.timers.tick(15000);
+  assert.match(player.error, /15 seconds/);
+  assert.equal(audio.src, '');
+  player.toggle();
+  audio.readyState = 4;
+  audio.onplaying();
+  t.mock.timers.tick(20000);
+  assert.equal(player.playing, true);
+  audio.ended = true;
+  audio.onended();
+  assert.equal(player.playing, false);
+  assert.match(player.error, /stream ended/);
+  player.add('Mix', [file('local')]);
+  player.toggle();
+  assert.equal(active.size, 1);
+  player.select(0);
+  assert.equal(active.size, 0);
+  assert.equal(audio.src, '');
+  assert.equal(player.playing, false);
+});
+
+test('browser media failures give specific recovery steps without guessing region or HTTP status', () => {
+  const { player, audio } = setup();
+  for (const [code, message] of [[1, /interrupted/], [2, /Network error/], [3, /decode/], [4, /source/], [0, /Couldn’t play this stream/]]) {
+    player.toggle();
+    assert.equal(player.error, '');
+    audio.error = { code, message: 'HTTP 451' };
+    audio.paused = true;
+    audio.onpause();
+    audio.onerror();
+    assert.match(player.error, message);
+    assert.doesNotMatch(player.error, /451|UK|region|legal|CORS/);
+    assert.equal(player.playing, false);
+    assert.equal(player.connecting, false);
+    assert.equal(audio.src, '');
+    assert.equal(audio.crossOrigin, undefined);
+  }
+});
+
+test('play rejections identify blocked playback, and successful retries clear local errors', async () => {
+  const { player, audio } = setup();
+  const play = audio.play;
+  audio.play = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+  player.toggle();
+  await Promise.resolve();
+  assert.match(player.error, /Allow audio/);
+  player.add('Mix', [file('local')]);
+  audio.play = () => Promise.reject(new DOMException('', 'NotSupportedError'));
+  player.toggle();
+  await Promise.resolve();
+  assert.match(player.error, /track or format/);
+  audio.play = play;
+  player.toggle();
+  assert.equal(player.error, '');
+  assert.equal(player.playing, true);
+  player.dispose();
 });

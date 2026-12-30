@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { assembleRegistry } from '../src/city/contribution-rows.js';
 import { loadOutdoorInventory } from '../src/city/outdoor-rows.js';
 import parks from '../src/city/park-index.json' with { type:'json' };
-import { prepare, results } from '../src/city/registry-filters.js';
+import { gameState, prepare, results } from '../src/city/registry-filters.js';
 
 const outdoors = readFileSync('docs/landmarks/outdoors.tsv','utf8');
 const input = {
@@ -84,6 +84,7 @@ test('installed outdoor supplements conform to the worker contract', async () =>
   const data = prepare(registry.rows);
   const park = data.byId.get('lead:L678');
   assert.equal(park.presence,'In game');
+  assert.equal(gameState(park),'Modelled');
   assert.equal(park.relatedSites.length,2);
   assert.ok(park.components.some(c => c.id === 'bridges'));
   assert.ok(park.components.some(c => c.id === 'terrain'));

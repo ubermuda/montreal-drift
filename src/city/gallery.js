@@ -1,3 +1,6 @@
+import { ArrowUpRight, Box, CarFront, DoorOpen, Footprints } from 'lucide';
+import { browseIcons } from './browse-icons.js';
+import { icon } from '../icons.js';
 import { choose } from './choose.js';
 import { driveURL } from './drive.js';
 import { PREVIEWS } from './registry.js';
@@ -6,6 +9,10 @@ import { createGalleryRenderer } from './gallery-renderer.js';
 
 const $ = selector => document.querySelector(selector);
 for (const link of document.querySelectorAll('.game')) link.href = import.meta.env.DEV ? './city.html' : './';
+browseIcons();
+const template = $('template').content;
+template.querySelector('.open').append(icon(ArrowUpRight, 14));
+template.querySelector('.drive').prepend(icon(CarFront, 15));
 const search = $('input');
 const fold = text => text.toLowerCase().normalize('NFD').replaceAll('œ','oe').replace(/[^a-z0-9]/g,'');
 const labels = { inset:'Integrated entrance', isolated:'Preview only', replace:'Station building', addition:'Surface structure' };
@@ -50,7 +57,7 @@ async function start() {
 
   for (const entry of entries) {
     const { info, slug, kind: category, aliases = [] } = entry;
-    const node = $('template').content.firstElementChild.cloneNode(true);
+    const node = template.firstElementChild.cloneNode(true);
     const image = node.querySelector('img');
     const link = node.querySelector('.open');
     const picture = node.querySelector('.picture');
@@ -80,7 +87,7 @@ async function start() {
     }
     buttons.forEach((label,i) => {
       const button = document.createElement('button');
-      button.textContent = label;
+      button.append(icon(i === 0 ? Box : info.doors ? DoorOpen : Footprints, 14), label);
       button.onclick = () => { if (i !== card.view) { select(i); request(card); } };
       views.append(button);
     });

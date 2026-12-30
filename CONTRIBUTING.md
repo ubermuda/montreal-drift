@@ -1,5 +1,17 @@
 # Adding to the city
 
+Working with a coding agent? Follow the [agent checklist](CONTRIBUTING-agents.md) from checkout through cleanup.
+
+[Choose a task anywhere in the city](docs/contribute-city.md) for examples, focused tests and ways to help without coding.
+
+First time here? [Try a model locally](#try-a-model-locally), then [find and claim a place](#find-and-claim-a-place).
+Choose [one building](#a-building), [a street block](#a-street-block), [a texture](#a-texture) or [a game change](#a-game-change).
+Finish with [checks and a pull request](#checks-and-a-pull-request).
+
+## Businesses and storefronts
+
+[Find, add or correct a business](docs/businesses.md) before drawing its sign. Check the existing branch ID, address and unit. A shop can share a building or move while the walls stay put. Keep public names in the Compendium and GPS. For a visible storefront, review the actual entrance at street level and invent a fictional sign in plain letters.
+
 ## Review every requested frontage
 
 **Before modelling a specific building or street, inspect Google Street View or comparable street-level photos of each actual frontage.** For a street, cover both sides of the requested segment, including corner returns. Match the storeys, roofline, materials, windows, entrances and changes in grade to what you see.
@@ -9,22 +21,79 @@
 - If a view is blocked or missing, try another angle, date or photo source. List any remaining gaps and ask for photos of those façades. Leave generic façades unverified. Maps, descriptions and neighbouring buildings alone cannot establish their appearance.
 - Use reference images only for observation. Never turn them into textures. Compare each game screenshot with the real view from the same position and direction. Screenshots are for quality checks only.
 
+## Try a model locally
+
+Install Git and Node.js with npm (Node 24 like CI, minimum 22.12). Use a browser with WebGL 2.
+To contribute without write access, [fork the repository](https://github.com/ubermuda/montreal-drift/fork) on GitHub.
+Replace `YOUR-HANDLE` with your username, then run these commands in a terminal.
+
+```sh
+git clone https://github.com/YOUR-HANDLE/montreal-drift.git
+cd montreal-drift
+git switch -c claim-my-site
+```
+
+Coding assistants using a shared clone must [create a separate worktree and branch](CLAUDE.md#git-workflow) from the latest `origin/main`. Run everything below from your own checkout’s root.
+
+```sh
+npm ci
+npm run check cathedrale-christ-church
+npm run dev
+```
+
+Leave the server running and open `/preview.html?building=cathedrale-christ-church` at the local URL it prints. Try **Before** to see the original block, **Street** for ground level and **Drive there** to enter the game. The preview shows the cathedral’s measured map height (46.2 m). The checker reports the top of the model including its spire (70 m).
+
+Try a lookup in a second terminal from the same folder.
+
+```sh
+npm run new -- "Bain Schubert" --dry
+```
+
+Expect five corners and a height of 9 m while the site remains available. This creates no building and reserves nothing. Outer areas may need internet access. Even a dry run by name or address can automatically cache ignored tiles. Never edit or commit `public/city/` or rebuild the map.
+
 ## Find and claim a place
 
 Open the [Compendium](https://montreal-drift.pages.dev/compendium) or run `npm run dev` and visit `/compendium`. Search names, addresses, contributor handles or IDs. Filter by category, area and contribution status. A procedural building can already appear in the game and still be ready to model. Use **Copy link** to share a search or open an entry and copy its direct link.
 
-1. **Check the location.** Start with **Ready** and try the starter command with `--dry`. An `fp:` query selects map geometry. Check the footprint and adjacent parts against the real site before drawing. An address can be a sample from a range. **Research** includes unverified leads that may share an address or refer to former buildings. **Site** needs a scope check before work begins.
-2. **Check for overlap.** Look for alternate names and nearby entrances. Review **Claimed**, **In game** and **Preview only** entries. Search [open issues and pull requests](https://github.com/ubermuda/montreal-drift/issues?q=is%3Aopen) before you claim anything.
-3. **Coordinate on GitHub.** The claim button opens an issue draft. Submit it to announce your plan. Include the Compendium link, location, references and intended scope. For a street or outdoor site, describe the segment or boundaries. To record the claim, open a pull request. For an existing [building or outdoor lead](docs/landmarks/README.md), set its status to **Claimed** and fill in **Owner**. For a generated site, add the entry ID and your GitHub username to [claims.tsv](docs/landmarks/claims.tsv). Use [one method per site](docs/landmarks/registry.md#reserve-work). The Compendium reflects project updates and cannot reserve a site in real time.
+1. **Check the location.** Choose **More filters → Ready to model**, then open an entry and expand **Contribute**. Try the starter command with `--dry`. An `fp:` query selects map geometry. Check the footprint and adjacent parts against the real site before drawing. An address can be a sample from a range. Unverified leads may share an address or refer to former buildings.
+2. **Check for overlap.** Look for alternate names and nearby entrances. Clear the filters and review existing models and previews. Use **More filters → Claimed** to check reservations. Search [open issues and pull requests](https://github.com/ubermuda/montreal-drift/issues?q=is%3Aopen) before you claim anything.
+3. **Announce your plan.** Under **Contribute**, **Claim on GitHub** opens a building form. **Discuss site** opens a free-text draft. Submit the issue with the Compendium link, location, references, intended scope and who will do the work. A draft reserves nothing.
+4. **Record the claim.** Use [one method per site](docs/landmarks/registry.md#reserve-work). The Compendium reflects merged updates.
 
-## Document the object and its components
+   | What you found | Edit on `claim-my-site` |
+   | --- | --- |
+   | [Building](docs/landmarks/buildings.tsv) or [outdoor lead](docs/landmarks/outdoors.tsv) | Set **Status** to **Claimed** and **Owner** to your GitHub username |
+   | Generated site | Append the exact ID and your GitHub username separated by a tab in [claims.tsv](docs/landmarks/claims.tsv) |
+   | Part of a street | Give both cross streets in the issue. Claim the individual leads or footprints above. A street ID covers the whole street |
 
-Open a Compendium entry to see **Presence** (where the object appears), **Fidelity** (how it was modelled) and **Component accuracy** (what the evidence supports). Use **Copy component link** to share a particular measurement or detail.
+**Keep the claim and the model separate.** On `claim-my-site`, commit just the tracker edit and [open the claim PR](#checks-and-a-pull-request). Once it merges, start a fresh model branch. In a fork, use GitHub’s **Sync fork** on `main`, then run the commands below. For an unclaimed game change, skip the claim PR and use a descriptive branch name.
 
-- Keep the object and component IDs stable. In [components.json](docs/landmarks/components.json), record dated sources, licences and evidence for each detail. Mark estimates explicitly. Confirm only what the source supports. Leave unsupported details unknown.
-- Credit work at the object or component level with the contributor’s existing public handle and documented role. Preserve earlier credits. Keep data-provider attribution with the sources. A reservation alone earns no authorship credit.
-- Use the [Compendium data guide](docs/landmarks/compendium.md) for the schema and checks. Review the evidence in the browser, including other tenants or entrances at the same address.
-- Real business names belong in sourced Compendium records. Use fictional names and artwork on in-game signs. Treat business and BIXI snapshots as dated observations. Verify the current site and label estimates of entrances and dock positions.
+```sh
+git fetch origin main
+git switch -c model-my-site origin/main
+```
+
+Finish the claim [in the model PR](#checks-and-a-pull-request). If you stop early, release the claim and restore the previous status.
+
+## A building
+
+After claiming and [reviewing the real façades](#review-every-requested-frontage), substitute your query, name and GitHub handle in this example.
+
+```sh
+npm run new -- "3950 Boulevard Saint-Laurent" --name "Bain Schubert" --author YOUR-HANDLE
+```
+
+1. Check the reported dimensions and facing street. If the front is wrong, move your starter folder outside the checkout and rerun with e.g. `--front east` (north, east, south or west). If the site is covered, check existing work before proceeding.
+2. In `buildings/bain-schubert/building.json` fill in `address`, `author` and `sources` (an array of strings). Empty fields fail the check. Keep `x`, `z`, `turn`, `height`, `outlines` and any `footprint` ID unchanged.
+3. Replace the starter in `model.js`. Build walls from `outline` so collisions line up. Start with the silhouette, entrances and window rhythm. See the [drawing tools](docs/drawing.md), [Maison Saint-Gabriel](buildings/maison-saint-gabriel/model.js) and [limits](#the-limits). Include [site topography](#include-the-topography-of-every-site).
+4. Run `npm run check bain-schubert` and open `/preview.html?building=bain-schubert`. Replace `bain-schubert` in both with the folder name the tool printed. The game discovers models automatically. Check in the car too. A **Preview only** entry appears outside the driving map.
+
+## A street block
+
+1. Agree on endpoints and split long streets into blocks in the issue. Survey both sides, corner returns, junctions and alley mouths. Use the [Rue Panet survey](docs/panet/survey.md) as a format for dated views and comparisons.
+2. Match each building to its footprint. A street name alone cannot start a model. Try `npm run new -- "fp:0_0:1z0fouy" --dry` with each actual Compendium ID. Check adjoining parts before starting another folder. Several addresses can share one building.
+3. Follow [the building steps](#a-building) once per distinct building. Keep each PR to one building or agreed site with its terrain. Coordinate shared block features in a linked change so adjoining models meet at the same level.
+4. Trace alleys through to their exits, as in the [Viau survey](docs/viau/survey.md). Check surfaces, gradients, access, steps and walls. Drive the full block and accessible alleys both ways, checking transitions at each end.
 
 ## Include the topography of every site
 
@@ -37,34 +106,59 @@ Every building, street, landmark, plaza, station or other site contribution **mu
 
 In the pull request, show the approaches and changes in level, cite your references and identify any estimates. If the site is flat, say what you checked. Record building references in `building.json` under `sources` too.
 
-## A building
+## Document the object and its components
 
-1. **Claim the building** using the steps above.
-2. **Make its folder:** `npm run new -- "address or name"`. It accepts `--name`, `--author` (your GitHub name) and `--front north|east|south|west`,
-   for when it guesses the wrong side.
-3. **Model it** in `buildings/your-building/model.js`. [The drawing tools](docs/drawing.md) fit on one page, and
-   [Maison Saint-Gabriel](buildings/maison-saint-gabriel/model.js) is an example.
-4. **Look at it:** `npm run dev`, then `/preview.html?building=your-building`. "Before" shows the plain block, "Drive there" puts you in the car.
-5. **Check it:** `npm run check your-building`.
-6. **Open a pull request** with the building, its site details and the comparisons below.
+Open a Compendium entry and expand **Sources and details** to see the evidence and estimates for each part. Use **Copy component link** to share a particular measurement or detail.
+
+- Keep the object and component IDs stable. In [components.json](docs/landmarks/components.json), record dated sources, licences and evidence for each detail. Mark estimates explicitly. Confirm only what the source supports. Leave unsupported details unknown.
+- Credit work at the object or component level with the contributor’s existing public handle and documented role. Preserve earlier credits. Keep data-provider attribution with the sources. A reservation alone earns no authorship credit.
+- Use the [Compendium data guide](docs/landmarks/compendium.md) for the schema and checks. Review the evidence in the browser, including other tenants or entrances at the same address.
+- Real business names belong in sourced Compendium records. Use fictional names and artwork on in-game signs. Treat business and BIXI snapshots as dated observations. Verify the current site and label estimates of entrances and dock positions.
+
+## A texture
+
+Create `textures/your-pattern/` with these files.
+
+- `texture.png`, 128 × 128 pixels with matching edges if it repeats. Each PNG must be at most 64,000 bytes.
+- `texture.json` with `name`, `metres` (width on the wall from 0.5 to 30), `author` and `source` (how you drew it).
+- Optional `glow.png` of the same dimensions, white where it shines and black elsewhere.
+
+Use the folder name with [`s.paper` or `s.picture`](docs/drawing.md#with-textures). Submit it with a model and show the result on the wall. Plain blocks draw their own walls.
+
+## A game change
+
+Start with the [city systems](tools/map/README.md) or [car handling](docs/handling.md). Describe how to reproduce the issue, add a focused test and try the change in the browser. For tunable features group sliders in `src/params.js`, preserve current defaults, label reloads and test both default and changed values.
+
+## Checks and a pull request
+
+**When adding a playable model**, include the [inventory update](docs/landmarks/README.md#start-here) in the model PR. Remove any generated claim. For matching leads set **Status** to **In game**, clear **Owner** and enter the folder name in **Preview slug**. Run `node tools/landmarks.mjs` and include the refreshed `docs/landmarks/models.tsv`. Verify with `node tools/landmarks.mjs --check`.
+
+If the registry test reports a **Ready** query such as Bain Schubert, check whether your new model replaced that starter. For local practice, move the temporary folder outside `buildings/` before the full tests. Leave shared claims alone.
+
+Run the full checks from the root. Like the starter, the building check may need network access to cache outer tiles. CI also builds the site with `tools/site.sh`.
+
+```sh
+npm run check
+npm test
+npm run build
+```
+
+Review `git status --short`. Stage only your files, for example `git add docs/landmarks/buildings.tsv` for a building lead claim or `git add buildings/bain-schubert` for the model folder. Check `git diff --cached`, then commit and push with a message describing your own change.
+
+```sh
+git commit -m "Model Bain Schubert"
+git push -u origin HEAD
+```
+
+On GitHub open a pull request from your branch to `ubermuda/montreal-drift` → `main`. Use the [PR template](.github/pull_request_template.md) to link your issue, summarize the change and report test results. For a site, include a tested preview link or local starting point and compare game views from the same camera before and after. Production shows the change only after merge and deployment. For other changes, remove the site section and attach screenshots if the change is visible.
 
 ## Submission checklist for buildings and streets
 
 - [ ] I recorded [street-level sources](#review-every-requested-frontage), dates and viewpoints for each frontage. I flagged any gaps and requested photos.
 - [ ] I included matching game views in the PR and identified verified details, estimates and unverified façades.
-
-A good model takes a few shapes that make people say "that's the one on the corner". It doesn't need every window.
-
-## A texture
-
-Make a folder in `textures/` with:
-
-- `texture.png`: 128 x 128 pixels, and its edges should join up if it repeats;
-- `texture.json`: `name`, `metres` (how wide the picture is on a real wall), `author`, `source` (how you made it);
-- `glow.png`, if parts of it shine at night: same size, white where it shines, black where it doesn't.
-
-Models use it by its folder name. Send it with a building that uses it, so that we can see it on a wall.
-For now, textures only appear on models. The plain blocks draw their own walls.
+- [ ] I checked **Before**, overhead and **Street** for flicker, floating details and missing faces. I used **Drive there** to verify the replacement and collisions.
+- [ ] I included the site terrain and drove the accessible approaches and alleys both ways. I showed changes in level or explained how I checked a flat site.
+- [ ] I checked ownership, credits, privacy, the licence below and any outstanding claims.
 
 ## What fits the city
 
@@ -79,16 +173,16 @@ For now, textures only appear on models. The plain blocks draw their own walls.
 - **Anything about the people who live there:** names on doors, faces, number plates.
 - **Models from elsewhere,** unless you made them.
 
+Ask the photographer for permission before sharing supplied photos. Prefer links and your own game screenshots. Keep personal details out of uploads and cite any data providers.
+
 ## The limits
 
-`npm run check` tells you about all of these.
-
-| | |
+| Check | Limit |
 |---|---|
-| Triangles | 4,000 per building |
-| Below 2.5 m | nothing more than 60 cm outside the outline, because cars hit the outline |
-| Height | close to the measured one; add `"tall"` to `building.json` for a real spire |
-| `model.js` | draws, and does nothing else: no imports, no network, no page, no random numbers (use `chance`) |
+| Triangles | Aim for 200–2,000 per building, maximum 4,000 |
+| Geometry | Above ground, at most 60 cm outside the outline below 2.5 m and 4 m elsewhere |
+| Height | Stay close to the measured height. For a real spire, give `tall` in metres in `building.json` and cite the source |
+| `model.js` | 60,000 bytes. Draw only. No imports, network, page, clock or random numbers. Use `chance(x, y, z)` |
 
 ## Licence
 

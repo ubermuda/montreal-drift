@@ -3,6 +3,7 @@ In game	1 Square Phillips	Landmarks		314	-334	landmark-phillips
 In game	1000 De La Gauchetière	Landmarks		386	336	landmark-gauchetiere
 In game	1250 René-Lévesque	Landmarks		56	450	landmark-rene1250
 In game	1501 McGill College	Landmarks		-4	-140	landmark-mcgill1501
+In game	2300, rue Tupper	Buildings	2300 Rue Tupper	-907	1359	2300-tupper
 In game	500 Place d'Armes	Landmarks		1066	-342	landmark-placedarmes
 In game	Ancienne tour de Radio-Canada	Landmarks		1591	-1876	landmark-radiocanada
 In game	Basilique Notre-Dame	Landmarks		1193	-350	landmark-basilica
@@ -14,6 +15,7 @@ In game	Cathédrale Christ Church	Buildings	635 rue Sainte-Catherine Ouest	88	-2
 In game	Cathédrale Marie-Reine-du-Monde	Landmarks		224	222	landmark-cathedral
 In game	Centre Bell	Landmarks		152	577	landmark-bell
 In game	Chalet du Mont-Royal	Buildings	1196 voie Camillien-Houde	-1270	-300	chalet-du-mont-royal
+In game	Chalet du parc La Fontaine	Buildings	3933, avenue du Parc-La Fontaine	135	-2659	chalet-du-parc-la-fontaine
 In game	Chapelle Notre-Dame-de-Bon-Secours	Landmarks		1578	-953	landmark-chapel
 In game	Château Champlain	Landmarks		302	411	landmark-champlain
 In game	Château Ramezay	Buildings	280 rue Notre-Dame Est	1415	-832	chateau-ramezay
@@ -48,6 +50,7 @@ In game	Place Banque Nationale	Landmarks		763	236	landmark-nationale
 In game	Place Ville Marie	Landmarks		205	-37	landmark-villemarie
 In game	Planétarium de Montréal	Buildings	4801 avenue Pierre-De Coubertin	1628	-6590	planetarium-de-montreal
 In game	Pointe-à-Callière	Buildings	350 place Royale	1328	-149	pointe-a-calliere
+In game	Quadruplex Drolet	Buildings	3839–3843 Rue Drolet	-188	-1981	quadruplex-drolet
 In game	REM · Anse-à-l'Orme	REM	20 000 chemin Sainte-Marie, Sainte-Anne-de-Bellevue, H9X 3Y3	-26519	7665	rem-anse-a-lorme
 In game	REM · Bois-Franc	REM	2700, boulevard Marcel-Laurin, Montréal	-11034	-2327	rem-bois-franc
 In game	REM · Canora	REM	7301, chemin de Dunkirk, Montréal	-4923	-1409	rem-canora
@@ -232,6 +235,7 @@ In game	Station Verdun · 1	Métro	4525, rue de Verdun / 4520, rue de Verdun	-59
 In game	Station Verdun · 2	Métro	4525, rue de Verdun / 4520, rue de Verdun	-28	4685	station-verdun-2
 In game	Station Viau	Métro	4855 Avenue Pierre-De Coubertin	1880	-6657	station-viau
 In game	Station Villa-Maria	Métro	4331, boul. Décarie	-3795	2405	station-villa-maria
+In game	Théâtre de Verdure	Buildings	3939, avenue du Parc-La Fontaine	10	-2691	theatre-de-verdure
 In game	Théâtre Maisonneuve	Landmarks		442	-814	landmark-theatre
 In game	Tour CIBC	Landmarks		14	295	landmark-cibc
 In game	Tour de l'Horloge	Landmarks		1996	-1219	landmark-clock
@@ -244,6 +248,7 @@ In game	Tour des Canadiens	Landmarks		86	600	landmark-canadiens1
 In game	Tour des Canadiens 2	Landmarks		278	606	landmark-canadiens2
 In game	Tour des Canadiens 3	Landmarks		212	682	landmark-canadiens3
 In game	Tour KPMG	Landmarks		22	-325	landmark-kpmg
+In game	Triplex Berri	Buildings	3883–3887 Rue Berri	-106	-2190	triplex-berri
 In game	Victoria sur le Parc	Landmarks		802	145	landmark-victoria
 In game	Vieux palais de justice de Montréal	Buildings	155 rue Notre-Dame Est	1272	-747	vieux-palais-de-justice-de-montreal
 Preview only	REM · Brossard	REM	8200, boulevard de Rome, Brossard	10991	7031	rem-brossard

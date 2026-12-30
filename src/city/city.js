@@ -1,7 +1,10 @@
+import { panetCollision } from './panet-portals.js';
 // Turns the map tiles around the car into a few meshes each, and forgets those far behind (stream.js decides which).
 import * as THREE from 'three';
 import { dressWalls, readFacades } from './facade.js';
 import facadeUrl from './facades.bin?url';
+import { blendScenery, createHorizon, setHorizon } from './horizon.js';
+import skylineUrl from './skyline.bin?url';
 import gridUrl from './montreal.bin?url';
 import { terrain, drape, liftGeometry, align } from './elevation.js';
 import { createCrossings, drawCrossings } from './crossings.js';
@@ -19,7 +22,10 @@ import { loadRailTracks } from './rail-tracks.js';
 import { createSports } from './sports.js';
 import { createTreeModels } from './tree-models.js';
 import { applyFurniture, loadFurniture } from './furniture-tiles.js';
+import { courtParking } from './viau-yards.js';
+import { viauGround } from './viau-grade.js';
 import { panetGround } from './panet-grade.js';
+import { populateCourt } from './panet-court.js';
 import { reservePanet, addPanet } from './panet.js';
 import { createPark, loadPark } from './park.js';
 import { addParkAmenities } from './park-amenities-hook.js';
@@ -80,7 +86,7 @@ function createShore(cells, tile, material) {
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { camera, url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, roads, railTracks] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, roads, railTracks, skyline] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
@@ -91,6 +97,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     fetch(new URL('./sports.json', import.meta.url)).then(r => r.json()).catch(() => ({})),
     loadRoadSurfaces().catch(() => ({ ways:[] })),
     loadRailTracks().catch(() => []),
+    fetch(skylineUrl).then(r => r.ok ? r.arrayBuffer() : new ArrayBuffer(0)).catch(() => new ArrayBuffer(0)),
   ]);
   const finishRoad = roadFinishes(roads.ways, map.tileSize);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
@@ -99,7 +106,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   if (furniture) map.attribution += ' · Public trees: Ville de Montréal (CC BY 4.0)';
   const parking = createParking(clearances, parkedDensity);
   const park = createPark(terrain(new Uint16Array(grid)), parkData);
-  const ground = panetGround(park.ground);
+  const ground = viauGround(panetGround(park.ground));
   const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
   const walkable = createStairs(root, ground);
   const bridge = createCrossings(walkable, scale, profiles);
@@ -109,8 +116,11 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const span = (k, side) => Math[side < 0 ? 'min' : 'max'](...map.tiles.map((t) => t[k] + (side * map.tileSize) / 2));
   const bounds = { x0: span('x', -1), z0: span('z', -1), x1: span('x', 1), z1: span('z', 1) }; // metres, before any stretching
   const drawnMap = onMap?.(bounds, map); // draws each tile on the minimap as it arrives
+  const background = createHorizon(root, skyline, terrain(new Uint16Array(grid)), scale);
   const showLandmarks = createLandmarks(root, map.landmarks, scale, ground); createStores(root, url, ground); const buildings = createBuildings(root, scale, plain, ground);
-  const models = createModels(); const surface = createSurface(); const props = propMaterial(); const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
+  const models = createModels(); const surface = blendScenery(createSurface(), background.uniforms, true);
+  const props = blendScenery(propMaterial(), background.uniforms);
+  const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
   drawCrossings(root, bridge, surface.deckMaterial);
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge, params);
@@ -127,7 +137,10 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const stats = { loaded: 0, total: 0, slowest: 0 };
 
   const trees = createTreeModels(models, root, props, furniture);
+  const ivySeason = new THREE.Vector2(1,0);
   function setSeason(state) {
+    ivySeason.set(state.snowCover,state.foliage);
+    background.uniforms.distantSnow.value = state.snowCover;
     surface.setSeason(state);
     railway.setSeason(state);
     sports.setSeason(state);
@@ -147,6 +160,8 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     railway.reserve(tile, info, bridge.onDeck);
     park.apply(tile, info);
     sports.reserve(tile, info);
+    courtParking(tile, info);
+    populateCourt(tile,info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     cycles.reserve(tile, info);
     fuel.reserve(tile, info);
@@ -178,16 +193,16 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     for (const p of heads) p.y += road(info.x + p.x, info.z + p.z);
     const shining = [...heads, ...beacons(tile.verts).map((p) => ({ ...p, y: p.y + ground(info.x + p.x, info.z + p.z) }))];
     const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
-    addPanetBlock(group,info,panet,ground,solids,props);
+    addPanetBlock(group,info,panet,ground,solids,props,ivySeason);
     addViauBlock(group,info,plans,ground,solids,props);
     if (!plain) addPlexApproach(group, info, ground, solids, props);
     const bridges = park.crossings(group, info, tile, ground, props);
     const amenities = addParkAmenities(group, info, ground, solids, props);
     const panetStreet = addPanet(group,info,tile,ground,props);
-    const viau = addViau(group,info,ground,solids,props,surface);
+    const viau = addViau(group,info,ground,solids,props,surface,plans);
     const pitches = sports.add(group, info, tile);
     const forecourts = fuel.add(group, info, tile, ground, props);
-    const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
+    const solid = solids.addTile(panetCollision(tile,info,panet), info.x, info.z); const { parked, loose, posts } = solid;
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
     for (const r of runs) sidewalks.add(r);
     bixi.add(group, info, runs);
@@ -284,7 +299,12 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     /** Call every frame: brings in the tiles ahead, drops those behind, and hides the ones that the fog hides anyway. */
     update(x, z, see, carX = x, carZ = z) {
       stream.resize(around(see)); stream.update(carX, carZ); stats.total = stream.wanted(); if (filled && stream.ready(carX, carZ, Math.min(see, 480))) { filled(); filled = null; }
-      for (const { result: t } of stream.built.values()) t.group.visible = Math.hypot(t.x - x, t.z - z) < see + reach; trees.update(camera); showLandmarks(x, z, see, performance.now() / 1000); buildings.update(x, z, see, around(see).near);
+      const horizon = setHorizon(camera, scale, see, scene.fog.far);
+      background(x, z, see, horizon);
+      for (const { result: t } of stream.built.values()) t.group.visible = Math.hypot(t.x - x, t.z - z) < see + reach;
+      trees.update(camera);
+      showLandmarks(x, z, see, performance.now() / 1000, horizon);
+      buildings.update(x, z, see, around(see).near);
     },
     /** Redraw everything that was hit; alpha blends between the last two physics steps. */
     moveLoose(alpha, time) {

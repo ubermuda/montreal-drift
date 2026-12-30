@@ -1,3 +1,7 @@
+import { Shape } from '../src/city/shape.js';
+import { drawViau } from '../src/city/viau-shells.js';
+import { viauGround } from '../src/city/viau-grade.js';
+import { paving } from '../src/city/viau-layout.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -77,8 +81,49 @@ test('all three live tiles keep separate stoops and intact walls',{skip:!root},(
   }
   assert.equal(all.length,43);
   assert.equal(all.filter(p=>p.site.steps).length,40);
-  assert.ok(triangles<32000);
+  assert.ok(triangles<32000,String(triangles));
   for (const p of all) for (const q of all) {
     if (p!==q) assert.ok(outside(q.ring,...p.landing)>1,p.site.id);
   }
+});
+
+test('all Viau footprints have survey notes, including uncertain returns',()=>{
+  const notes=readFileSync('docs/viau/survey.md','utf8');
+  for (const {id} of sites) {
+    const key=id.split(':').at(-1);
+    const section=notes.split('### '+key+'\n')[1]?.split('###')[0];
+    assert.match(section,/https:\/\/(www.google.com\/maps|actionclimatiqueurbaine.ca)/,id);
+  }
+  assert.equal(sites.filter(s=>s.ramp || s.garage).length,4);
+  assert.equal(sites.filter(s=>s.flight && s.flight!=='none').length,7);
+});
+
+test('upper flights, second doors and the recessed garage meet local grade',{skip:!root},()=>{
+  const ground=viauGround(()=>0);
+  const walks=Object.values(paving).flat().filter(([kind])=>kind===4);
+  let upper=0,second=0,garage=0;
+  for (const info of JSON.parse(readFileSync('public/city/map.json')).tiles) {
+    if (!/^outer\/(10_25|10_26|11_25)\.tile$/.test(info.file)) continue;
+    const plans=viauPlans(info,readTile(Uint8Array.from(readFileSync(root+'/'+info.file)).buffer));
+    for(const p of plans) {
+      const s=new Shape(), bodies=[];
+      drawViau(s,p,plans,ground,r=>bodies.push(r));
+      assert.ok(s.p.length/9<=4000,p.site.id);
+      if(p.upper) {
+        upper++;
+        assert.ok(bodies.length>=2,p.site.id);
+      }
+      if(p.second) second++;
+      for(const q of [p.upper,p.second?.landing].filter(Boolean)){
+        assert.ok(walks.some(([,r])=>outside(r,...q)<.001),p.site.id);
+        assert.ok(bodies.some(r=>Math.abs(outside(r,...q))<.001),p.site.id);
+      }
+      if(p.garage) {
+        garage++;
+        assert.ok(ground(...p.garage)<-1.2);
+        assert.ok(Math.min(...s.p.filter((_,i)=>i%3===1))<ground(...p.garage));
+      }
+    }
+  }
+  assert.deepEqual([upper,second,garage],[7,4,1]);
 });

@@ -20,7 +20,19 @@ export const dimensions = {
 
 const credits = people => (people || []).map(c => c.name + ' ' + c.role).join(' ');
 
+// Player labels describe the whole object. A verified measurement or an
+// individual component says nothing about how the rest was constructed.
+export function gameState(row) {
+  if (row.presence === 'Preview only' || row.status === 'Preview only') return 'Preview only';
+  if (row.presence === 'Absent') return 'Not in game';
+  if (row.presence !== 'In game') return 'Unconfirmed';
+  if (row.customModel || row.fidelity === 'Hand-modelled') return 'Modelled';
+  if (row.fidelity === 'Procedural') return 'Procedural';
+  return 'In game';
+}
+
 export function prepare(rows) {
+  const states = {};
   const byId = new Map(), areas = new Set(), categories = new Map(), previews = new Set();
   const buckets = new Map(Object.keys(statuses).map(status => [status,[]]));
   const pilot = { object:0, segment:0 };
@@ -36,6 +48,8 @@ export function prepare(rows) {
       if (row.status === 'In game') models.game++;
       if (row.status === 'Preview only') models.preview++;
     }
+    const label = gameState(row);
+    states[label] = (states[label] || 0) + 1;
     if (row.pilot) pilot[row.kind]++;
     if (row.area) areas.add(row.area);
     if (row.businessType) businesses.add(row.businessType);
@@ -68,7 +82,7 @@ export function prepare(rows) {
     return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
       row.vehicleTerms,row.cultureTerms,row.churchTerms,row.groceryTerms,row.tenant,row.brand,row.storeType,row.bankKind ? null : row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms,row.businessTerms].join(' '));
   });
-  const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
+  const summary = { states, pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
   return { entries, index, parts, byId, summary };
 }
 
@@ -83,7 +97,7 @@ const groceryQueries = new Map([
   ['supermarket','supermarket'], ['epicerie','groceries'], ['grocery','groceries'], ['groceries','groceries'],
 ]);
 
-export function results({entries,index,parts,byId}, {q='',area,category,status,presence,fidelity,confidence,business,pilot}) {
+export function results({entries,index,parts,byId}, {q='',area,category,render,status,presence,fidelity,confidence,business,pilot}) {
   // Treat a pasted registry ID as an identifier, preserving signs and punctuation.
   // Opaque footprint hashes must never match unrelated place names.
   const id = /^[a-z]+:/i.test(q.trim()) ? q.trim() : '';
@@ -116,8 +130,9 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   // Short rail names must not match Westmount (STM), Outremont (REM) or ferroviaire (VIA).
   const railCodes = words.filter(word => ['cn','cpkc','via','stm','rem','metro'].includes(word));
   const rev = category === 'Cycling segments' && words.includes('rev');
-  if (!bankDirectory && !stations && !brand && !pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
+  if (!bankDirectory && !stations && !brand && !pilot && !id && !words.length && !area && !category && !render && !status && !presence && !fidelity && !confidence && !business) return entries;
   const matches = entries.filter((row,i) =>
+    (!render || gameState(row) === render) &&
     (!bankDirectory || row.bankKind) &&
     (!stations || row.kind === 'fuel' || row.storeType === 'fuel') &&
     (!brand || row.brand === brand) &&
