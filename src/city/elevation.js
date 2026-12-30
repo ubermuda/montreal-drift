@@ -1,5 +1,6 @@
 // Map metres, before ?scale. See tools/map/elevation.py for the grid origin and units.
 import { carrieresCuts, carrieresDepth, nearCarrieres } from './carrieres.js';
+import { nearViau, viauCuts, viauDetails } from './viau-grade.js';
 import { nearPanet, panetCuts } from './panet-grade.js';
 import { GRAVITY } from './gravity.js';
 import { UNIT } from './format.js';
@@ -27,7 +28,8 @@ export function drape(verts, indices, cx, cz, height, finishRoad) {
   const spacing = height.spacing?.(cx, cz) ?? CELL;
   const data = [], faces = [], points = [];
   const panet = height.panet && nearPanet(cx,cz,178);
-  const axes = panet ? [...cuts,...panetCuts] : nearCarrieres(cx, cz, 125) ? [...cuts, ...carrieresCuts] : cuts; // 250 m tiles
+  const viau = height.viau && nearViau(cx,cz,178);
+  const axes = viau ? [...cuts,...viauCuts] : panet ? [...cuts,...panetCuts] : nearCarrieres(cx, cz, 125) ? [...cuts, ...carrieresCuts] : cuts; // 250 m tiles
   function vertex(x, y, z, tag) {
     const id = data.length / 5;
     data.push((x - cx) * UNIT, y + height(x, z) * UNIT, (z - cz) * UNIT, tag, y);
@@ -36,11 +38,11 @@ export function drape(verts, indices, cx, cz, height, finishRoad) {
   for (let i = 0; i < verts.length; i += 4) {
     points.push(vertex(cx + verts[i] / UNIT, verts[i + 1], cz + verts[i + 2] / UNIT, verts[i + 3]));
   }
-  function split(poly, tag, axis = 0) {
-    for (; axis < axes.length; axis++) {
+  function split(poly, tag, axis = 0, planes = axes) {
+    for (; axis < planes.length; axis++) {
       // After the grid cuts every point lies within one cell of the first.
-      if (axis === cuts.length && !(panet ? nearPanet(poly[0].x,poly[0].z,71) : nearCarrieres(poly[0].x, poly[0].z, CELL))) break;
-      const at = axes[axis];
+      if (axis === cuts.length && !(viau ? nearViau(poly[0].x,poly[0].z,71) : panet ? nearPanet(poly[0].x,poly[0].z,71) : nearCarrieres(poly[0].x, poly[0].z, CELL))) break;
+      const at = planes[axis];
       let lo = Infinity, hi = -Infinity;
       for (const p of poly) { const d = at(p); lo = Math.min(lo, d); hi = Math.max(hi, d); }
       const line = axis < cuts.length ? (Math.floor((lo + 1e-7) / spacing) + 1) * spacing : 0;
@@ -58,8 +60,12 @@ export function drape(verts, indices, cx, cz, height, finishRoad) {
         if (db >= 0) right.push(b);
         a = b;
       }
-      split(left, tag, axis + 1); split(right, tag, axis);
+      split(left, tag, axis + 1, planes); split(right, tag, axis, planes);
       return;
+    }
+    if (viau && planes === axes && axis === axes.length) {
+      const extra = viauDetails(poly);
+      if (extra.length) return split(poly, tag, axes.length, [...axes, ...extra]);
     }
     for (let i = 2; i < poly.length; i++) {
       const a = poly[0], b = poly[i-1], c = poly[i];

@@ -19,6 +19,8 @@ import { loadRailTracks } from './rail-tracks.js';
 import { createSports } from './sports.js';
 import { createTreeModels } from './tree-models.js';
 import { applyFurniture, loadFurniture } from './furniture-tiles.js';
+import { courtParking } from './viau-yards.js';
+import { viauGround } from './viau-grade.js';
 import { panetGround } from './panet-grade.js';
 import { reservePanet, addPanet } from './panet.js';
 import { createPark, loadPark } from './park.js';
@@ -99,7 +101,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   if (furniture) map.attribution += ' · Public trees: Ville de Montréal (CC BY 4.0)';
   const parking = createParking(clearances, parkedDensity);
   const park = createPark(terrain(new Uint16Array(grid)), parkData);
-  const ground = panetGround(park.ground);
+  const ground = viauGround(panetGround(park.ground));
   const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
   const walkable = createStairs(root, ground);
   const bridge = createCrossings(walkable, scale, profiles);
@@ -147,6 +149,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     railway.reserve(tile, info, bridge.onDeck);
     park.apply(tile, info);
     sports.reserve(tile, info);
+    courtParking(tile, info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     cycles.reserve(tile, info);
     fuel.reserve(tile, info);

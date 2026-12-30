@@ -44,7 +44,7 @@ test('Viau concrete and pavers follow grade across every outer tile seam', () =>
   }
   assert.ok(seams.size > 10);
   for (const [key, files] of seams) assert.ok(files.size >= 2, key);
-  assert.ok(triangles < 4000, String(triangles));
+  assert.ok(triangles < 10000, String(triangles));
   assert.equal(addViau(null, { file: '0_0.tile' }), undefined);
 });
 

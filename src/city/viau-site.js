@@ -1,5 +1,7 @@
 // Place Robert-Burns and approaches. See docs/viau-site.md for measurements and estimates.
 import { BufferGeometry, Float32BufferAttribute, Mesh, ShapeUtils, Vector2 } from 'three';
+import { drawYards } from './viau-yards.js';
+import { along, across, entries } from './viau-grade.js';
 import { drape } from './elevation.js';
 import { PROP, UNIT } from './format.js';
 import { C, Shape } from './shape.js';
@@ -18,7 +20,8 @@ export function reserveViau(tile, info) {
   const clear = (x, z, r = 1.7) => {
     x += info.x;
     z += info.z;
-    if (Math.hypot(x - 2727.04, z + 6383.98) < r + 1) return true;
+    const u = along(x,z), v = across(x,z);
+    if (entries.some(([centre,w,north]) => Math.abs(u-centre) < w+r && Math.abs(v-(north?82:5.6)) < 4.5)) return true;
     return crossings.some(([, [a, b], [c, d]]) => {
       const u = c - a,
         v = d - b;
@@ -193,6 +196,7 @@ export function addViau(group, info, ground, solids, material, surface) {
     corners = [],
     ringSizes = [];
   paint(s, info, ground);
+  drawYards(s, info, ground, corners, ringSizes);
   for (const [id, kind, x, z] of fixtures) {
     if (!owns(info, x, z) || kind === 'lamp') continue;
     const turn =
