@@ -1,4 +1,5 @@
 // Registry only. This module also runs in Node without Vite, WebGL or the network.
+import { mergeOutdoorRows } from './outdoor-rows.js';
 import { cycleRows } from './cycle-rows.js';
 import { outside, worldOutlines } from './plain.js';
 
@@ -57,7 +58,7 @@ function replacements(entries, coverage) {
 }
 
 export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index,
-  cycles = [], cyclePresence, inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
+  cycles = [], cyclePresence, outdoorRows = [], inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
   const { header, tiles } = index;
   const { covered, centres } = replacements(entries,header.coverage);
   const models = new Map();
@@ -75,9 +76,11 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   for (const [source,category] of [[buildings,'Building leads'],[outdoors,'Outdoor sites']]) {
     for (const fields of lines(source)) {
       const row = lead(fields,category);
+      if (source === outdoors && fields[2] === 'Parc') row.category = 'Parks';
       const model = models.get(row.slug);
       if (model) {
         linkSources(model, row);
+        if (source === outdoors) (model.aliases ??= []).push(row.id);
         if (!model.address) model.address = row.address;
         if (row.area) model.area = row.area;
         continue;
@@ -161,8 +164,10 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     if (item.status==='Claimed') { row.status = 'Claimed'; row.owner = item.owner; }
     else if (row.query===row.id) row.status = 'Research';
   }
+  const { added, aliases } = mergeOutdoorRows(leads.values(), models, outdoorRows, areaFor);
   rows.push(...named,...leads.values(),...models.values());
   for (const row of ordinary) rows.push(row);
+  for (const row of added) rows.push(row);
 
   function add(id,name,category,status,x,z,address='') {
     rows.push({id,name,category,status,area:areaFor(x,z),address,query:'',slug:'',owner:'',x,z,...mapDetails(id)});
@@ -188,9 +193,11 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   // A failed supplement must not strand unrelated claims or assessments.
   // Only skip IDs in the failed namespace. The offline checks remain strict.
   const missing = id => unavailable.some(prefix => id.startsWith(prefix));
-  applyContributions(rows, records.filter(record=>!missing(record.id)));
+  applyContributions(rows, records.filter(record=>!missing(record.id)).map(record =>
+    aliases.has(record.id) ? { ...record, id:aliases.get(record.id) } : record));
   const pending = new Map();
-  for (const [id,owner] of lines(claims)) {
+  for (const [sourceId,owner] of lines(claims)) {
+    const id = aliases.get(sourceId) || sourceId;
     if (missing(id)) continue;
     if (!owner?.trim() || pending.has(id)) throw Error('Invalid claim '+id);
     pending.set(id,owner);
@@ -207,6 +214,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     available.toLocaleString('en-CA')+' exterior footprints on '+header.counts.tiles.toLocaleString('en-CA')+' tiles. Excludes courtyards, duplicates, built-ins, missing blocks and '+coveredCount+' covered or partly covered outlines. A building may span several footprints.',
     'Presence describes what appears on the driving map. A procedural building can be ready for a model. Evidence and estimates apply to individual components. Claims do not establish authorship.',
     'Footprint queries select map geometry. Verify doors, site boundaries and terrain. Addresses are sample points. Map areas use the nearest label, not legal boundaries.',
+    'Parks include municipal records and historical leads. Map points are estimates. Coverage in neighbouring municipalities is partial. Individual sports fields and amenities can share a park.',
     'Historical leads can share a building. GPS matches and unique address hints are combined where possible. Unmatched leads need research.',
     'Gallery entries count individual transit entrances and separate off-map previews. Storefronts count shops, not walls or all possible tenants.',
     'Streets group identical GPS names. Crossings group connected bridge paths. Site means the visual work needs review, even where a road or deck is drivable.',

@@ -77,7 +77,7 @@ function credits(list) {
   return Array.isArray(list) && list.every(c => handle(c?.name) && text(c.role)) && unique(list, creditKey);
 }
 
-function validateComponents(row) {
+export function validateComponents(row) {
   if (!credits(row.contributors) || !strings(row.sources) || !Array.isArray(row.components) ||
       !unique(row.components, c => c?.id)) throw Error('Invalid attribution or duplicate component on ' + row.id);
   for (const c of row.components) {
@@ -91,7 +91,7 @@ function validateComponents(row) {
   }
 }
 
-function extend(row, record) {
+export function extend(row, record) {
   linkSources(row, record);
   row.contributors = mergeCredits(row.contributors, record.contributors);
   const parts = new Map(row.components.map(c => [c.id, c]));
