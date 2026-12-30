@@ -64,7 +64,7 @@ export function prepare(rows) {
     const query = row.query === row.id ? '' : row.query;
     const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement,row.provenance?.reason].join(' ');
     return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
-      row.cultureTerms,row.churchTerms,row.groceryTerms,row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms,row.businessTerms].join(' '));
+      row.vehicleTerms,row.cultureTerms,row.churchTerms,row.groceryTerms,row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms,row.businessTerms].join(' '));
   });
   const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
   return { entries, index, parts, byId, summary };
@@ -89,7 +89,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const segment = id.startsWith('cycle:') && byId.get(id.split(':',2).join(':'));
   const exact = segment && (id === segment.id || segment.provenance.partIds.includes(id));
   const direct = byId.get(id);
-  const unique = direct?.cultureTerms || direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') || id.startsWith('surface:');
+  const unique = direct?.vehicleTerms || direct?.cultureTerms || direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') || id.startsWith('surface:');
   const target = exact ? segment : unique ? direct : null;
   // Avoid matching every entry with both an A and a W somewhere in its address.
   const chain = /\ba\s*(?:&|and|et|\+|\s)?\s*w\b/i;
