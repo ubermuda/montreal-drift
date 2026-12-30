@@ -1,3 +1,4 @@
+import { t, translate } from '../i18n.js';
 import { Box, Bug, Camera, CarFront, Check, ChevronRight, ExternalLink, Eye, Pencil, Send, X } from 'lucide';
 import { driveLink, issueSections, issuePreview, CONSENT_VERSION } from '../feedback/issue.js';
 import { icon } from '../icons.js';
@@ -9,20 +10,20 @@ import { feedbackData, sendFeedback } from './feedback-data.js';
 document.getElementById('report').prepend(icon(Bug));
 
 // Presets only edit the same two public fields the player can type into.
-const bugTypes = [
-  ['Gap between building and ground', 'The base of the building floats above the ground. It should meet the terrain.'],
-  ['Missing building', 'A building is missing at this location.'],
-  ['Wrong building', 'The building here does not match the real one.'],
-  ['Gap in road or terrain', 'There is a gap in the driving surface where the ground should be continuous.'],
-  ['Invisible collision', 'My car hit an invisible obstacle where the way looked clear.'],
-  ['Car stuck', 'My car got stuck here and could not drive away.'],
-  ['Unexpected launch', 'The car suddenly went airborne where I expected it to stay on the road.'],
-  ['Traffic issue', 'Traffic behaved unexpectedly here.'],
-  ['Visual issue', 'Something in this scene is not rendering correctly.'],
+const bugTypes = () => [
+  [t('Gap between building and ground', 'Espace entre le bâtiment et le sol'), t('The base of the building floats above the ground. It should meet the terrain.', 'Le bâtiment flotte au-dessus du sol. Sa base devrait toucher le terrain.')],
+  [t('Missing building', 'Bâtiment manquant'), t('A building is missing at this location.', 'Il manque un bâtiment ici.')],
+  [t('Wrong building', 'Bâtiment incorrect'), t('The building here does not match the real one.', 'Ce bâtiment ne ressemble pas au vrai.')],
+  [t('Gap in road or terrain', 'Trou dans la route ou le terrain'), t('There is a gap in the driving surface where the ground should be continuous.', 'Il y a un trou dans la surface où je roule.')],
+  [t('Invisible collision', 'Obstacle invisible'), t('My car hit an invisible obstacle where the way looked clear.', 'Ma voiture a heurté un obstacle invisible alors que la voie semblait libre.')],
+  [t('Car stuck', 'Voiture coincée'), t('My car got stuck here and could not drive away.', 'Ma voiture est restée coincée ici.')],
+  [t('Unexpected launch', 'Décollage imprévu'), t('The car suddenly went airborne where I expected it to stay on the road.', 'La voiture a décollé alors qu’elle aurait dû rester sur la route.')],
+  [t('Traffic issue', 'Problème de circulation'), t('Traffic behaved unexpectedly here.', 'La circulation était anormale ici.')],
+  [t('Visual issue', 'Problème d’affichage'), t('Something in this scene is not rendering correctly.', 'Un élément du décor s’affiche mal.')],
 ];
 
 function bugPresets(fields) {
-  for (const [title, details] of bugTypes) fields.preset.add(new Option(title, details));
+  for (const [title, details] of bugTypes()) fields.preset.add(new Option(title, details));
   let previous;
   function restore(index) {
     fields.preset.selectedIndex = index;
@@ -49,6 +50,7 @@ export function openFeedback(context) {
   dialog.id = 'feedback';
   dialog.setAttribute('aria-labelledby', 'feedback-heading');
   dialog.innerHTML = markup;
+  translate(dialog);
   setup(dialog, context, key);
   document.body.append(dialog);
   dialog.showModal();
@@ -78,7 +80,7 @@ function renderIssue(body, data) {
   }
   if (!data.screenshot) return;
   const image = document.createElement('img');
-  image.alt = 'Game screenshot';
+  image.alt = t('Game screenshot', 'Capture du jeu');
   image.src = data.screenshot;
   const trace = document.createElement('details');
   const history = text('pre', JSON.stringify(data.trace));
@@ -135,16 +137,17 @@ function setup(dialog, context, key) {
   function prompts() {
     const model = fields.type.value === 'model';
     find('[data-bug-type]').hidden = model;
-    fields.title.placeholder = model ? 'Which place or object?' : 'What went wrong?';
-    find('[data-prompt]').textContent = model ? 'What should the model include?' : 'What happened and what did you expect?';
-    fields.details.placeholder = model ? 'Describe distinctive features or the location.' : 'Include the steps to reproduce it.';
+    fields.title.placeholder = model ? t('Which place or object?', 'Quel lieu ou objet?') : t('What went wrong?', 'Quel est le problème?');
+    find('[data-prompt]').textContent = model ? t('What should the model include?', 'Quels détails faut-il reproduire?') : t('What happened and what did you expect?', 'Qu’est-il arrivé? À quoi t’attendais-tu?');
+    fields.details.placeholder = model ? t('Describe distinctive features or the location.', 'Décris les détails distinctifs ou l’emplacement.') : t('Include the steps to reproduce it.', 'Décris les étapes pour reproduire le problème.');
     fields.location.required = model && !siteId;
     find('[data-scope]').textContent = model
-      ? 'Model requests include only your text and any selected site.'
+      ? t('Model requests include only your text and any selected site.', 'Seuls ton texte et le lieu sélectionné, le cas échéant, seront inclus dans la demande.')
       : page === 'city'
-        ? 'Review the game screenshot, position, heading and last 15 seconds of gameplay before publishing.'
-        : 'Basic report from the ' + page + '. No screenshot, game position or gameplay history.';
-    find('[data-place]').textContent = fields.location.required ? 'Place' : 'Place (optional)';
+        ? t('Review the game screenshot, position, heading and last 15 seconds of gameplay before publishing.', 'Avant de publier, vérifie la capture du jeu, ta position, ta direction et les 15 dernières secondes de conduite.')
+        : t('Basic report from the ' + page + '. No screenshot, game position or gameplay history.',
+            'Signalement depuis ' + (page === 'gallery' ? 'la galerie' : 'le Compendium') + ', sans capture, position ni historique de conduite.');
+    find('[data-place]').textContent = fields.location.required ? t('Place', 'Lieu') : t('Place (optional)', 'Lieu (facultatif)');
   }
   prompts();
   form.oninput = e => {
@@ -198,8 +201,8 @@ function setup(dialog, context, key) {
     find('h3').textContent = data.title;
     find('[data-shot]').textContent = '';
     if (data.page === 'city' && (!data.position || !data.trace || !data.screenshot)) {
-      error.textContent = !data.screenshot ? 'A screenshot is required. Select Retake screenshot to try again.'
-        : 'Game information is missing. Reopen the form to try again.';
+      error.textContent = !data.screenshot ? t('A screenshot is required. Select Retake screenshot to try again.', 'Une capture est obligatoire. Choisis « Refaire la capture » pour réessayer.')
+        : t('Game information is missing. Reopen the form to try again.', 'Il manque des données du jeu. Rouvre le formulaire pour réessayer.');
       return;
     }
     edit.disabled = retake.disabled = true;
@@ -214,7 +217,7 @@ function setup(dialog, context, key) {
       send.disabled = !account.ready;
     } catch {
       if (current !== revision) return;
-      error.textContent = 'Could not prepare the issue. Edit the report and try again.';
+      error.textContent = t('Could not prepare the issue. Edit the report and try again.', 'Impossible de préparer le signalement. Modifie-le et réessaie.');
     } finally {
       if (current === revision) edit.disabled = retake.disabled = false;
     }
@@ -223,28 +226,28 @@ function setup(dialog, context, key) {
     context.screenshot = context.retake();
     prepareReport();
     await updatePreview();
-    if (preview) find('[data-shot]').textContent = 'Screenshot updated. Gameplay history unchanged.';
+    if (preview) find('[data-shot]').textContent = t('Screenshot updated. Gameplay history unchanged.', 'Capture mise à jour. Historique de conduite inchangé.');
   };
   form.onsubmit = event => {
     event.preventDefault();
     for (const input of [fields.title,fields.details,fields.location]) {
       if (input.required && !input.value.trim()) {
-        input.setCustomValidity('Please enter more than spaces.');
+        input.setCustomValidity(t('Please enter more than spaces.', 'Entre du texte, pas seulement des espaces.'));
         input.reportValidity();
         return;
       }
     }
     prepareReport();
-    show(review, 'Preview public issue');
+    show(review, t('Preview public issue', 'Aperçu du signalement public'));
     updatePreview();
   };
-  edit.onclick = () => show(form, 'Feedback');
+  edit.onclick = () => show(form, t('Feedback', 'Commentaires'));
   send.onclick = async () => {
     if (send.disabled || !account.ready || !preview || review.hidden || !dialog.open) return;
     account.lock(true);
     const githubLogin = account.login;
     send.disabled = edit.disabled = retake.disabled = true;
-    send.textContent = 'Submitting…';
+    send.textContent = t('Submitting…', 'Envoi…');
     error.textContent = '';
     try {
       const report = { ...data, preview, publish:true, consentVersion:CONSENT_VERSION };
@@ -257,27 +260,27 @@ function setup(dialog, context, key) {
           const link = find('[data-issue]');
           link.hidden = false;
           link.href = 'https://github.com/ubermuda/montreal-drift/issues/' + result.issue;
-          link.replaceChildren('View issue #' + result.issue + ' ',icon(ExternalLink,14));
-          find('[data-receipt]').textContent = 'Published as @' + githubLogin + '.';
-          show(success, 'Issue published');
+          link.replaceChildren(t('View issue #', 'Voir le signalement nº ') + result.issue + ' ',icon(ExternalLink,14));
+          find('[data-receipt]').textContent = t('Published as @', 'Publié sous le nom @') + githubLogin + '.';
+          show(success, t('Issue published', 'Signalement publié'));
         } else {
           find('[data-receipt]').textContent = (result.delayed
-            ? 'GitHub posting is delayed. Your report is queued. No need to resend.'
-            : 'Queued for public GitHub posting.') + ' Your reference is ' + result.id + '.';
-          show(success, 'Issue queued');
+            ? t('GitHub posting is delayed. Your report is queued. No need to resend.', 'La publication sur GitHub est retardée. Ton signalement est en attente. Inutile de le renvoyer.')
+            : t('Queued for public GitHub posting.', 'En attente de publication sur GitHub.')) + t(' Your reference is ', ' Ton numéro de référence est ') + result.id + '.';
+          show(success, t('Issue queued', 'Signalement en attente'));
         }
         return;
       }
       error.textContent = result.error;
       if (result.checkAccount) account.invalidate();
     } catch {
-      error.textContent = githubLogin ? 'Could not confirm publication. Check GitHub before trying again.'
-        : 'Delivery couldn’t be confirmed. Your draft is here while this page stays open.';
+      error.textContent = githubLogin ? t('Could not confirm publication. Check GitHub before trying again.', 'Impossible de confirmer la publication. Vérifie sur GitHub avant de réessayer.')
+        : t('Delivery couldn’t be confirmed. Your draft is here while this page stays open.', 'Envoi non confirmé. Ton brouillon est conservé tant que cette page reste ouverte.');
     }
     account.lock(false);
     send.disabled = !account.ready;
     edit.disabled = retake.disabled = false;
-    send.replaceChildren(icon(Send), 'Publish to GitHub');
+    send.replaceChildren(icon(Send), t('Publish to GitHub', 'Publier sur GitHub'));
     if (dialog.open) send.focus();
   };
 }

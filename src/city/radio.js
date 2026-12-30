@@ -1,3 +1,4 @@
+import { t, translate, onLanguageChange } from '../i18n.js';
 import { ChevronRight, ExternalLink, FileAudio, FolderOpen, LockKeyhole, Pause, Play, Radio, RotateCw, Shuffle, SkipBack, SkipForward, Square, Trash2, Volume2, VolumeX, X } from 'lucide';
 import { icon } from '../icons.js';
 import { applyVolume, createPlayer, formats } from './radio-player.js';
@@ -11,6 +12,8 @@ export function createRadio(params, panel) {
   const dialog = document.getElementById('radio');
   const trigger = el('open'), stations = el('stations'), tracks = el('tracks');
   const files = el('files'), volume = el('volume'), progress = dialog.querySelector('progress');
+  translate(dialog);
+  translate(trigger);
   const external = el('external');
   const summary = external.querySelector('summary');
   summary.prepend(icon(LockKeyhole, 15));
@@ -23,7 +26,7 @@ export function createRadio(params, panel) {
     el('play').replaceChildren(icon(glyph), label);
   }
   const audio = new Audio();
-  const player = createPlayer(audio, render);
+  const player = createPlayer(audio, render, URL, t);
   let previous, level, muted = false, audible = params.radioVolume || 60;
 
   function syncVolume(force = false) {
@@ -33,7 +36,7 @@ export function createRadio(params, panel) {
     applyVolume(audio, level, muted);
     volume.value = level;
     dialog.querySelector('output').textContent = level + '%';
-    el('mute').replaceChildren(icon(audio.muted ? VolumeX : Volume2), audio.muted ? 'Unmute' : 'Mute');
+    el('mute').replaceChildren(icon(audio.muted ? VolumeX : Volume2), audio.muted ? t('Unmute', 'Réactiver le son') : t('Mute', 'Sourdine'));
   }
   function setVolume(value) {
     params.radioVolume = value;
@@ -61,41 +64,42 @@ export function createRadio(params, panel) {
 
   function render() {
     const { station, track, playing, connecting, shuffle, error } = player;
+    const live = !!station.stream;
     if (previous !== station) {
       previous = station;
       stations.replaceChildren(...player.stations.map(s => new Option(s.name)));
       stations.selectedIndex = player.stations.indexOf(station);
       tracks.replaceChildren(...(station?.files || []).map(f => new Option(f.name)));
-      const live = !!station.stream;
       el('library').hidden = el('remove').hidden = progress.hidden = live;
       external.hidden = !live;
-      for (const [id, direction, key] of [['prev','Previous','['], ['next','Next',']']]) {
-        const text = direction + (live ? ' station' : ' track');
-        el(id).setAttribute('aria-label', text);
-        el(id).title = text + ' (' + key + ')';
-      }
-      dialog.querySelector('.shortcuts').textContent = live ?
-        'K play / stop · [ ] stations · J close' : 'K play / pause · [ ] tracks · J close';
       addStation(false);
     }
+    for (const [id, direction, key] of [['prev','Previous','['], ['next','Next',']']]) {
+      const text = t(direction + (live ? ' station' : ' track'),
+        (live ? 'Station' : 'Piste') + (id === 'prev' ? ' précédente' : ' suivante'));
+      el(id).setAttribute('aria-label', text);
+      el(id).title = text + ' (' + key + ')';
+    }
+    dialog.querySelector('.shortcuts').textContent = live ?
+        t('K play / stop · [ ] stations · J close', 'K lecture / arrêt · [ ] stations · J fermer') : t('K play / pause · [ ] tracks · J close', 'K lecture / pause · [ ] pistes · J fermer');
     const label = trigger.querySelector('span');
-    label.textContent = error ? 'Radio error' : connecting ? 'Connecting…' : playing ? track?.name ?? station.name : 'Radio';
+    label.textContent = error ? t('Radio error', 'Erreur radio') : connecting ? t('Connecting…', 'Connexion…') : playing ? track?.name ?? station.name : 'Radio';
     trigger.title = track ? station.name + ' · ' + track.name : station.name + ' (J)';
     trigger.classList.toggle('playing', playing);
     el('error').textContent = error;
     if (station.stream) {
-      el('state').textContent = connecting ? 'Connecting…' : playing ? 'Live' : 'Worldwide station';
-      el('title-track').textContent = station.genre;
-      if (playing) playButton('Stop', Square);
-      else if (error) playButton('Retry', RotateCw);
-      else playButton('Play', Play);
+      el('state').textContent = connecting ? t('Connecting…', 'Connexion…') : playing ? t('Live', 'En direct') : t('Worldwide station', 'Station internationale');
+      el('title-track').textContent = t(station.genre, station.genreFr);
+      if (playing) playButton(t('Stop', 'Arrêter'), Square);
+      else if (error) playButton(t('Retry', 'Réessayer'), RotateCw);
+      else playButton(t('Play', 'Lecture'), Play);
       return;
     }
     tracks.selectedIndex = station.files.indexOf(track);
-    el('state').textContent = (playing ? 'NOW PLAYING' : 'PAUSED') + ' · ' +
+    el('state').textContent = (playing ? t('NOW PLAYING', 'EN LECTURE') : t('PAUSED', 'EN PAUSE')) + ' · ' +
       (tracks.selectedIndex + 1) + ' / ' + station.files.length;
     el('title-track').textContent = track.name;
-    playButton(playing ? 'Pause' : 'Play', playing ? Pause : Play);
+    playButton(playing ? 'Pause' : t('Play', 'Lecture'), playing ? Pause : Play);
     el('mix').setAttribute('aria-pressed', shuffle);
     audio.ontimeupdate();
   }
@@ -109,7 +113,7 @@ export function createRadio(params, panel) {
     if (player.add(el('name').value, files.files)) {
       el('name').value = '';
       el('play').focus();
-    } else el('file-error').textContent = 'Choose audio files such as MP3, WAV or M4A.';
+    } else el('file-error').textContent = t('Choose audio files such as MP3, WAV or M4A.', 'Choisis des fichiers audio (MP3, WAV ou M4A, par exemple).');
     files.value = '';
   };
   el('pick').onclick = () => files.click();
@@ -132,6 +136,10 @@ export function createRadio(params, panel) {
     window.open('https://radio.oldforge.tech/uk', '_blank', 'noopener,noreferrer');
   };
   render();
+  onLanguageChange(() => {
+    syncVolume(true);
+    render();
+  });
 
   trigger.onclick = () => dialog.showModal();
   trigger.onkeydown = event => {

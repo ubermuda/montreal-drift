@@ -159,6 +159,6 @@ test('Compendium starts on open grass, falls back from a blocked bank and avoids
   g.roads.prepare = async () => { throw Error('offline'); };
   await drive('Offline');
   assert.equal(g.placed.length,3);
-  assert.equal(messages.at(-1)[0],'Trip cancelled');
+  assert.equal(messages.at(-1)[0],'Trajet annulé');
   assert.equal(g.moving,false);
 });

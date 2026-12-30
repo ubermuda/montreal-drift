@@ -1,38 +1,38 @@
 <div class="heading">
-  <h2 id="feedback-heading" tabindex="-1">Feedback</h2>
-  <button type="button" data-close aria-label="Close feedback"></button>
+  <h2 id="feedback-heading" tabindex="-1" data-fr="Commentaires">Feedback</h2>
+  <button type="button" data-close aria-label="Close feedback" data-fr-aria-label="Fermer le formulaire"></button>
 </div>
 <form autocomplete="off">
   <fieldset>
-    <legend>What would you like to report?</legend>
-    <label><input type="radio" name="type" value="bug" checked><span>Report a bug</span></label>
-    <label><input type="radio" name="type" value="model"><span>Request a model</span></label>
+    <legend data-fr="Que veux-tu signaler?">What would you like to report?</legend>
+    <label><input type="radio" name="type" value="bug" checked><span data-fr="Signaler un problème">Report a bug</span></label>
+    <label><input type="radio" name="type" value="model"><span data-fr="Proposer un lieu">Request a model</span></label>
   </fieldset>
   <p data-scope></p>
   <p data-site hidden></p>
-  <label data-bug-type>Bug type
+  <label data-bug-type data-fr="Type de problème">Bug type
     <select name="preset">
-      <option value="">Other / custom</option>
+      <option value="" data-fr="Autre">Other / custom</option>
     </select>
   </label>
-  <label>Title<input name="title" type="text" required maxlength="120"></label>
+  <label data-fr="Titre">Title<input name="title" type="text" required maxlength="120"></label>
   <label><span data-prompt></span><textarea name="details" required maxlength="2400" rows="4"></textarea></label>
-  <label><span data-place></span><input name="location" type="text" maxlength="200" placeholder="Address, intersection or street segment"></label>
+  <label><span data-place></span><input name="location" type="text" maxlength="200" placeholder="Address, intersection or street segment" data-fr-placeholder="Adresse, intersection ou rue"></label>
   <input name="website" type="text" hidden aria-hidden="true" tabindex="-1">
-  <p>GitHub issues are public. Leave out personal information and contact details. Nothing is sent until you choose to publish.</p>
-  <button class="send" type="submit">Preview issue</button>
+  <p data-fr="Les signalements sont publics sur GitHub. N’inclus ni renseignements personnels ni coordonnées. Rien ne sera envoyé avant que tu choisisses de publier.">GitHub issues are public. Leave out personal information and contact details. Nothing is sent until you choose to publish.</p>
+  <button class="send" type="submit" data-fr="Aperçu du signalement">Preview issue</button>
 </form>
 <div data-review hidden>
-  <p class="warning">Anyone can read and copy this issue on GitHub. Check every detail before publishing.</p>
-  <article aria-label="GitHub issue preview">
+  <p class="warning" data-fr="Tout le monde pourra lire et copier ce signalement sur GitHub. Vérifie les détails avant de le publier. Les en-têtes GitHub seront en anglais.">Anyone can read and copy this issue on GitHub. Check every detail before publishing.</p>
+  <article aria-label="GitHub issue preview" data-fr-aria-label="Aperçu du signalement sur GitHub">
     <h3></h3>
     <div data-body></div>
   </article>
-  <button type="button" data-retake hidden>Retake screenshot</button>
+  <button type="button" data-retake hidden data-fr="Refaire la capture">Retake screenshot</button>
   <p data-shot role="status"></p>
   <details data-source>
-    <summary>View exact GitHub Markdown</summary>
-    <pre tabindex="0" aria-label="Issue Markdown"></pre>
+    <summary data-fr="Voir le texte Markdown exact pour GitHub">View exact GitHub Markdown</summary>
+    <pre tabindex="0" aria-label="Issue Markdown" data-fr-aria-label="Texte Markdown du signalement"></pre>
   </details>
   <div data-account>
     <strong aria-live="polite"></strong>
@@ -41,12 +41,12 @@
   </div>
   <p role="alert"></p>
   <div class="buttons">
-    <button type="button" data-edit>Edit</button>
-    <button class="send" type="button" data-send disabled>Publish to GitHub</button>
+    <button type="button" data-edit data-fr="Modifier">Edit</button>
+    <button class="send" type="button" data-send disabled data-fr="Publier sur GitHub">Publish to GitHub</button>
   </div>
 </div>
 <div data-success hidden>
   <p data-receipt role="status"></p>
   <a data-issue hidden target="_blank" rel="noopener noreferrer"></a>
-  <button type="button" class="send" data-close>Done</button>
+  <button type="button" class="send" data-close data-fr="Terminé">Done</button>
 </div>
