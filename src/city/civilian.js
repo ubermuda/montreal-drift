@@ -1,12 +1,13 @@
+import { withStats } from './vehicle-stats.js';
 // Estimated half-extents, half-wheelbase and mass in the traffic simulation.
 // Append only. The order here follows every pre-existing traffic kind.
 export const CIVILIANS = [
-  { name: 'hatchback', hl: 1.92, hw: 0.86, axle: 1.24, mass: 1.04 },
-  { name: 'wagon', hl: 2.34, hw: 0.91, axle: 1.4, mass: 1.38 },
-  { name: 'minivan', hl: 2.53, hw: 0.98, axle: 1.52, mass: 1.78 },
-  { name: 'pickup', hl: 2.7, hw: 1, axle: 1.67, mass: 2.05 },
-  { name: 'crossover', hl: 2.17, hw: 0.92, axle: 1.34, mass: 1.39 },
-  { name: 'delivery', hl: 2.24, hw: 0.93, axle: 1.36, mass: 1.58 },
+  withStats({ name: 'hatchback', hl: 1.92, hw: 0.86, axle: 1.24 }),
+  withStats({ name: 'wagon', hl: 2.34, hw: 0.91, axle: 1.4 }),
+  withStats({ name: 'minivan', hl: 2.53, hw: 0.98, axle: 1.52 }),
+  withStats({ name: 'pickup', hl: 2.7, hw: 1, axle: 1.67 }),
+  withStats({ name: 'crossover', hl: 2.17, hw: 0.92, axle: 1.34 }),
+  withStats({ name: 'delivery', hl: 2.24, hw: 0.93, axle: 1.36 }),
 ];
 
 const [hatchback, wagon, minivan, pickup, crossover, delivery] = CIVILIANS;
@@ -33,10 +34,10 @@ export function civilianVariant(base, fraction, variety = 1) {
 // The curb slots originally held a 4.30 by 1.76 m body. Use compact
 // versions there, never a full-size pickup or van. Tile variants are 0–249.
 export const PARKED = [
-  { name: 'sedan', hl: 2.15, hw: 0.88, mass: 1.15 },
+  withStats({ name: 'sedan', hl: 2.15, hw: 0.88 }),
   hatchback,
-  { name: 'wagon', hl: 2.15, hw: 0.88, mass: 1.31 },
-  { name: 'crossover', hl: 2.10, hw: 0.88, mass: 1.35 },
+  withStats({ name: 'wagon', hl: 2.15, hw: 0.88 }),
+  withStats({ name: 'crossover', hl: 2.10, hw: 0.88 }),
 ];
 
 export function parkedStyle(variant = 0) {
