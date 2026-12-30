@@ -1,0 +1,19 @@
+{
+  "name": "2300, rue Tupper",
+  "address": "2300 Rue Tupper",
+  "author": "claude-force-one",
+  "foundation": true,
+  "sources": [
+    "https://estwestcondos.ca/en/ — EstWest, Square Children's.",
+    "https://skyscraperpage.com/b113798/montreal/estwest-condos-1 — 2300 rue Tupper, 28 storeys.",
+    "https://www.centris.ca/fr/condo~a-vendre~montreal-ville-marie/17321674 — exterior reference for glazing, contrasting cladding and projecting balconies.",
+    "Game address point, footprint, roof height and terrain. Adjoining podiums are separate map blocks. Grade falls about 1.1 m from Tupper to the rear. Assumed a flush sidewalk entrance, no verified exterior stairs. Door and canopy, colours, bay spacing, balcony pattern and mechanical screen are estimates."
+  ],
+  "x": -906.55,
+  "z": 1359.34,
+  "turn": 2.4196,
+  "height": 99.6,
+  "outlines": [
+    [[-23.35,-10.44],[-23.21,10.65],[22.54,10.16],[23.35,9.59],[23.35,-10.65]]
+  ]
+}
