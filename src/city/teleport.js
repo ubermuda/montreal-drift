@@ -69,11 +69,11 @@ export function createTeleport({ city, roads, traffic, scale, place }) {
   function cancel() {
     pending?.abort(); pending = preview = null; moving = false;
   }
-  async function run(commit, work) {
+  async function run(commit, work, pause = commit) {
     const retry = commit && preview;
     cancel();
     const controller = pending = new AbortController();
-    moving = commit;
+    moving = pause;
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
       return await work(controller.signal);
@@ -89,7 +89,7 @@ export function createTeleport({ city, roads, traffic, scale, place }) {
     }
   }
 
-  async function resolveTeleport(point) {
+  async function resolveTeleport(point, { roadOnly = false, arrival = false } = {}) {
     return run(false, async signal => {
       const { x, z, name } = point ?? {};
       const { x0, x1, z0, z1 } = city.bounds;
@@ -98,7 +98,7 @@ export function createTeleport({ city, roads, traffic, scale, place }) {
       const px = x * scale, pz = z * scale;
       const exact = city.hasTile(px, pz);
       const margin = 10 * Math.max(1, scale);
-      if (exact) await city.prepare(px, pz, margin, signal);
+      if (exact && !roadOnly) await city.prepare(px, pz, margin, signal);
       // Expand across empty river squares only when the local search fails.
       let searched = 0;
       for (const radius of [400, 1500, 3000]) {
@@ -106,8 +106,9 @@ export function createTeleport({ city, roads, traffic, scale, place }) {
         const choices = projections(traffic.lanes, px, pz, radius * scale).filter(p => (!searched || p.d > searched) && city.hasTile(p.x, p.z));
         searched = radius * scale;
         const nearest = choices.find(p => name && p.lane.name === name && p.d < 8 * scale) ?? choices[0];
-        if (exact && radius === 400) choices.unshift({ x: px, z: pz, heading: nearest?.heading ?? 0, lane: nearest?.lane, d: 0 });
+        if (!roadOnly && exact && radius === 400) choices.unshift({ x: px, z: pz, heading: nearest?.heading ?? 0, lane: nearest?.lane, d: 0 });
         for (const p of choices.slice(0, 128)) {
+          if (arrival && !p.x && !p.z) continue;
           // Lanes can continue beyond the playable shoreline. Prefer a way back in.
           if (p.d && !city.hasTile(p.x - 8*Math.sin(p.heading), p.z - 8*Math.cos(p.heading))) continue;
           if (!city.ready(p.x, p.z, margin)) await city.prepare(p.x, p.z, margin, signal);
@@ -120,7 +121,7 @@ export function createTeleport({ city, roads, traffic, scale, place }) {
         }
       }
       throw new DestinationError('No safe road nearby. Try another point.');
-    });
+    }, arrival);
   }
 
   async function teleport(landing) {

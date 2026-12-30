@@ -1,4 +1,5 @@
 // Imported only by the contributor page. Game and gallery never fetch this index.
+import { driveLookup } from './registry-drive.js';
 import { mergeChurches } from './church-inventory.js';
 import { loadOutdoorInventory } from './outdoor-rows.js';
 import visibleEntrances from './hospital-entrances.json';
@@ -96,5 +97,6 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
   });
   mergeChurches(data,map.labels);
   data.notes.push(...extra.notes,...pilot.notes);
+  data.drive = driveLookup(map, import.meta.env.BASE_URL + (import.meta.env.DEV ? 'city.html' : ''));
   return data;
 }

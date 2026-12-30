@@ -28,6 +28,7 @@ import { createGeysers } from './geyser.js';
 import { createFire } from './fire.js';
 import { createMeter } from './meter.js';
 import { createMinimap } from './minimap.js';
+import { startDrive } from './drive-arrival.js';
 import { createTeleport } from './teleport.js';
 import { createGps } from './gps.js';
 import { createModels, propMaterial, NAMES } from './models.js';
@@ -35,6 +36,10 @@ import { BUILDINGS } from './registry.js';
 
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
+// Do not combine unvalidated legacy spawn overrides with a GPS destination.
+if (query.has('drive') || query.has('find')) {
+  for (const key of ['x','z','heading']) query.delete(key);
+}
 const num = (k, fallback) => { const v = Number(query.get(k)); return query.has(k) && Number.isFinite(v) ? v : fallback; };
 const params = defaults(); const settings = { cap: 0 };
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
@@ -137,6 +142,7 @@ async function drive() {
   city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
   const gps = createGps({ resolveTeleport, teleport, cancelTeleport: jump.cancel, scene, scale, height: city.street, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
 
+  startDrive(query, jump, gps);
   let controls = input.read();
   const tick = () => {
     copyCar(prev, car);
