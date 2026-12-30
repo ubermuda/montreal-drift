@@ -30,6 +30,7 @@ import { createGeysers } from './geyser.js';
 import { createFire } from './fire.js';
 import { createMeter } from './meter.js';
 import { createMinimap } from './minimap.js';
+import { setupWelcome } from './welcome.js';
 import { startDrive } from './drive-arrival.js';
 import { createTeleport } from './teleport.js';
 import { createGps } from './gps.js';
@@ -46,8 +47,15 @@ if (query.has('drive') || query.has('find')) {
 }
 const num = (k, fallback) => { const v = Number(query.get(k)); return query.has(k) && Number.isFinite(v) ? v : fallback; };
 const params = defaults(); const settings = { cap: 0 };
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
+const welcome = setupWelcome(query);
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
+} catch (error) {
+  console.warn('Could not start WebGL', error);
+  welcome.unavailable();
+}
 const scene = new THREE.Scene(); const { update: updateSky, setView, setConditions } = createSky(scene);
 const camera = new THREE.PerspectiveCamera(params.camFov, 1, 0.3, 1200);
 const resize = () => {
@@ -57,10 +65,13 @@ const resize = () => {
   const shift = !$('panel').hidden && innerWidth > 760 && innerWidth < 1100 ? 160 : 0;
   camera.setViewOffset(innerWidth, innerHeight, shift, 0, innerWidth, innerHeight);
 };
-addEventListener('resize', resize); resize();
+
 const render = () => { renderer.info.reset(); renderer.render(scene, camera); };
 
-if (query.has('models')) showModels(); else drive();
+if (renderer) {
+  addEventListener('resize', resize); resize();
+  if (query.has('models')) showModels(); else drive();
+}
 
 /** Every model in a row, for checking shapes. */
 function showModels() {
@@ -144,14 +155,17 @@ async function drive() {
     if (code === 'KeyR') restart();
     tools(code);
   } });
-  $('report').onclick = $('hud-report').onclick = event => {
+  $('request-place').disabled = false;
+  $('request-place').onclick = $('report').onclick = $('hud-report').onclick = event => {
     const shortcut = event.currentTarget === $('hud-report');
+    const request = event.currentTarget === $('request-place');
+    welcome.dismiss();
     $('guide').hidePopover();
     $('attribution').hidePopover();
     if (!shortcut) $('controls').focus();
     input.clear();
     horns.reset();
-    feedback = openFeedback({ page: 'city', initialType: shortcut ? 'bug' : undefined, ...capture.snapshot() });
+    feedback = openFeedback({ page: 'city', initialType: request ? 'model' : shortcut ? 'bug' : undefined, ...capture.snapshot() });
     feedback.addEventListener('close', () => { input.clear(); feedback = null; }, { once: true });
   };
   $('view').addEventListener('wheel', (e) => { e.preventDefault(); params.camDist = Math.min(20, Math.max(4, params.camDist + e.deltaY * 0.01)); panel.refresh('camDist'); }, { passive: false });
@@ -257,7 +271,9 @@ async function drive() {
     radio.syncVolume();
     const run = feedback?.open || radio.open || gps.typing || jump.moving || !here ? 0 : dt; // Pause for modal controls, teleport and map loading.
     updateLive(car, Math.min(run, 0.1));
-    controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
+    controls = input.read();
+    if (controls.throttle || controls.brake || controls.steer || controls.drift) welcome.dismiss();
+    draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
     if (run > 0 && dt < .5 && !document.hidden && document.hasFocus()) {
       capture.sample(car, controls, scale, heat.burning);
       horns.update(controls.horn, car, traffic, Math.min(run, .1));

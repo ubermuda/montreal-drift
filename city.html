@@ -5,11 +5,52 @@
 <meta http-equiv="Content-Security-Policy" content="media-src blob: https://radio.oldforge.tech/listen/global/radio.mp3 https://radio.oldforge.tech/listen/piano/radio.mp3 https://radio.oldforge.tech/listen/dub/radio.mp3 https://radio.oldforge.tech/listen/minimal/radio.mp3">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Montréal Drift</title>
+<meta name="description" content="Parcours Montréal en auto sous la neige et aide à recréer ton quartier. Un jeu gratuit dans ton navigateur, au clavier ou à la manette.">
+<link rel="canonical" href="https://montreal-drift.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_CA">
+<meta property="og:site_name" content="Montréal Drift">
+<meta property="og:title" content="Montréal Drift · À toi la ville">
+<meta property="og:description" content="Dérape dans les rues enneigées de Montréal et aide à recréer ton quartier. Joue gratuitement au clavier ou à la manette.">
+<meta property="og:url" content="https://montreal-drift.pages.dev/">
+<meta property="og:image" content="https://montreal-drift.pages.dev/montreal-drift.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Une auto dans les rues enneigées du centre-ville de Montréal à la tombée du jour.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Montréal Drift · À toi la ville">
+<meta name="twitter:description" content="Dérape dans les rues enneigées de Montréal et aide à recréer ton quartier. Joue gratuitement au clavier ou à la manette.">
+<meta name="twitter:image" content="https://montreal-drift.pages.dev/montreal-drift.jpg">
+<meta name="twitter:image:alt" content="Une auto dans les rues enneigées du centre-ville de Montréal à la tombée du jour.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body class="city">
 <canvas id="view"></canvas>
+<aside id="welcome" lang="fr-CA" aria-labelledby="brand" hidden>
+  <header>
+    <h1 id="brand">Montréal <em>Drift</em></h1>
+    <button type="button" id="language"></button>
+    <button type="button" id="dismiss"></button>
+  </header>
+  <p id="intro"></p>
+  <p id="desktop-hint"></p>
+  <p id="pad-hint"></p>
+  <p id="mobile-hint"></p>
+  <div id="sharing">
+    <button type="button" id="share"></button>
+    <button type="button" id="copy"></button>
+    <button type="button" id="save" aria-expanded="false" aria-controls="bookmark"></button>
+  </div>
+  <p id="bookmark" hidden></p>
+  <output id="shared" aria-live="polite"></output>
+  <input type="text" readonly hidden id="manual-copy">
+  <footer>
+    <a id="contribute" href="https://github.com/ubermuda/montreal-drift/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener"></a>
+    <button type="button" id="request-place" disabled></button>
+  </footer>
+</aside>
 <nav id="drive-nav" aria-label="Driving tools">
   <button id="controls" type="button" popovertarget="guide" aria-label="Controls and links">
     <span>Controls</span>
@@ -26,6 +67,7 @@
 </nav>
 <aside id="guide" popover aria-label="Controls and links">
   <header><strong>Montréal Drift</strong><button type="button" popovertarget="guide" popovertargetaction="hide" aria-label="Close controls"></button></header>
+  <button id="show-welcome" type="button" aria-controls="welcome"></button>
   <button id="report" type="button" aria-haspopup="dialog">Report a bug or request a model</button>
   <dl>
     <dt data-icon="CarFront">Drive / brake</dt><dd><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></dd>
