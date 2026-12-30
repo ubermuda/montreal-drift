@@ -143,3 +143,24 @@ test('weather edge cache shares one fixed station request and omits unrelated up
   assert.equal(fetch.mock.callCount(), 1);
   assert.match(fetch.mock.calls[0].arguments[0], /weather.gc.ca.*qc-147\?f=json$/);
 });
+
+test('one observation drives surfaces and grip, while clock changes only update the sky', async t => {
+  const { createLiveSettings } = await import('../src/city/live.js');
+  const { createSeason } = await import('../src/city/season.js');
+  const { advance } = harness(t, async () => Response.json(observation(fixture(), now)));
+  const params = defaults(), surfaces = [], statuses = new Map();
+  const season = createSeason({ params, city: { setSeason: state => surfaces.push(state) } });
+  const update = createLiveSettings({ season, params }, { status: (key, text) => statuses.set(key, text) }, () => {});
+  update(); assert.equal(surfaces.length, 0);
+  params.liveWeather = 1; update(); await settle();
+  assert.equal(season.road, 'snow');
+  assert.ok(season.drivingParams().grip < params.grip);
+  assert.match(statuses.get('liveWeather'), /estimated grip/);
+  params.liveTime = 1; update(); advance(1); update();
+  assert.equal(surfaces.length, 1);
+  params.liveWeather = 0; update();
+  assert.equal(season.drivingParams(), params);
+  assert.equal(season.road, 'default');
+  assert.equal(surfaces.length, 2);
+  assert.equal(statuses.get('liveWeather'), '');
+});

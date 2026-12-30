@@ -3,7 +3,8 @@ import { createConditions, montrealTime } from './conditions.js';
 export function statusText({ message, updatedAt }, now) {
   if (!Number.isFinite(updatedAt)) return message;
   const minutes = Math.floor((now - updatedAt) / 60000);
-  const age = minutes < 0 ? 'future timestamp' : minutes < 1 ? 'just now' : minutes + ' min ago';
+  const age = minutes < 0 ? 'future timestamp' : minutes < 1 ? 'just now'
+    : minutes >= 1440 ? Math.floor(minutes / 1440) + ' d ago' : minutes + ' min ago';
   return `${message} · ${montrealTime(updatedAt)} (${age})`;
 }
 
@@ -42,24 +43,23 @@ export function optionalLayer(key, load, context, report) {
       }
     }
     if (on && !failed) {
-      try { layer?.update(car, dt); } catch { unavailable(); }
+      try { layer?.update(car, dt)?.catch(unavailable); } catch { unavailable(); }
     }
   };
 }
 
 export function createLiveSettings(context, panel, setConditions) {
-  const { params } = context;
+  const { params, season } = context;
   const statuses = new Map();
   function report(key, status) {
     if (status) statuses.set(key, status);
     else statuses.delete(key);
     panel.status(key, status ? statusText(status, Date.now()) : '');
   }
-  const { season } = context;
   let previous = null;
   const conditions = createConditions((sun, sample) => {
     setConditions(sun, sample);
-    if (sample?.at !== previous?.at || sample?.temp !== previous?.temp || sample?.condition !== previous?.condition) {
+    if (sample !== previous) {
       season.setWeather(sample);
       previous = sample;
     }

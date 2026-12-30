@@ -42,13 +42,14 @@ export function atmosphere(condition) {
 }
 
 /** Called each frame. Wall clock checks are cheap, sky and panel changes happen once a minute or on a state change. */
-export function createConditions(setSky, report) {
+export function createConditions(apply, report) {
   let enabled = false, clockOn = false, minute = -1, pending, sample, cached = false, failed = false, next = 0;
+  const describe = data => ({ ...data, ...atmosphere(data.condition) });
   function show(now) {
     minute = Math.floor(now / MINUTE);
     const weather = enabled && usable(sample, now) ? sample : null;
     const sun = clockOn ? solarPosition(now) : null;
-    const surface = setSky(sun, weather ? { ...weather, ...atmosphere(weather.condition) } : null);
+    const surface = apply(sun, weather);
     const light = sun?.y > 0 ? 'Daylight' : sun?.y > -.1 ? 'Twilight' : 'Night';
     report('liveTime', clockOn ? { message: montrealTime(now) + ' · ' + light + ' (estimated)' } : null);
     let message = pending ? 'Checking station… · Default snow' : 'Weather unavailable · Default snow';
@@ -70,9 +71,9 @@ export function createConditions(setSky, report) {
       const fresh = await r.json();
       if (pending !== request) return;
       if (!usable(fresh, Date.now()) || (usable(sample, Date.now()) && fresh.at < sample.at)) throw Error();
-      sample = fresh; cached = failed = false;
+      sample = describe(fresh); cached = failed = false;
       next = Date.now() + POLL;
-      try { localStorage.setItem(CACHE, JSON.stringify({ sample, next })); } catch { /* memory only */ }
+      try { localStorage.setItem(CACHE, JSON.stringify({ sample: fresh, next })); } catch { /* memory only */ }
     } catch {
       if (pending !== request) return;
       failed = true; next = Date.now() + 5 * MINUTE;
@@ -95,7 +96,7 @@ export function createConditions(setSky, report) {
         try {
           const saved = JSON.parse(localStorage.getItem(CACHE));
           if (usable(saved?.sample, now) && Number.isFinite(saved.next) && saved.next <= now + POLL) {
-            sample = saved.sample; next = saved.next;
+            sample = describe(saved.sample); next = saved.next;
           }
         } catch { /* optional cache */ }
       }

@@ -108,7 +108,10 @@ async function drive() {
 
   let controls = input.read();
   const tick = () => {
-    copyCar(prev, car); heat.boost(car, controls, STEP, params); step(car, controls, season.drivingParams()); gradeForce(car, height, STEP); traffic.step(car, STEP, params.traffic, params.worldScale, params, season.gripMultiplier); city.solids.move(car, prev, STEP, params.worldScale, heat.burning); heat.step(car, traffic.cars, city.solids.blow(), STEP, params);
+    copyCar(prev, car); heat.boost(car, controls, STEP, params);
+    step(car, controls, season.drivingParams()); gradeForce(car, height, STEP);
+    traffic.step(car, STEP, params.traffic, params.worldScale, params, season.gripMultiplier);
+    city.solids.move(car, prev, STEP, params.worldScale, heat.burning); heat.step(car, traffic.cars, city.solids.blow(), STEP, params);
     city.bridge.follow(car, prev);
     const [x, z] = city.keep(car.x, car.z, prev.x, prev.z);
     if (x !== car.x || z !== car.z) { car.x = x; car.z = z; car.speed *= 0.97; }
