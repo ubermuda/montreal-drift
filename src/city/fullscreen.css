@@ -1,0 +1,50 @@
+.city.touch #fullscreen:not([hidden]) {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  background: transparent; border: 0; padding: 0; border-radius: var(--ui-radius);
+}
+.city.touch {
+  --top: max(var(--edge), env(safe-area-inset-top));
+  --usable: calc(100vw - var(--left) - var(--right));
+}
+.city.touch #fullscreen-help {
+  position: fixed; margin: 0; padding: 12px 16px;
+  inset: calc(var(--top) + 54px) var(--right) auto auto;
+  width: min(340px, var(--usable));
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 54px);
+  color: var(--ui-text); background: var(--ui-bg); overflow: auto;
+}
+.city.touch #fullscreen-help p { margin: 6px 0; }
+.city.touch :is(#guide, #welcome) {
+  left: var(--left); top: calc(var(--top) + 54px);
+  max-width: var(--usable); max-height: calc(100dvh - var(--top) - var(--bottom) - 54px);
+}
+.city.touch #panel {
+  right: var(--right); top: calc(var(--top) + 54px);
+  bottom: var(--bottom); max-width: var(--usable);
+}
+
+/* Size for the space between the cutouts, including short landscape phones. */
+.city.touch #drive-nav { container-type: inline-size; }
+@container (max-width: 900px) {
+  .city.touch #drive-nav :is(#controls,#toggle,#hud-report) span { display: none; }
+}
+@container (max-width: 560px) {
+  .city.touch #drive-nav :is(#radio-open,#gps-open) span { display: none; }
+  .city.touch #drive-nav :is(#controls,#radio-open,#toggle,#gps-open,#hud-report,#fullscreen):not([hidden]) {
+    min-width: 0; width: min(44px, (100cqw - 16px) / 7); padding: 0;
+  }
+}
+@container (max-width: 409px) {
+  .city.touch #drive-nav #hud-contribute { width: min(44px, (100cqw - 16px) / 7); justify-content: center; padding: 0; margin-left: 4px; }
+  .city.touch #drive-nav #hud-contribute span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .city.touch #fullscreen-help {
+    transition: opacity .16s, transform .16s ease-out, display .16s allow-discrete, overlay .16s allow-discrete;
+  }
+  .city.touch #fullscreen-help:not(:popover-open) { opacity: 0; transform: translateY(-6px); }
+  @starting-style {
+    .city.touch #fullscreen-help:popover-open { opacity: 0; transform: translateY(-6px); }
+  }
+}
