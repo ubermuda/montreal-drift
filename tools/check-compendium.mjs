@@ -23,12 +23,12 @@ try {
     assert.ok((await find('.row').first().boundingBox()).y < 500, 'First result at ' + width);
   }
   await find('.advanced summary').press('Enter');
-  await find('#statuses button').filter({hasText:'Ready to model'}).tap();
+  await find('#statuses button').filter({hasText:'Prêt à modéliser'}).tap();
   await ready();
-  await find('#render button').filter({hasText:'Procedural'}).tap();
+  await find('#render button').filter({hasText:'Procédural'}).tap();
   await ready();
   await find('.advanced summary').tap();
-  assert.match(await find('#applied').innerText(), /Ready to model/);
+  assert.match(await find('#applied').innerText(), /Prêt à modéliser/);
   assert.equal(new URL(page.url()).searchParams.get('render'),'Procedural');
   assert.equal(new URL(page.url()).searchParams.get('status'),'Ready');
   assert.equal(await find('.row .badge[data-state="Procedural"]').count(), await find('.row').count());
@@ -42,11 +42,11 @@ try {
   await find('#clear').tap();
   await ready();
   assert.equal(await find('#applied').textContent(), '');
-  await find('#render button').filter({hasText:'Modelled'}).tap();
+  await find('#render button').filter({hasText:'Modélisé'}).tap();
   await ready();
   assert.equal(await find('.row .badge[data-state="Modelled"]').count(),await find('.row').count());
   await find('#category > button').tap();
-  await find('#category [role=menuitemradio]').filter({hasText:'Vehicles'}).tap();
+  await find('#category [role=menuitemradio]').filter({hasText:'Véhicules'}).tap();
   await ready();
   await find('#search').fill('taxi');
   await ready();
@@ -55,6 +55,11 @@ try {
   await find('dialog canvas').waitFor();
   assert.equal(new URL(page.url()).searchParams.get('id'), 'vehicle:taxi');
   await find('dialog .close').tap();
+  await page.evaluate(() => localStorage.setItem('drift-welcome-language','en'));
+  await page.reload();
+  await ready();
+  assert.equal(await find('html').getAttribute('lang'),'en');
+  assert.equal(await find('.row .action').innerText(),'Details');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

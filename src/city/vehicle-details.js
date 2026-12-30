@@ -1,3 +1,5 @@
+import { t } from '../i18n.js';
+
 const measures = [
   ['Top speed','topSpeed',' km/h'], ['Mass','mass',' t'], ['Launch','accel',' m/s²'],
   ['Max braking','brake',' m/s²'], ['Grip','grip','×'], ['Sturdiness','sturdiness','×'],
@@ -15,7 +17,7 @@ export function startPreview(container, kind, load = () => import('./vehicle-pre
     container.replaceChildren();
     dispose = mountVehiclePreview(container,kind);
   }).catch(() => {
-    if (active) container.textContent = '3D preview unavailable. Vehicle stats are still available below.';
+    if (active) container.textContent = t('3D preview unavailable. Vehicle stats are still available below.', 'Aperçu 3D indisponible. Les caractéristiques du véhicule restent accessibles ci-dessous.');
   });
   return () => {
     active = false;

@@ -1,3 +1,5 @@
+import { t, translate } from '../i18n.js';
+import { term } from './catalog-language.js';
 import { openFeedback } from './feedback.js';
 import { ArrowUpRight, Box, CarFront, DoorOpen, Footprints, MessageSquarePlus } from 'lucide';
 import { browseIcons } from './browse-icons.js';
@@ -12,20 +14,21 @@ const $ = selector => document.querySelector(selector);
 for (const link of document.querySelectorAll('.game')) link.href = import.meta.env.DEV ? './city.html' : './';
 browseIcons();
 const template = $('template').content;
+translate(template);
 template.querySelector('.open').append(icon(ArrowUpRight, 14));
 template.querySelector('.drive').prepend(icon(CarFront, 15));
 template.querySelector('.report').prepend(icon(MessageSquarePlus, 15));
 const search = $('input');
 $('#report').onclick = () => openFeedback({ page:'gallery' });
 const fold = text => text.toLowerCase().normalize('NFD').replaceAll('œ','oe').replace(/[^a-z0-9]/g,'');
-const labels = { inset:'Integrated entrance', isolated:'Preview only', replace:'Station building', addition:'Surface structure' };
+const labels = { inset:t('Integrated entrance', 'Entrée intégrée'), isolated:t('Preview only', 'Aperçu seulement'), replace:t('Station building', 'Édicule'), addition:t('Surface structure', 'Structure en surface') };
 
 async function start() {
   const landmarks = await readLandmarks();
   const entries = catalog(landmarks, PREVIEWS);
   const categories = [...new Set(entries.map(b => b.kind))];
-  const kind = choose($('#kind'), 'Category', [['','All categories'], ...categories.map(k => [k,k])], '', filter);
-  const area = choose($('#area'), 'Map coverage', [['','All sites'],['city','In game'],['studio','Preview only']], '', filter);
+  const kind = choose($('#kind'), t('Category', 'Catégorie'), [['',t('All categories', 'Catégories')], ...categories.map(k => [k,term(k)])], '', filter);
+  const area = choose($('#area'), t('Map coverage', 'Couverture de la carte'), [['',t('All sites', 'Tous les lieux')],['city',t('In game', 'Dans le jeu')],['studio',t('Preview only', 'Aperçu seulement')]], '', filter);
   const render = createGalleryRenderer(landmarks);
   const cards = new Map();
   // Draw only near the viewport. Replacing a queued view drops stale requests.
@@ -42,7 +45,7 @@ async function start() {
       if (card.view === view) card.image.src = url;
     } catch (error) {
       console.error(entry.slug, error);
-      card.node.querySelector('span').textContent = 'Could not draw this model';
+      card.node.querySelector('span').textContent = t('Could not draw this model', 'Impossible d’afficher ce modèle');
     }
     requestAnimationFrame(drawNext);
   }
@@ -64,20 +67,20 @@ async function start() {
     const image = node.querySelector('img');
     const link = node.querySelector('.open');
     const picture = node.querySelector('.picture');
-    link.setAttribute('aria-label', 'Open in 3D · ' + info.name);
+    link.setAttribute('aria-label', t('Open in 3D · ', 'Voir en 3D · ') + info.name);
     const report = node.querySelector('.report');
-    report.setAttribute('aria-label', 'Feedback · ' + info.name);
+    report.setAttribute('aria-label', t('Feedback · ', 'Commenter · ') + info.name);
     report.onclick = () => openFeedback({ page:'gallery', siteId: 'model:' + slug, name: info.name, address: info.address });
     const drive = node.querySelector('.drive');
-    drive.setAttribute('aria-label', 'Drive there · ' + info.name);
+    drive.setAttribute('aria-label', t('Drive there · ', 'Y aller · ') + info.name);
     const views = node.querySelector('.views');
     const card = { entry, node, image, view:0, area:info.mode === 'isolated' ? 'studio' : 'city',
       text:fold([info.name, info.address, ...aliases].join(' ')) };
     cards.set(node, card);
     node.id = slug;
     node.querySelector('h2').textContent = info.name;
-    node.querySelector('small').textContent = [category, labels[info.mode]].filter(Boolean).join(' · ');
-    const buttons = ['Model', ...(info.doors ? info.doors.map((_,i) => 'Entrance ' + (i+1)) : ['Street'])];
+    node.querySelector('small').textContent = [term(category), labels[info.mode]].filter(Boolean).join(' · ');
+    const buttons = [t('Model', 'Modèle'), ...(info.doors ? info.doors.map((_,i) => t('Entrance ', 'Entrée ') + (i+1)) : [t('Street', 'Rue')])];
     function select(index) {
       card.view = index;
       image.alt = info.name + ' · ' + buttons[index];
@@ -86,7 +89,7 @@ async function start() {
       if (url) drive.href = url;
       else {
         drive.setAttribute('aria-disabled','true');
-        drive.title = 'Outside the driving map';
+        drive.title = t('Outside the driving map', 'Hors de la zone de conduite');
       }
       picture.href = link.href = 'preview.html?building=' + encodeURIComponent(slug) + (index ? '&entrance=' + index : '');
       Array.from(views.children).forEach((b,i) => b.setAttribute('aria-pressed', String(i === index)));
@@ -110,7 +113,7 @@ async function start() {
         (area.value && area.value !== card.area);
       if (!card.node.hidden) shown++;
     }
-    $('output').textContent = shown + (shown === 1 ? ' model' : ' models');
+    $('output').textContent = shown + (shown === 1 ? t(' model', ' modèle') : t(' models', ' modèles'));
     $('#empty').hidden = shown !== 0;
   }
   search.oninput = filter;
@@ -122,5 +125,5 @@ async function start() {
 }
 start().catch(error => {
   console.error(error);
-  $('output').textContent = 'Gallery unavailable. Check the map and WebGL.';
+  $('output').textContent = t('Gallery unavailable. Check the map and WebGL.', 'Galerie indisponible. Vérifie la carte et WebGL.');
 });

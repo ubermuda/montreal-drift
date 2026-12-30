@@ -57,5 +57,5 @@ test('a closed dialog cannot mount a late preview and mounted resources release 
   assert.deepEqual(calls,[[container,'car'],'disposed']);
   startPreview(container,'bus',async()=>{ throw Error('offline'); });
   await new Promise(resolve=>setImmediate(resolve));
-  assert.match(container.textContent,/preview unavailable/);
+  assert.match(container.textContent,/Aperçu 3D indisponible/);
 });

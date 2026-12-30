@@ -1,3 +1,5 @@
+import { t, isFrench } from '../i18n.js';
+import { componentName, coverageNote, displayName, storeLabel, term } from './catalog-language.js';
 import { openFeedback } from './feedback.js';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Bike, Building2, CarFront, Check, ChevronDown, Church,
@@ -25,7 +27,7 @@ const tracker = repo + '/blob/main/docs/landmarks/registry.md';
 const $ = id => document.getElementById(id);
 const dialog = document.querySelector('dialog');
 $('report').onclick = () => openFeedback({ page:'compendium' });
-const number = n => n.toLocaleString('en-CA');
+const number = n => n.toLocaleString(t('en-CA', 'fr-CA'));
 
 for (const link of document.querySelectorAll('.game')) link.href = import.meta.env.DEV ? './city.html' : './';
 
@@ -57,17 +59,18 @@ function link(text, url, cls, glyph) {
   return a;
 }
 function driveAction(row) {
-  const { label, href, hint } = row.drive;
+  const { href } = row.drive;
+  const label = term(row.drive.label), hint = term(row.drive.hint);
   if (!href) return element('span',label,'no-drive');
   const action = link(label,href,'drive-link');
   action.prepend(icon(href.includes('?find=') ? MapPin : CarFront));
   action.title = hint;
-  action.setAttribute('aria-label',label+' · '+(row.tenant || row.name)+'. '+hint);
+  action.setAttribute('aria-label',label+' · '+displayName(row)+'. '+hint);
   return action;
 }
 function badge(row) {
   const state = gameState(row);
-  const label = element('span',state,'badge');
+  const label = element('span',term(state),'badge');
   label.dataset.state = state;
   label.prepend(element('i','','dot'));
   return label;
@@ -83,30 +86,30 @@ async function copy(trigger,text) {
   const original = [...trigger.childNodes];
   try {
     await navigator.clipboard.writeText(text);
-    trigger.replaceChildren(icon(Check), 'Copied!');
+    trigger.replaceChildren(icon(Check), t('Copied!', 'Copié !'));
     trigger.disabled = true;
     setTimeout(() => { trigger.replaceChildren(...original); trigger.disabled = false; },1600);
   } catch {
-    window.prompt('Copy this text',text);
+    window.prompt(t('Copy this text', 'Copie ce texte'),text);
   }
 }
 
 const worker = new Worker(new URL('./registry-worker.js',import.meta.url), { type:'module' });
 function init({summary:{states,categories,areas,businesses,pilot},notes}) {
   for (const note of notes.filter(note => note.includes('unavailable') || note.startsWith('Could not load'))) {
-    $('workspace').before(element('p',note,'notice'));
+    $('workspace').before(element('p',coverageNote(note),'notice'));
   }
-  const groups = [...categories].sort(([a],[b]) => a.localeCompare(b,'fr'));
+  const groups = [...categories].sort(([a],[b]) => term(a).localeCompare(term(b),'fr'));
   const categoryButtons = new Map(), renderButtons = new Map(), statusButtons = new Map();
   let state, request = 0, timer, focusResults = false;
-  $('totals').textContent = number(states.Modelled || 0)+' modelled · '+number(states.Procedural || 0)+' procedural';
+  $('totals').textContent = number(states.Modelled || 0)+t(' modelled · ', ' modélisés · ')+number(states.Procedural || 0)+t(' procedural', ' procéduraux');
   for (const key of ['', 'Modelled','Procedural']) {
-    const b = button(key || 'All',() => change({render:key}));
+    const b = button(term(key) || t('All', 'Tous'),() => change({render:key}));
     renderButtons.set(key,b);
     $('render').append(b);
   }
-  const labels = { Ready:'Ready to model', Claimed:'Claimed', Site:'Other places', Research:'Needs research' };
-  $('statuses').append(element('span','For contributors'));
+  const labels = { Ready:t('Ready to model', 'Prêt à modéliser'), Claimed:t('Claimed', 'Réservé'), Site:t('Other places', 'Autres lieux'), Research:t('Needs research', 'À vérifier') };
+  $('statuses').append(element('span',t('For contributors', 'Pour les bénévoles')));
   for (const status of ['Ready','Claimed']) {
     const b = button(labels[status],() => change({status:state.status === status ? '' : status}));
     statusButtons.set(status,b);
@@ -117,27 +120,27 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
     categoryButtons.set(category,b);
     $('categories').append(b);
     const line = element('span','','line');
-    line.append(icon(categoryIcons[category] ?? LayoutGrid),element('span',category || 'All categories'));
+    line.append(icon(categoryIcons[category] ?? LayoutGrid),element('span',term(category) || t('All categories', 'Toutes les catégories')));
     if (stats) line.append(element('small',number(stats.total)));
     b.append(line);
   }
-  const categorySelect = choose($('category'),'Category',[['','All categories'],...groups.map(([k]) => [k,k])],'',category => change({category}));
-  const areaSelect = choose($('area'),'Area',[['','All areas'],...areas.map(k => [k,k])],'',area => change({area}));
+  const categorySelect = choose($('category'),t('Category', 'Catégorie'),[['',t('All categories', 'Catégories')],...groups.map(([k]) => [k,term(k)])],'',category => change({category}));
+  const areaSelect = choose($('area'),t('Area', 'Secteur'),[['',t('All areas', 'Tous les secteurs')],...areas.map(k => [k,k])],'',area => change({area}));
 
   const selectors = {};
   const optionsByKey = {...dimensions};
   if (businesses.length) {
     $('business').hidden = false;
-    const label = 'Business type';
+    const label = t('Business type', 'Type de commerce');
     optionsByKey.business = [label,...businesses];
-    const choices = [['',label],...businesses.map(value => [value,value])];
+    const choices = [['',label],...businesses.map(value => [value,term(value)])];
     selectors.business = choose($('business'),label,choices,'',business => change({business}));
   }
 
   const pilotButtons = new Map();
-  const pilotLabels = { all:'Saint-Denis pilot', object:'Objects', segment:'Segments' };
+  const pilotLabels = { all:t('Saint-Denis pilot', 'Projet pilote Saint-Denis'), object:t('Objects', 'Objets'), segment:'Segments' };
   for (const [key,label] of Object.entries(pilotLabels)) {
-    const title = key === 'all' ? label + (pilot.segment ? '' : ' · '+number(pilot.object)+' objects')
+    const title = key === 'all' ? label + (pilot.segment ? '' : ' · '+number(pilot.object)+t(' objects', ' objets'))
       : label+' · '+number(pilot[key]);
     const control = button(title,() => change({pilot:state.pilot === key ? '' : key}));
     pilotButtons.set(key,control);
@@ -172,15 +175,15 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
       save('pushState');
       details(row);
     };
-    place.append(button(row.tenant || row.name,open));
+    place.append(button(displayName(row),open));
     const address = row.address === row.name ? '' : row.address;
-    const sign = row.tenant && row.tenant!==row.name ? 'Game sign · '+row.name : '';
-    const subtitle = [row.french !== row.name && row.french,row.role,row.pilot && 'Saint-Denis · '+row.kind,address,sign,row.businessType].filter(Boolean).join(' · ');
+    const sign = row.tenant && row.tenant!==row.name ? t('Game sign · ', 'Enseigne du jeu · ')+row.name : '';
+    const subtitle = [!isFrench() && row.french !== row.name && row.french,term(row.role),row.pilot && 'Saint-Denis · '+term(row.kind),address,sign,term(row.businessType)].filter(Boolean).join(' · ');
     if (subtitle) place.append(element('p',subtitle,'location'));
-    const area = element('span',[row.category,row.churchUse,row.area].filter(Boolean).join(' · '),'area');
-    const action = row.slug ? link('Preview','./preview.html?building='+encodeURIComponent(row.slug),'action',ArrowUpRight)
-      : button('Details',open,'action',ArrowRight);
-    action.setAttribute('aria-label',action.textContent + ' ' + (row.tenant || row.name));
+    const area = element('span',[term(row.category),term(row.churchUse),row.area].filter(Boolean).join(' · '),'area');
+    const action = row.slug ? link(t('Preview', 'Aperçu'),'./preview.html?building='+encodeURIComponent(row.slug),'action',ArrowUpRight)
+      : button(t('Details', 'Détails'),open,'action',ArrowRight);
+    action.setAttribute('aria-label',action.textContent + ' ' + (displayName(row)));
     const meta = element('div','','meta');
     meta.append(badge(row));
     const links = element('div','','row-links');
@@ -199,7 +202,7 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
     // Older shared URLs still apply their original inventory filters.
     const applied = [labels[state.status] || state.status, pilotLabels[state.pilot]];
     for (const key of Object.keys(optionsByKey)) {
-      if (state[key]) applied.push(optionsByKey[key][0] + ' · ' + state[key]);
+      if (state[key]) applied.push(term(optionsByKey[key][0]) + ' · ' + term(state[key]));
     }
     $('applied').textContent = applied.filter(Boolean).join(' / ');
     if (categorySelect.value !== state.category) categorySelect.set(state.category);
@@ -224,15 +227,15 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
     state.page = page;
     if (!detail && state.id) {
       dialog.dataset.entry = state.id;
-      modal('Entry unavailable',element('p','This entry is missing from the loaded inventory. Check the ID or retry when connected.'),
-        element('code',state.id),button('Retry',() => location.reload(),'primary',RefreshCw));
+      modal(t('Entry unavailable', 'Fiche indisponible'),element('p',t('This entry is missing from the loaded inventory. Check the ID or retry when connected.', 'Cette fiche est absente du répertoire chargé. Vérifie l’identifiant ou réessaie une fois en ligne.')),
+        element('code',state.id),button(t('Retry', 'Réessayer'),() => location.reload(),'primary',RefreshCw));
     }
     save('replaceState');
-    const label = state.business || state.category || pilotLabels[state.pilot] || 'All categories';
-    $('count').textContent = label + ' · ' + number(count) + (count===1 ? ' result' : ' results');
-    $('hint').textContent = state.status==='Ready' ? 'Open Details, then Contribute for the starter command.' :
-      state.status==='Claimed' ? 'Open Details, then Contribute to see who claimed the work.' :
-      state.business==='Banks and ATMs' ? 'Search by institution or game sign.' : '';
+    const label = term(state.business) || term(state.category) || pilotLabels[state.pilot] || t('All categories', 'Toutes les catégories');
+    $('count').textContent = label + ' · ' + number(count) + (count===1 ? t(' result', ' résultat') : t(' results', ' résultats'));
+    $('hint').textContent = state.status==='Ready' ? t('Open Details, then Contribute for the starter command.', 'Ouvre Détails, puis Contribuer pour obtenir la commande de départ.') :
+      state.status==='Claimed' ? t('Open Details, then Contribute to see who claimed the work.', 'Ouvre Détails, puis Contribuer pour voir qui a réservé cette tâche.') :
+      state.business==='Banks and ATMs' ? t('Search by institution or game sign.', 'Recherche par institution ou par enseigne du jeu.') : '';
     $('clear').hidden = !state.render && !state.pilot && !state.q && !state.status && !state.category && !state.area && !Object.keys(optionsByKey).some(k=>state[k]);
     $('list').replaceChildren(...rows.map(rowView));
     $('empty').hidden = count > 0;
@@ -261,12 +264,12 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
   }
   function attribution(people, scope) {
     const list = element('dl','','credits');
-    list.setAttribute('aria-label',scope+' contributors');
-    for (const {role,name} of people || []) list.append(element('dt',role),element('dd',name));
-    return list.childElementCount ? list : element('p','No contributors recorded for this '+scope+'.','quiet');
+    list.setAttribute('aria-label',t(scope+' contributors',scope==='component' ? 'Contributions à cet élément' : 'Contributions à cet objet'));
+    for (const {role,name} of people || []) list.append(element('dt',componentName(role)),element('dd',name));
+    return list.childElementCount ? list : element('p',t('No contributors recorded for this '+scope+'.','Aucune contribution indiquée.'),'quiet');
   }
   function references(lines) {
-    if (!lines?.length) return element('p','No sources recorded.','quiet');
+    if (!lines?.length) return element('p',t('No sources recorded.', 'Aucune source indiquée.'),'quiet');
     const list = element('ul','','references');
     for (const line of lines) {
       const item = element('li');
@@ -285,49 +288,49 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
     return list;
   }
   function components(row) {
-    const parts = disclosure('Sources and details',references(row.sources));
+    const parts = disclosure(t('Sources and details', 'Sources et détails'),references(row.sources));
     parts.classList.add('parts');
     if (Number.isFinite(row.x) && Number.isFinite(row.z) && (row.x || row.z) && !row.address.startsWith('x ')) {
-      parts.append(element('p','Game coordinates · x ' + row.x + ', z ' + row.z));
+      parts.append(element('p',t('Game coordinates · x ', 'Coordonnées dans le jeu · x ') + row.x + ', z ' + row.z));
     }
     for (const part of row.components || []) {
       const article = element('article');
       article.dataset.component = part.id;
-      const share = button('Copy component link',e => {
+      const share = button(t('Copy component link', 'Copier le lien de l’élément'),e => {
         const url = new URL(location.href);
         url.searchParams.set('component',part.id);
         copy(e.currentTarget,url.href);
       },'',Link2);
       const footer = element('div','','part-links');
-      footer.append(element('small','Component ID · '+part.id),share);
-      const tag = element('span',part.confidence,'confidence');
+      footer.append(element('small',t('Component ID · ', 'Identifiant de l’élément · ')+part.id),share);
+      const tag = element('span',term(part.confidence),'confidence');
       tag.dataset.confidence = part.confidence;
       const title = element('div','','line');
-      title.append(element('h4',part.name),tag);
+      title.append(element('h4',componentName(part.name)),tag);
       article.append(title,references(part.evidence));
       if (part.contributors?.length) article.append(attribution(part.contributors,'component'));
       article.append(footer);
       parts.append(article);
     }
-    parts.append(element('p','Entry ID · '+row.id,'quiet'));
+    parts.append(element('p',t('Entry ID · ', 'Identifiant de la fiche · ')+row.id,'quiet'));
     return parts;
   }
   function dateText(value) {
     const date = new Date(value);
-    return isNaN(date) ? String(value) : date.toLocaleDateString('en-CA',{dateStyle:'medium',timeZone:'UTC'});
+    return isNaN(date) ? String(value) : date.toLocaleDateString(t('en-CA', 'fr-CA'),{dateStyle:'medium',timeZone:'UTC'});
   }
   function stationInfo(row) {
     const source = row.provenance;
     const station = element('section','','station');
-    const season = source.season;
+    const season = isFrench() ? term(source.season)?.replace(' to ', ' au ') : source.season;
     station.append(element('h3','BIXI · Station '+source.short_name),
-      element('p',[season,source.capacity+' docks reported'].filter(Boolean).join(' · ')),
-      element('p','Snapshot · '+dateText(source.observed)+' · '+source.bikes+' bikes reported. Availability and service may have changed.','quiet'));
+      element('p',[season,source.capacity+t(' docks reported', ' bornes déclarées')].filter(Boolean).join(' · ')),
+      element('p',t('Snapshot · ', 'Relevé du ')+dateText(source.observed)+' · '+source.bikes+t(' bikes reported. Availability and service may have changed.', ' vélos déclarés. La disponibilité et le service peuvent avoir changé.'),'quiet'));
     const report = element('p','','quiet');
     report.setAttribute('role','status');
-    const check = button('Check live availability',() => {
+    const check = button(t('Check live availability', 'Vérifier la disponibilité en direct'),() => {
       check.disabled = true;
-      report.textContent = 'Checking BIXI…';
+      report.textContent = t('Checking BIXI…', 'Vérification auprès de BIXI…');
       const {port1,port2} = new MessageChannel();
       const finish = text => {
         clearTimeout(timeout);
@@ -335,14 +338,14 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
         report.textContent = text;
         check.disabled = false;
       };
-      const fallback = 'Live availability unavailable. Showing the dated snapshot above.';
+      const fallback = t('Live availability unavailable. Showing the dated snapshot above.', 'Données en direct indisponibles. Consulte le relevé daté ci-dessus.');
       const timeout = setTimeout(() => finish(fallback),12000);
       port1.onmessage = ({data}) => {
         if (!['live','cached'].includes(data?.mode) || !Number.isFinite(data.bikes)) return finish(fallback);
-        const bikes = data.renting ? data.bikes+' bikes' : 'Rentals paused';
-        const docks = data.returning ? data.docks+' free docks' : 'Returns paused';
-        const stamp = new Date(data.reported).toLocaleString('en-CA',{timeZone:'America/Toronto'});
-        finish([data.mode==='live' ? 'Live feed' : 'Cached report',bikes,docks,stamp+' Montréal time'].join(' · '));
+        const bikes = data.renting ? data.bikes+t(' bikes', ' vélos') : t('Rentals paused', 'Locations suspendues');
+        const docks = data.returning ? data.docks+t(' free docks', ' bornes libres') : t('Returns paused', 'Retours suspendus');
+        const stamp = new Date(data.reported).toLocaleString(t('en-CA', 'fr-CA'),{timeZone:'America/Toronto'});
+        finish([data.mode==='live' ? t('Live feed', 'En direct') : t('Cached report', 'Relevé en cache'),bikes,docks,stamp+t(' Montréal time', ' (heure de Montréal)')].join(' · '));
       };
       worker.postMessage({station:row.id},[port2]);
     });
@@ -351,34 +354,34 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
     return station;
   }
   function vehicleDetails(row,body) {
-    const viewer = element('section','Loading 3D preview…','vehicle-view');
-    viewer.setAttribute('aria-label',row.name+' preview');
+    const viewer = element('section',t('Loading 3D preview…', 'Chargement de l’aperçu 3D…'),'vehicle-view');
+    viewer.setAttribute('aria-label',t(row.name+' preview', 'Aperçu du véhicule · '+displayName(row)));
     const facts = element('dl','','vehicle-stats');
     for (const [label,value] of vehicleFacts(row.stats)) {
       const pair = element('div');
-      pair.append(element('dt',label),element('dd',value));
+      pair.append(element('dt',term(label)),element('dd',isFrench() ? value.replace('.', ',') : value));
       facts.append(pair);
     }
     const note = row.kind==='player'
-      ? 'Player defaults before tuning. Grip and sturdiness use the default settings as 1×.'
-      : 'Grip and sturdiness use the sedan as 1×. Traffic may drive below its top speed.';
-    body.push(element('p',[row.french!==row.name && row.french,row.role].filter(Boolean).join(' · ')),
-      viewer,element('h3','Gameplay estimates'),facts,element('p',note,'quiet'));
+      ? t('Player defaults before tuning. Grip and sturdiness use the default settings as 1×.', 'Valeurs par défaut avant réglage. Pour l’adhérence et la robustesse, 1× correspond aux réglages de base.')
+      : t('Grip and sturdiness use the sedan as 1×. Traffic may drive below its top speed.', 'Pour l’adhérence et la robustesse, 1× correspond à la berline. Les véhicules peuvent rouler sous leur vitesse maximale.');
+    body.push(element('p',[!isFrench() && row.french!==row.name && row.french,term(row.role)].filter(Boolean).join(' · ')),
+      viewer,element('h3',t('Gameplay estimates', 'Estimations pour le jeu')),facts,element('p',note,'quiet'));
     return viewer;
   }
   function details(row) {
     const body = [badge(row)];
     const viewer = row.category === 'Vehicles' && vehicleDetails(row,body);
-    if (!viewer) body.push(element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')));
+    if (!viewer) body.push(element('p',[term(row.category),row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')));
     const destination = element('div','','destination');
     destination.append(driveAction(row));
-    if (row.drive.hint) destination.append(element('small',row.drive.hint));
+    if (row.drive.hint) destination.append(element('small',term(row.drive.hint)));
     if (row.drive.label !== gameState(row)) body.push(destination);
     const source = row.provenance;
     if (row.relatedSites || row.sportsCount) {
       const related = element('div','','actions');
       for (const {id,name} of row.relatedSites || []) {
-        related.append(button(name, () => change({ id, component:'' })));
+        related.append(button(componentName(name), () => change({ id, component:'' })));
       }
       if (row.sportsCount) related.append(button('Sports · ' + number(row.sportsCount), () => {
         dialog.close();
@@ -386,93 +389,93 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
         change({ category:'Sports', q:row.name });
         $('browse').scrollIntoView({block:'start'});
       }));
-      body.push(element('h3','Related sites'),related);
+      body.push(element('h3',t('Related sites', 'Lieux associés')),related);
     }
     if (row.pilot) {
-      body.push(element('p','Saint-Denis pilot · '+(row.kind==='segment' ? 'Street segment' : 'Individual object')));
+      body.push(element('p',t('Saint-Denis pilot · ', 'Projet pilote Saint-Denis · ')+(row.kind==='segment' ? t('Street segment', 'Tronçon de rue') : t('Individual object', 'Objet individuel'))));
       if (source?.placement || source?.reason) {
-        body.push(element('p',source.placement || 'Unplaced · '+source.reason,'quiet'));
+        body.push(element('p',source.placement ? componentName(source.placement) : t('Unplaced · ', 'Non placé · ')+term(source.reason),'quiet'));
       }
       else if (row.presence !== 'In game') body.push(element('p',row.presence==='Absent'
-        ? 'Unplaced. This record documents a feature outside the rendered layer.'
-        : 'Placement in the game has not been confirmed.','quiet'));
+        ? t('Unplaced. This record documents a feature outside the rendered layer.', 'Non placé. Cette fiche décrit un élément hors de la couche affichée.')
+        : t('Placement in the game has not been confirmed.', 'L’emplacement dans le jeu reste à confirmer.'),'quiet'));
     }
     if (row.tenant) {
-      if (row.tenant!==row.name) body.push(element('p','In-game sign · '+row.name));
-      body.push(element('p',[!row.bankKind && row.businessType,row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
-        source?.snapshot && 'Map snapshot · '+dateText(source.snapshot)].filter(Boolean).join(' · ')));
-      body.push(element('p',row.occupancyNote || (row.bankKind ? 'Entrance position and current services are unverified.' :
-        'Current occupancy and entrance location need verification.'),'quiet'));
-      if (source?.position) body.push(element('p','Location · '+source.position+(source.areaEstimated ? ' · Approximate area' : ''),'quiet'));
+      if (row.tenant!==row.name) body.push(element('p',t('In-game sign · ', 'Enseigne du jeu · ')+row.name));
+      body.push(element('p',[!row.bankKind && term(row.businessType),storeLabel(row.storeType),row.brand!==row.tenant && row.brand,
+        source?.snapshot && t('Map snapshot · ', 'Relevé cartographique du ')+dateText(source.snapshot)].filter(Boolean).join(' · ')));
+      body.push(element('p',term(row.occupancyNote) || (row.bankKind ? t('Entrance position and current services are unverified.', 'L’emplacement de l’entrée et les services actuels restent à vérifier.') :
+        t('Current occupancy and entrance location need verification.', 'L’occupant actuel et l’emplacement de l’entrée restent à vérifier.')),'quiet'));
+      if (source?.position) body.push(element('p',t('Location · ', 'Emplacement · ')+term(source.position)+(source.areaEstimated ? t(' · Approximate area', ' · Secteur approximatif') : ''),'quiet'));
       if (source?.addressSource && source.addressSource!==source.url) {
-        body.push(element('h4','Address source'),references([source.addressSource]));
+        body.push(element('h4',t('Address source', 'Source de l’adresse')),references([source.addressSource]));
       }
     }
     if (row.category === 'Railway tracks') {
       const coverage = {
-        'In game':'The game includes this line in its surface track layer. Gaps are possible.',
-        Absent:'The track is mapped but omitted from the game.',
-        Unknown:'Rendering coverage has not been confirmed.',
+        'In game':t('The game includes this line in its surface track layer. Gaps are possible.', 'Le jeu inclut cette ligne dans les voies de surface. Des sections peuvent manquer.'),
+        Absent:t('The track is mapped but omitted from the game.', 'La voie figure sur la carte, mais pas dans le jeu.'),
+        Unknown:t('Rendering coverage has not been confirmed.', 'La présence dans le jeu reste à confirmer.'),
       };
-      body.push(element('p',['About '+number(Math.round(source.metres))+' m mapped',
-        source.layer != null && 'Map layer '+source.layer].filter(Boolean).join(' · ')),
-        element('p',coverage[row.presence]+' Map layers indicate stacking order. Layer 0 is the default.','quiet'));
+      body.push(element('p',[t('About ', 'Environ ')+number(Math.round(source.metres))+t(' m mapped', ' m cartographiés'),
+        source.layer != null && t('Map layer ', 'Couche de la carte ')+source.layer].filter(Boolean).join(' · ')),
+        element('p',coverage[row.presence]+t(' Map layers indicate stacking order. Layer 0 is the default.', ' Les couches indiquent l’ordre de superposition. La couche par défaut est 0.'),'quiet'));
     }
     if (row.category === 'Cycling segments') {
-      const season = source.winter === null ? 'Four-season status unknown' :
-        source.winter ? 'Four-season designation' : 'Seasonal designation';
+      const season = source.winter === null ? t('Four-season status unknown', 'Statut quatre saisons inconnu') :
+        source.winter ? t('Four-season designation', 'Quatre saisons') : t('Seasonal designation', 'Saisonnier');
       const drawn = {
-        'In game':'Parts of the segment appear in the game. Gaps are possible.',
-        Absent:'No cycling strip was generated here.', Unknown:'Rendering coverage unknown.',
+        'In game':t('Parts of the segment appear in the game. Gaps are possible.', 'Le tronçon apparaît au moins en partie dans le jeu.'),
+        Absent:t('No cycling strip was generated here.', 'Aucune bande cyclable n’a été générée ici.'), Unknown:t('Rendering coverage unknown.', 'Présence dans le jeu inconnue.'),
       };
       body.push(element('p',[source.typeLabel !== row.name && source.typeLabel, season,
-        'About '+number(Math.round(source.metres))+' m'].filter(Boolean).join(' · ')),
-        element('p',drawn[row.presence]+' Coordinates mark the approximate midpoint.','quiet'));
+        t('About ', 'Environ ')+number(Math.round(source.metres))+' m'].filter(Boolean).join(' · ')),
+        element('p',drawn[row.presence]+t(' Coordinates mark the approximate midpoint.', ' Les coordonnées indiquent le milieu approximatif.'),'quiet'));
       if (row.presence==='In game' && source.winter!==true) {
-        body.push(element('p','Markings are hidden under winter snow.','quiet'));
+        body.push(element('p',t('Markings are hidden under winter snow.', 'La neige recouvre le marquage en hiver.'),'quiet'));
       }
     }
     if (source?.station_id != null) {
       body.push(stationInfo(row));
     }
-    const contribute = disclosure('Contribute');
+    const contribute = disclosure(t('Contribute', 'Contribuer'));
     const actions = element('div','','actions');
     if (row.slug) {
-      actions.append(link('Open in 3D','./preview.html?building='+encodeURIComponent(row.slug),'primary',ArrowUpRight));
+      actions.append(link(t('Open in 3D', 'Voir en 3D'),'./preview.html?building='+encodeURIComponent(row.slug),'primary',ArrowUpRight));
     } else if (viewer) {
-      actions.append(link('Open game',document.querySelector('.game').href,'primary',ArrowUpRight));
+      actions.append(link(t('Open game', 'Ouvrir le jeu'),document.querySelector('.game').href,'primary',ArrowUpRight));
     } else if (row.status!=='In game') {
-      if (row.status==='Claimed') contribute.append(element('p','Claimed by '+row.owner));
+      if (row.status==='Claimed') contribute.append(element('p',t('Claimed by ', 'Réservé par ')+row.owner));
       const site = (row.pilot && !row.query) || row.status==='Site' || /^(bixi|store):/.test(row.id);
       const query = new URLSearchParams({ q:'is:open "' + (row.tenant || row.name) + '"' });
-      contribute.append(link('Check open issues and pull requests',repo+'/issues?'+query,'',ArrowUpRight));
+      contribute.append(link(t('Check open issues and pull requests', 'Voir les tickets et les demandes de fusion en cours'),repo+'/issues?'+query,'',ArrowUpRight));
       if (!site && row.query && (row.status==='Ready' || row.query.startsWith('fp:'))) {
         const command = starter(row.query);
-        contribute.append(element('p','Run this from the project folder after npm ci. Check the footprint and survey stairs, ramps and changes in level.'),element('code',command));
-        contribute.append(button('Copy command',e => copy(e.currentTarget,command),'',Copy));
+        contribute.append(element('p',t('Run this from the project folder after npm ci. Check the footprint and survey stairs, ramps and changes in level.', 'Exécute cette commande dans le dossier du projet après npm ci. Vérifie l’empreinte au sol et repère les escaliers, les rampes et les dénivelés.')),element('code',command));
+        contribute.append(button(t('Copy command', 'Copier la commande'),e => copy(e.currentTarget,command),'',Copy));
       }
       if (row.status!=='Claimed') {
         const address = [...new Set([row.tenant || row.name,row.address].filter(Boolean))].join(' — ');
         const reference = 'Compendium entry ' + row.id + '\nhttps://montreal-drift.pages.dev/compendium?id=' + encodeURIComponent(row.id);
         const issue = site ? { title:'Site: '+(row.tenant || row.name), body:address+'\n\n'+reference+'\n\nProposed scope and site references:\n' }
           : { template:'building.yml', title:'Building: '+row.name, address, why:reference+'\n\nSite details and references:\n' };
-        if (row.category==='Streets') contribute.append(element('p','Include both cross streets and the sides you plan to cover.'));
-        contribute.append(link(site ? 'Discuss site' : 'Claim on GitHub',repo+'/issues/new?'+new URLSearchParams(issue),'primary',ArrowUpRight),
-          link('How to record a claim',tracker+'#reserve-work','',ArrowUpRight));
+        if (row.category==='Streets') contribute.append(element('p',t('Include both cross streets and the sides you plan to cover.', 'Indique les deux rues transversales et les côtés que tu comptes modéliser.')));
+        contribute.append(link(site ? t('Discuss site', 'Discuter du lieu') : t('Claim on GitHub', 'Réserver sur GitHub'),repo+'/issues/new?'+new URLSearchParams(issue),'primary',ArrowUpRight),
+          link(t('How to record a claim', 'Comment réserver une tâche'),tracker+'#reserve-work','',ArrowUpRight));
       }
     }
-    const report = button('Feedback', () => openFeedback({
+    const report = button(t('Feedback', 'Commenter'), () => openFeedback({
       page:'compendium', siteId: row.id, name: row.tenant || row.name, address: row.address,
     }),'',MessageSquarePlus);
     report.setAttribute('aria-haspopup','dialog');
     actions.append(report);
-    actions.append(button('Copy link',e => copy(e.currentTarget,location.href),'',Link2));
+    actions.append(button(t('Copy link', 'Copier le lien'),e => copy(e.currentTarget,location.href),'',Link2));
     body.push(actions);
-    if (row.contributors?.length) body.push(element('h3','Contributors'),attribution(row.contributors,'object'));
+    if (row.contributors?.length) body.push(element('h3',t('Contributors', 'Contributions')),attribution(row.contributors,'object'));
     body.push(components(row));
     if (contribute.childElementCount>1) body.push(contribute);
     dialog.dataset.entry = row.id;
-    modal(row.tenant || row.name,...body);
+    modal(displayName(row),...body);
     if (viewer) stopPreview = startPreview(viewer,row.kind);
     if (state.component) {
       const target = [...dialog.querySelectorAll('[data-component]')].find(node => node.dataset.component===state.component);
@@ -480,17 +483,17 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
         target.closest('details').open = true;
         target.classList.add('selected');
         target.scrollIntoView({block:'nearest'});
-      } else $('details').prepend(element('p','The linked component is unavailable. Showing its object.','notice'));
+      } else $('details').prepend(element('p',t('The linked component is unavailable. Showing its object.', 'L’élément demandé est indisponible. Voici sa fiche principale.'),'notice'));
     }
   }
   $('about').onclick = () => {
     delete dialog.dataset.entry;
-    modal('How we count',
-      element('p','Modelled places have individually designed features. Procedural places use shared rules to generate their appearance. Both can include estimates.'),
-      element('p','A modelled shopfront can sit on a procedural building. Each entrance, shop or vehicle type can have its own entry.'),
-      element('p','Preview only means the model is in the gallery. Not in game means the feature is absent. Unconfirmed means we cannot verify whether it appears.'),
-      disclosure('Coverage and sources',...notes.map(note=>element('p',note))),
-      link('Data sources and credits',tracker,'',ArrowUpRight));
+    modal(t('How we count', 'Méthode de calcul'),
+      element('p',t('Modelled places have individually designed features. Procedural places use shared rules to generate their appearance. Both can include estimates.', 'Les lieux modélisés ont des éléments conçus sur mesure. L’apparence des lieux procéduraux suit des règles communes. Dans les deux cas, certains détails peuvent être estimés.')),
+      element('p',t('A modelled shopfront can sit on a procedural building. Each entrance, shop or vehicle type can have its own entry.', 'Une devanture modélisée peut faire partie d’un bâtiment procédural. Chaque entrée, commerce ou type de véhicule peut avoir sa propre fiche.')),
+      element('p',t('Preview only means the model is in the gallery. Not in game means the feature is absent. Unconfirmed means we cannot verify whether it appears.', '« Aperçu seulement » indique un modèle visible dans la galerie. « Hors jeu » indique un élément absent. « Non confirmé » signifie que sa présence reste à vérifier.')),
+      disclosure(t('Coverage and sources', 'Couverture et sources'),...notes.map(note=>element('p',coverageNote(note)))),
+      link(t('Data sources and credits', 'Sources des données et crédits'),tracker,'',ArrowUpRight));
   };
   function dismiss() {
     // Clear the ID before a new search can issue a request with the old selection.
@@ -517,8 +520,8 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
   show();
 }
 function failed() {
-  $('totals').textContent = 'Could not load the inventory.';
-  $('about').replaceChildren(icon(RefreshCw), 'Retry');
+  $('totals').textContent = t('Could not load the inventory.', 'Impossible de charger le répertoire.');
+  $('about').replaceChildren(icon(RefreshCw), t('Retry', 'Réessayer'));
   $('about').onclick = () => location.reload();
 }
 worker.onerror = failed;

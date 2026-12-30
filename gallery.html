@@ -4,31 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Model gallery · Montréal Drift</title>
+<title data-fr="Galerie de modèles · Montréal Drift">Model gallery · Montréal Drift</title>
 <link rel="stylesheet" href="/src/city/choose.css">
 <link rel="stylesheet" href="/src/city/gallery.css">
 </head>
 <body class="models gallery">
-<nav aria-label="Main" class="links">
+<nav aria-label="Main" data-fr-aria-label="Navigation principale" class="links">
   <a class="brand game" href="./"><svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path fill="currentColor" d="M0 22 8 4h7l-8 18zm11 0 8-18h7l-8 18zm11 0 5-11h7l-5 11z"/></svg>Montréal Drift</a>
-  <a aria-current="page" href="./gallery.html">Gallery</a><a href="./compendium">Compendium</a>
-  <a class="game play" href="./">Play</a>
+  <a aria-current="page" href="./gallery.html" data-fr="Galerie">Gallery</a><a href="./compendium">Compendium</a>
+  <a class="game play" href="./" data-fr="Jouer">Play</a>
 </nav>
-<header><h1>Model gallery</h1><output>Loading…</output><a class="repo" href="https://github.com/ubermuda/montreal-drift" target="_blank" rel="noopener">GitHub</a><button id="report" aria-haspopup="dialog" title="Report a bug or request a model">Report a bug</button></header>
-<nav class="filters" aria-label="Filter models">
-  <label><input type="search" aria-label="Search models" placeholder="Search by name or address"></label>
+<header><h1 data-fr="Galerie de modèles">Model gallery</h1><output data-fr="Chargement…">Loading…</output><a class="repo" href="https://github.com/ubermuda/montreal-drift" target="_blank" rel="noopener">GitHub</a><button id="report" aria-haspopup="dialog" title="Report a bug or request a model" data-fr-title="Signaler un bogue ou demander une modélisation" data-fr="Signaler un bogue">Report a bug</button></header>
+<nav class="filters" aria-label="Filter models" data-fr-aria-label="Filtrer les modèles">
+  <label><input type="search" aria-label="Search models" data-fr-aria-label="Rechercher un modèle" placeholder="Search by name or address" data-fr-placeholder="Nom ou adresse"></label>
   <div id="kind"></div>
   <div id="area"></div>
 </nav>
 <main></main>
-<p id="empty" hidden>No matching models. <button id="clear">Clear filters</button></p>
+<p id="empty" hidden data-fr="Aucun modèle trouvé. ">No matching models. <button id="clear" data-fr="Effacer les filtres">Clear filters</button></p>
 <template>
   <article>
-    <a class="picture" target="_blank" rel="noopener" tabindex="-1"><img alt=""><span>Rendering…</span></a>
-    <div class="info"><small></small><h2></h2><div class="actions"><div class="views"></div><a class="open" target="_blank" rel="noopener">Open in 3D</a><a class="drive" target="_blank" rel="noopener">Drive there</a><button class="report" aria-haspopup="dialog">Feedback</button></div></div>
+    <a class="picture" target="_blank" rel="noopener" tabindex="-1"><img alt=""><span data-fr="Rendu en cours…">Rendering…</span></a>
+    <div class="info"><small></small><h2></h2><div class="actions"><div class="views"></div><a class="open" target="_blank" rel="noopener" data-fr="Voir en 3D">Open in 3D</a><a class="drive" target="_blank" rel="noopener" data-fr="Y aller">Drive there</a><button class="report" aria-haspopup="dialog" data-fr="Commenter">Feedback</button></div></div>
   </article>
 </template>
-<footer>Studio views use flat ground and a sample wall for integrated entrances. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
+<footer data-fr="Les vues en studio utilisent un sol plat et un mur type pour les entrées intégrées. Données cartographiques © ">Studio views use flat ground and a sample wall for integrated entrances. Map data © <a href="https://www.openstreetmap.org/copyright" data-fr="contributeurs d’OpenStreetMap">OpenStreetMap contributors</a></footer>
 <script type="module" src="/src/city/gallery.js"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { ArrowUpRight, CarFront, Footprints, History, Info, X } from 'lucide';
 import { browseIcons } from './browse-icons.js';
 import { icon } from '../icons.js';
@@ -27,15 +28,15 @@ $('about').querySelector('a').append(icon(ArrowUpRight));
 const chosen = BUILDINGS.find((b) => b.slug === query.get('building')) ?? BUILDINGS.find(b => !b.landmark) ?? BUILDINGS[0]; const plain = !chosen?.landmark && !chosen?.steps && chosen?.info.mode !== 'isolated' && query.has('plain'); const SEE = chosen?.landmark ? 800 : 480;
 const go = (changes) => { for (const [k, v] of Object.entries(changes)) if (v === null) query.delete(k); else query.set(k, v); location.search = query; };
 
-choose($('pick'), 'Building', BUILDINGS.map(b => [b.slug,b.info.name]), chosen?.slug,
+choose($('pick'), t('Building', 'Bâtiment'), BUILDINGS.map(b => [b.slug,b.info.name]), chosen?.slug,
   building => go({ building, entrance:null }));
 $('plain').setAttribute('aria-pressed', String(plain)); $('plain').onclick = () => go({ plain: plain ? null : '' });
-if (!chosen) $('facts').textContent = 'There are no buildings yet. Make one with npm run new.'; else show(chosen);
+if (!chosen) $('facts').textContent = t('There are no buildings yet. Make one with npm run new.', 'Aucun bâtiment pour le moment. Crée un modèle avec npm run new.'); else show(chosen);
 
 async function show({ slug, info, landmark, steps }) {
   $('gallery').hash = slug;
   document.title = info.name + ' · Montréal Drift';
-  $('view').setAttribute('aria-label', '3D model · ' + info.name);
+  $('view').setAttribute('aria-label', t('3D model · ', 'Modèle 3D · ') + info.name);
   if (landmark || steps) $('plain').hidden = true;
   const isolated = info.mode === 'isolated';
   if (isolated) {
@@ -63,7 +64,7 @@ async function show({ slug, info, landmark, steps }) {
   if (info.doors?.length > 1) {
     const picker = $('entrance');
     picker.hidden = false;
-    choose(picker, 'Entrance', info.doors.map((_,i) => [i,'Entrance ' + (i+1)]), street ? initial : 0, index => {
+    choose(picker, t('Entrance', 'Entrée'), info.doors.map((_,i) => [i,t('Entrance ', 'Entrée') + (i+1)]), street ? initial : 0, index => {
       chooseEntrance(index);
       street = true;
       $('street').setAttribute('aria-pressed','true');
@@ -73,7 +74,7 @@ async function show({ slug, info, landmark, steps }) {
   const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(); const { update: sky, setView } = createSky(scene); const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 1200);
   const resize = () => { renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
-  const city = isolated ? await (await import('./transit/studio.js')).studio(scene, chosen) : await loadCity(scene, { camera, url: `${import.meta.env.BASE_URL}city/`, from: { x: info.x, z: info.z }, plain }); $('credit').textContent = `Map data ${city.map.attribution}`;
+  const city = isolated ? await (await import('./transit/studio.js')).studio(scene, chosen) : await loadCity(scene, { camera, url: `${import.meta.env.BASE_URL}city/`, from: { x: info.x, z: info.z }, plain }); $('credit').textContent = `${t('Map data', 'Données cartographiques')} ${city.map.attribution}`;
   const land = city.land;
   const monument = landmark && scene.getObjectByName(landmark.model);
   if (monument) {
@@ -91,7 +92,15 @@ async function show({ slug, info, landmark, steps }) {
   const keep = () => { try { sessionStorage.setItem(key, JSON.stringify(at)); } catch { /* storage blocked */ } };
   previewControls($('view'), at, start.far, keep, () => street);
   const stairMesh = steps && scene.getObjectByName('stairs-' + steps.way);
-  const facts = () => { const mesh = monument || stairMesh || city.buildings.mesh(slug); $('facts').textContent = plain ? `${info.name} as the plain block the map has now` : mesh ? `${mesh.geometry.attributes.position.count / 3} triangles, ${info.height} m ${monument || steps ? "model height" : info.mode ? "model reference height" : "measured height"}` : 'Loading the model…'; return plain || mesh; };
+  const facts = () => {
+    const mesh = monument || stairMesh || city.buildings.mesh(slug);
+    const height = monument || steps ? t('model height', 'hauteur du modèle')
+      : info.mode ? t('model reference height', 'hauteur de référence du modèle') : t('measured height', 'hauteur mesurée');
+    $('facts').textContent = plain ? t(`${info.name} as the plain block the map has now`, `${info.name} en version simplifiée sur la carte`)
+      : mesh ? `${mesh.geometry.attributes.position.count / 3} triangles, ${info.height.toLocaleString(t('en-CA','fr-CA'))} m (${height})`
+      : t('Loading the model…', 'Chargement du modèle…');
+    return plain || mesh;
+  };
   const known = setInterval(() => { if (facts()) clearInterval(known); }, 200);
 
   renderer.setAnimationLoop((t) => {
