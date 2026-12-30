@@ -200,6 +200,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
       'Building leads':'These leads may refer to a tenant, a shared footprint or a former building.',
       Crossings:'Check the bridge, approaches and separate road levels. A crossing can already carry traffic.',
       Storefronts:'Business names come from source records. Game signs are fictional. Check current occupancy before starting.',
+      'Railway tracks':'Search by name, operator, track ID, bridge or tunnel. Each result represents a mapped line. Use Presence to check game coverage.',
       'Cycling segments':'Each result represents one municipal segment. A route can include many segments. Search a street, REV, winter or a facility type.',
       BIXI:'Station data comes from a snapshot. Dock shapes and orientation may be estimates.',
     };
@@ -358,6 +359,16 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
       if (source?.addressSource && source.addressSource!==source.url) {
         body.push(element('h4','Address source'),references([source.addressSource]));
       }
+    }
+    if (row.category === 'Railway tracks') {
+      const coverage = {
+        'In game':'The game includes this line in its surface track layer. Gaps are possible.',
+        Absent:'The track is mapped but omitted from the game.',
+        Unknown:'Rendering coverage has not been confirmed.',
+      };
+      body.push(element('p',['About '+number(Math.round(source.metres))+' m mapped',
+        source.layer != null && 'Map layer '+source.layer].filter(Boolean).join(' · ')),
+        element('p',coverage[row.presence]+' Map layers indicate stacking order. Layer 0 is the default.','quiet'));
     }
     if (row.category === 'Cycling segments') {
       const season = source.winter === null ? 'Four-season status unknown' :
