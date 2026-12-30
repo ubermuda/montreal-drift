@@ -21,3 +21,11 @@ These captures compare the initial game with the panels integrated into the new 
 | ![Original chooser](city-panels/390-chooser-before.jpg) | ![Category chooser](city-panels/390-chooser.jpg) |
 
 [Turn guidance on a phone](city-panels/390-guidance.jpg) · [Landscape map at 740 × 360](city-panels/740-map.jpg)
+
+## Old Forge stations
+
+Press **J** and cycle through Global, Piano, Sound System and Minimal with **[** and **]**. UK listeners can open Old Forge UK separately. The simulated check covers all four worldwide streams and verifies that the UK button stops the tuner before opening the station page. Run `node tools/map/check-radio-cors.mjs` with the same browser settings to test playback against silent local fixtures with duplicate CORS headers.
+
+| Before | After |
+| --- | --- |
+| ![Two external players](city-panels/forge-before.png) | ![Sound System in the station list and UK in a new tab](city-panels/forge-after.png) |

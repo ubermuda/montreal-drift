@@ -35,7 +35,7 @@ test('local picker only accepts local files and waits for play', () => {
   assert.equal(active.size, 0);
   assert.equal(player.station.name, 'Station 2');
   player.toggle();
-  player.select(2);
+  player.select(player.stations.findIndex(s => s.name === 'Jazz'));
   assert.equal(audio.src, 'blob:a.wav');
   player.remove();
   assert.equal(active.size, 0);
@@ -97,13 +97,15 @@ test('live tuning waits for play, cycles while active, stops and releases the st
   assert.equal(audio.src, undefined);
   player.toggle();
   assert.equal(audio.crossOrigin, undefined);
-  assert.equal(audio.src, 'https://radio.oldforge.tech/listen/piano/radio.mp3');
+  assert.equal(audio.src, 'https://radio.oldforge.tech/listen/minimal/radio.mp3');
   assert.equal(player.connecting, true);
   audio.readyState = 4;
   audio.onplaying();
   assert.equal(player.connecting, false);
-  player.step(1);
-  assert.equal(audio.src, 'https://radio.oldforge.tech/listen/global/radio.mp3');
+  for (const id of ['global', 'piano', 'dub', 'minimal']) {
+    player.step(1);
+    assert.equal(audio.src, 'https://radio.oldforge.tech/listen/' + id + '/radio.mp3');
+  }
   player.toggle();
   assert.equal(audio.src, '');
   player.step(1);

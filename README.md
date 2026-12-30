@@ -14,14 +14,18 @@ island to feel like the actual Montreal, in our own art style, and that takes pe
 ## Radio
 
 Press **J** or tap **Radio**, then **Play**. **K** starts or stops the selected station, even while driving.
-Use **[** and **]** to cycle between Old Forge Global (classical, opera and vintage records) and Piano (solo piano).
+Use **[** and **]** to cycle through four worldwide [Old Forge Radio](https://oldforge.tech/radio/) stations.
+
+- [Global](https://oldforge.tech/radio/old-forge-radio-global.m3u) plays classical music, opera and vintage records from public-domain and CC0 recordings.
+- [Piano](https://oldforge.tech/radio/old-forge-radio-piano.m3u) plays solo piano rendered from public-domain scores.
+- [Sound System](https://oldforge.tech/radio/old-forge-radio-dub.m3u) plays instrumental dub and drum and bass.
+- [Minimal](https://oldforge.tech/radio/old-forge-radio-minimal.m3u) plays microhouse and minimal techno.
+
+Old Forge generates the music on Sound System and Minimal using AI. For UK listeners, **Old Forge UK** stops in-game playback and opens the [UK station page](https://radio.oldforge.tech/uk) in a new tab.
 Close with **Esc** or **×** to resume driving. Restarting or teleporting keeps playback going.
 
-[Old Forge Radio](https://oldforge.tech/radio/) publishes the [Global](https://oldforge.tech/radio/old-forge-radio-global.m3u)
-and [Piano](https://oldforge.tech/radio/old-forge-radio-piano.m3u) playlists for third-party players and describes both as available worldwide.
-Global uses public-domain and CC0 recordings. Piano uses new performances rendered from public-domain scores.
 The game connects your browser directly to the station after Play or **K**. Switching between live stations while listening retunes immediately.
-The station receives your IP address. The game does not relay, record or store streams. Dub and Minimal open the official players in a new tab.
+The station receives your IP address. The game does not relay, record or store streams.
 
 If a station is offline, retry, change stations or choose **Local files**. Name a playlist and select audio such as MP3, WAV or M4A.
 Files stay on your device and work offline after the game loads. Select a track or use **Shuffle**. Each playlist loops.

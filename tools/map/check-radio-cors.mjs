@@ -64,8 +64,8 @@ try {
   }, origin);
   assert.deepEqual(requests, []);
   await page.click('button');
-  for (const station of ['global', 'piano']) {
-    if (station === 'piano') await page.evaluate(() => window.player.step(1));
+  for (const station of ['global', 'piano', 'dub', 'minimal']) {
+    if (station !== 'global') await page.evaluate(() => window.player.step(1));
     await page.waitForFunction(() => window.player.error || (!window.player.connecting && window.audio.currentTime > .25));
     assert.equal(await page.evaluate(() => window.player.error), '');
     assert.deepEqual(requests.at(-1), ['/listen/' + station + '/radio.mp3', 'no-cors']);
