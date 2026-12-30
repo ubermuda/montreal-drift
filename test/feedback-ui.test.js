@@ -46,3 +46,24 @@ test('submission stays on origin, requires a receipt and leaves retries to the p
   }
   assert.equal(mock.mock.callCount(),6);
 });
+
+test('signed reports use only the reviewed account and never retry as the project', async t => {
+  const report = { ...fields, id:'signed', githubLogin:'example' };
+  let status = 201;
+  const mock = t.mock.method(globalThis,'fetch',async (url, options) => {
+    assert.equal(url,'/api/feedback');
+    assert.equal(options.credentials,'same-origin');
+    assert.equal(options.redirect,'error');
+    assert.deepEqual(JSON.parse(options.body),report);
+    return Response.json({ok:true,id:'signed',issue:42},{status});
+  });
+  assert.deepEqual(await sendFeedback(report),{id:'signed',issue:42});
+  for (status of [401,403,409]) {
+    const result = await sendFeedback(report);
+    assert.ok(result.error);
+    assert.equal(!!result.checkAccount,status === 401);
+  }
+  status = 202;
+  await assert.rejects(sendFeedback(report));
+  assert.equal(mock.mock.callCount(),5);
+});
