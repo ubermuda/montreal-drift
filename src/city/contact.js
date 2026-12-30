@@ -1,7 +1,7 @@
 // Player suspension and flight. The horizontal arcade model still owns the tyres.
 import { groundSpeed, step } from '../physics.js';
 import { gradeForce, travelGrade } from './elevation.js';
-import { GRAVITY } from './gravity.js';
+import { GRAVITY, reboundSpeed } from './gravity.js';
 
 const AXLE = 1.3;
 const limit = (v, bound) => Math.max(-bound, Math.min(bound, v));
@@ -17,7 +17,7 @@ function attitude(car, height) {
 // Seed both restart and GPS from the destination deck before copying the pose.
 export function seatCar(car, height, worldScale = 1) {
   car.elevation = height(car.x, car.z);
-  car.airborne = car.compression = 0;
+  car.airborne = car.compression = car.compressionRate = 0;
   car.vy = travelGrade(car, height) * car.speed / 3.6 * worldScale;
   attitude(car, height);
 }
@@ -41,6 +41,66 @@ export function driveCar(car, input, params, height, dt) {
   gradeForce(car, height, dt, params.worldScale, rolling);
 }
 
+// Sprung body motion relative to the tyre plane. Semi-implicit Euler at
+// 120 Hz, 2.9 Hz natural frequency and 0.5 damping ratio (game estimates).
+// The visual spring never pushes the wheels or feeds back into road speed.
+function suspend(car, dt, impact = 0) {
+  if (!impact && !car.compression && !car.compressionRate) return;
+  const rate = car.compressionRate + Math.min(3.45, .62 * impact);
+  car.compressionRate = rate - (324 * car.compression + 18 * rate) * dt;
+  const next = car.compression + car.compressionRate * dt;
+  car.compression = Math.max(-.04, Math.min(.105, next));
+  if (car.compression !== next) car.compressionRate = 0;
+  if (Math.abs(car.compression) < .0001 && Math.abs(car.compressionRate) < .002) {
+    car.compression = car.compressionRate = 0;
+  }
+}
+
+// h(x,z) has upward normal (-hx,1,-hz) / length. Work in the frame
+// moving along the support so even an ascending car can hit an uphill road.
+function land(car, old, height, dt, worldScale, stable) {
+  const velocity = car.speed / 3.6 * worldScale;
+  const { x, z } = car;
+  const hx = (height(x+AXLE,z) - height(x-AXLE,z)) / (2*AXLE);
+  const hz = (height(x,z+AXLE) - height(x,z-AXLE)) / (2*AXLE);
+  const normal = Math.hypot(1, hx, hz);
+  const vx = car.pushX - velocity * Math.sin(car.travel);
+  const vz = car.pushZ - velocity * Math.cos(car.travel);
+  const rise = vx*hx + vz*hz;
+  const previousFloor = height(old.x, old.z);
+  const clearance = Math.max(0, old.elevation - previousFloor);
+  const closing = rise - old.vy;
+  // Solve clearance - closing*t - g*t²/2 = 0 on the local plane.
+  // Use only the part of the tick before impact to set rebound energy.
+  const valid = stable && normal < 1.2 && Math.abs(car.elevation - previousFloor - rise*dt) <= .025;
+  const downward = valid && closing > 0
+    ? Math.sqrt(closing*closing + 2*GRAVITY*clearance)
+    : Math.max(0, closing + GRAVITY*dt);
+  const impact = downward / normal;
+  suspend(car, dt, impact);
+
+  // Keep the arcade heading. Project onto the road in the direction of
+  // motion and cap the result at the incoming horizontal speed less losses.
+  // Carry the same fraction of collision momentum as of engine speed.
+  const horizontal2 = vx*vx + vz*vz;
+  // Ignore millimetre-scale hops that would toggle the contact state.
+  const rebound = valid && closing > 0 ? reboundSpeed(impact) * normal : 0;
+  const lift = rebound > .15 ? rebound : 0;
+  const projection = horizontal2 ? 1 - rise * (downward + lift) / (horizontal2 + rise*rise) : 1;
+  const loss = 1 - Math.min(.24, impact * .009);
+  const keep = valid ? Math.max(0, Math.min(loss, projection)) : loss;
+  car.speed *= keep;
+  car.pushX *= keep;
+  car.pushZ *= keep;
+  if (valid) car.vy = rise * keep;
+  if (lift) {
+    const remaining = Math.max(0, dt - 2*clearance/(downward + closing));
+    car.elevation += (lift - .5*GRAVITY*remaining)*remaining;
+    car.vy += lift - GRAVITY*remaining;
+    car.airborne = 1;
+  }
+}
+
 // Call AFTER wall resolution and bridge.follow, on the selected road only.
 export function contact(car, old, height, dt, worldScale = 1) {
   const dx = car.x-old.x, dz = car.z-old.z, distance = Math.hypot(dx,dz);
@@ -62,7 +122,6 @@ export function contact(car, old, height, dt, worldScale = 1) {
     const clearance = y + (vy-GRAVITY*dt-.5*GRAVITY*horizon)*horizon - ahead;
     flying = gap > .14 || (vy-slopeSpeed > 1.6 && clearance > .12);
   }
-  car.compression = approach(old.compression,0,14,dt);
   if (flying && gap > 0) {
     // Sweep short spans as well as the endpoint, including narrow ridges.
     const count = Math.ceil(distance/.25);
@@ -77,6 +136,7 @@ export function contact(car, old, height, dt, worldScale = 1) {
       }
     }
     if (flying) {
+      suspend(car, dt);
       car.airborne = 1;
       car.elevation = y;
       car.vy = vy - GRAVITY*dt;
@@ -102,9 +162,7 @@ export function contact(car, old, height, dt, worldScale = 1) {
   const tangent = recent * approachGrade > 0 ? limit(recent, Math.abs(approachGrade)) : 0;
   car.vy = same && !corrected && Math.abs(tangent) < .65 ? limit(tangent * Math.min(speed,distance/dt), 25) : 0;
   if (old.airborne) {
-    const impact = Math.max(0,car.vy-vy+GRAVITY*dt);
-    car.compression = Math.min(.105,impact*.013);
-    // Dissipate normal impact, never add horizontal energy or restitution.
-    car.speed *= 1-Math.min(.24,impact*.009);
-  }
+    const stable = same && !corrected && Math.abs(recent - approachGrade) < .1;
+    land(car, old, height, dt, worldScale, stable);
+  } else suspend(car, dt);
 }
