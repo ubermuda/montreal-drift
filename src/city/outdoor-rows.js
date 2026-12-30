@@ -90,6 +90,7 @@ export function mergeOutdoorRows(leads, models, inventory, areaFor) {
       target.status = target.owner ? target.status : item.status;
       target.presence = item.presence;
       target.fidelity = item.fidelity;
+      if (item.customModel) target.customModel = true;
     }
   }
   // These buildings have their own gallery records and contribution histories.

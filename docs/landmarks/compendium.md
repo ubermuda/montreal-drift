@@ -6,9 +6,19 @@ Choose a site with the [Montréal building-type checklist · Types de bâtiments
 
 For hospital campuses, shared addresses and visible entrances, see the [hospital site inventory](../hospitals.md).
 
+## In-game appearance
+
+**Modelled** entries have individually designed features, including the Panet and Viau façades, surveyed shopfronts and vehicle models. **Procedural** entries use shared rules, such as standard buildings and shop templates. Both can include estimates. The label describes the selected object, so a modelled shop can occupy a procedural building.
+
+**All** also includes **Preview only**, **Not in game** and **Unconfirmed** entries. Open **Sources and details** to check evidence. For starter commands and reservations, use **More filters** and expand **Contribute** in an entry.
+
+The worker derives the label from presence, fidelity and the optional `customModel` flag for individually designed geometry drawn with shared tools. Confirming one measurement never promotes the whole object. The `render` filter works alongside existing shared links and registry filters.
+
+[Desktop results](compendium-desktop.png) · [Mobile results](compendium-mobile.png)
+
 ## Banks and ATMs
 
-Select **Banks and ATMs** under Business type in [Storefronts](https://montreal-drift.pages.dev/compendium?category=Storefronts&business=Banks+and+ATMs). Try `banque`, `credit union`, `guichet TD` or a real institution name. Filter Presence to **In game** for locations with a generated sign. The [Boulevard Monk entry](https://montreal-drift.pages.dev/compendium?id=store%3Aosm%3Anode%3A3013603653) is searchable as both Banque Nationale and Banque Matinale.
+Select **Banks and ATMs** under Business type in [Storefronts](https://montreal-drift.pages.dev/compendium?category=Storefronts&business=Banks+and+ATMs). Try `banque`, `credit union`, `guichet TD` or a real institution name. Choose **Modelled** to find the individually designed bank signs. The [Boulevard Monk entry](https://montreal-drift.pages.dev/compendium?id=store%3Aosm%3Anode%3A3013603653) is searchable as both Banque Nationale and Banque Matinale.
 
 The [bank inventory](../banks.md) supplies stable IDs and source links. When a second source matches a store record, its original ID opens the same entry. These matches and sign placements are estimates. Standalone ATMs retain their own records even when a branch shares the address. Current services and opening status are unverified.
 

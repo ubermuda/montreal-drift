@@ -16,7 +16,7 @@ export async function loadOutdoorRows() {
   return [{
     id:'lead:L678', name:'Parc La Fontaine', category:'Park', area:'Le Plateau-Mont-Royal',
     address:'3819, avenue Calixa-Lavallée', x:86, z:-2715,
-    status:'In game', presence:'In game', fidelity:'Procedural', sources, contributors:[],
+    customModel:true, status:'In game', presence:'In game', fidelity:'Procedural', sources, contributors:[],
     components:[
       component('terrain','Relief and ponds','Federal ground survey sampled every 10 m, blended at the perimeter. Water levels and bank widths estimated from the mapped shoreline and surrounding elevations.'),
       component('paths','Entrances and trails','Mapped ways clipped to park land. Widths estimated, stairs represented by slopes. Temporary works and closures are not tracked.'),

@@ -14,7 +14,7 @@ function shop(id, file, x, z, turn, width, top, style, door, building, permit, d
     '© OpenStreetMap contributors (ODbL), Montréal extract 2026-12-26 · Ville de Montréal (CC BY 4.0), 2026-12-28',
   ];
   const evidence = reason+'. Estimated width, threshold, materials and lettering. See docs/grocery-frontages.md.';
-  return { id, file, x, z, turn, width, top, style, name, lintel, distance, evidence, sources };
+  return { id, file, x, z, turn, width, top, style, name, lintel, distance, evidence, sources, customModel:true };
 }
 
 export const GROCERY_STOREFRONTS = [

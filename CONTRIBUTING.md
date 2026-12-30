@@ -2,6 +2,8 @@
 
 Working with a coding agent? Follow the [agent checklist](CONTRIBUTING-agents.md) from checkout through cleanup.
 
+[Choose a task anywhere in the city](docs/contribute-city.md) for examples, focused tests and ways to help without coding.
+
 First time here? [Try a model locally](#try-a-model-locally), then [find and claim a place](#find-and-claim-a-place).
 Choose [one building](#a-building), [a street block](#a-street-block), [a texture](#a-texture) or [a game change](#a-game-change).
 Finish with [checks and a pull request](#checks-and-a-pull-request).
@@ -53,9 +55,9 @@ Expect five corners and a height of 9 m while the site remains available. This c
 
 Open the [Compendium](https://montreal-drift.pages.dev/compendium) or run `npm run dev` and visit `/compendium`. Search names, addresses, contributor handles or IDs. Filter by category, area and contribution status. A procedural building can already appear in the game and still be ready to model. Use **Copy link** to share a search or open an entry and copy its direct link.
 
-1. **Check the location.** Start with **Ready** and try the starter command with `--dry`. An `fp:` query selects map geometry. Check the footprint and adjacent parts against the real site before drawing. An address can be a sample from a range. **Research** includes unverified leads that may share an address or refer to former buildings. **Site** needs a scope check before work begins.
-2. **Check for overlap.** Look for alternate names and nearby entrances. Review **Claimed**, **In game** and **Preview only** entries. Search [open issues and pull requests](https://github.com/ubermuda/montreal-drift/issues?q=is%3Aopen) before you claim anything.
-3. **Announce your plan.** **Claim on GitHub** opens a building form. **Discuss site** opens a free-text draft. Submit the issue with the Compendium link, location, references, intended scope and who will do the work. A draft reserves nothing.
+1. **Check the location.** Choose **More filters → Ready to model**, then open an entry and expand **Contribute**. Try the starter command with `--dry`. An `fp:` query selects map geometry. Check the footprint and adjacent parts against the real site before drawing. An address can be a sample from a range. Unverified leads may share an address or refer to former buildings.
+2. **Check for overlap.** Look for alternate names and nearby entrances. Clear the filters and review existing models and previews. Use **More filters → Claimed** to check reservations. Search [open issues and pull requests](https://github.com/ubermuda/montreal-drift/issues?q=is%3Aopen) before you claim anything.
+3. **Announce your plan.** Under **Contribute**, **Claim on GitHub** opens a building form. **Discuss site** opens a free-text draft. Submit the issue with the Compendium link, location, references, intended scope and who will do the work. A draft reserves nothing.
 4. **Record the claim.** Use [one method per site](docs/landmarks/registry.md#reserve-work). The Compendium reflects merged updates.
 
    | What you found | Edit on `claim-my-site` |
@@ -106,7 +108,7 @@ In the pull request, show the approaches and changes in level, cite your referen
 
 ## Document the object and its components
 
-Open a Compendium entry to see **Presence** (where the object appears), **Fidelity** (how it was modelled) and **Component accuracy** (what the evidence supports). Use **Copy component link** to share a particular measurement or detail.
+Open a Compendium entry and expand **Sources and details** to see the evidence and estimates for each part. Use **Copy component link** to share a particular measurement or detail.
 
 - Keep the object and component IDs stable. In [components.json](docs/landmarks/components.json), record dated sources, licences and evidence for each detail. Mark estimates explicitly. Confirm only what the source supports. Leave unsupported details unknown.
 - Credit work at the object or component level with the contributor’s existing public handle and documented role. Preserve earlier credits. Keep data-provider attribution with the sources. A reservation alone earns no authorship credit.
