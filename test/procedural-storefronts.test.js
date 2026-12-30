@@ -8,6 +8,8 @@ import { loadStores } from '../src/city/store-inventory.js';
 import { spell } from '../src/city/puffy.js';
 import { Blocks, drawTileStore, buildTileStores, fitsStorefront } from '../src/city/stores.js';
 import { PROCEDURAL_STOREFRONTS as shops, PROCEDURAL_STOREFRONT_IDS as ids } from '../src/city/procedural-storefronts.js';
+import { GROCERY_STOREFRONTS as groceries } from '../src/city/grocery-frontages.js';
+import { optionalInventory, mergeInventory } from '../src/city/compendium.js';
 import evidence from '../src/city/store-frontages.json' with { type: 'json' };
 
 const map = JSON.parse(readFileSync('public/city/map.json'));
@@ -15,17 +17,22 @@ const custom = JSON.parse(readFileSync('public/city/stores.json')).flatMap(s => 
 const ground = terrain(new Uint16Array(readFileSync('src/city/montreal.bin').buffer));
 
 test('only reviewed doors have generated signs, with no duplicate or custom frontages', () => {
-  assert.equal(ids.length, 55);
+  assert.equal(ids.length, 55 + groceries.length);
   for (const node of [12065389165, 13092918034, 8749658363]) {
     assert.ok(!ids.includes('store:osm:node:' + node));
   }
   assert.equal(new Set(ids).size, ids.length);
   for (const [i, f] of shops.entries()) {
-    const source = evidence[f.id];
+    const source = evidence[f.id] ?? groceries.find(g => g.id === f.id);
     assert.ok(source.evidence && source.sources.length && source.distance <= 0.25);
-    assert.equal(source.widthEstimated, true);
-    assert.ok(f.width <= source.faces[0].width);
-    assert.notEqual(f.name.toLowerCase(), source.name.toLowerCase());
+    if (source.faces) {
+      assert.equal(source.widthEstimated, true);
+      assert.ok(f.width <= source.faces[0].width);
+      assert.notEqual(f.name.toLowerCase(), source.name.toLowerCase());
+    } else {
+      assert.ok(source.distance < 0.1 && source.width >= 1.4);
+      assert.ok(source.sources.some(s => s.includes('etablissements-alimentaires#')));
+    }
     assert.equal(spell(f.name).letters.length, f.name.replaceAll(' ', '').length, f.name);
     for (const g of [...custom, ...shops.slice(0, i)]) {
       assert.ok(Math.hypot(f.x-g.x, f.z-g.z) > (f.width+g.width)/2, f.id);
@@ -34,11 +41,39 @@ test('only reviewed doors have generated signs, with no duplicate or custom fron
 });
 
 test('every exported ID joins the published entrance evidence', async () => {
-  const inventory = new Map((await loadStores()).map(row => [row.id, row]));
-  for (const id of ids) {
-    const row = inventory.get(id);
-    assert.deepEqual(row?.frontage, evidence[id], id);
-    assert.equal(row.tenant, evidence[id].name);
+  const {inventory,frontageIds,notes} = await optionalInventory({
+    './store-inventory.js': () => ({ loadStores }),
+    './procedural-storefronts.js': () => import('../src/city/procedural-storefronts.js'),
+  });
+  assert.deepEqual(notes,[]);
+  const rows = [];
+  mergeInventory(rows,[],inventory.filter(row => ids.includes(row.id)),()=>'',frontageIds);
+  const byId = new Map(rows.map(row => [row.id,row]));
+  for (const f of shops) {
+    const row = byId.get(f.id);
+    assert.equal(row?.presence,'In game',f.id);
+    assert.equal(row.fidelity,'Procedural');
+    assert.notEqual(f.name.toLowerCase(),row.tenant.toLowerCase());
+    if (evidence[f.id]) {
+      assert.deepEqual(row.frontage,evidence[f.id]);
+      assert.equal(row.tenant,evidence[f.id].name);
+    } else {
+      const entrance = row.components.find(c => c.id === 'entrance');
+      assert.ok(f.sources.every(s => row.sources.includes(s) && entrance.evidence.includes(s)));
+      assert.ok(row.components.find(c => c.id === 'front').contributors.length);
+    }
+  }
+  for (const [style,brand,count] of [['rouge','Metro',4],['pantry','IGA',6],['basket','Provigo',2],['night','Couche-Tard',6],['corner','',8]]) {
+    const selected = groceries.filter(f => f.style === style);
+    assert.equal(selected.length,count);
+    for (const f of selected) {
+      const row = byId.get(f.id);
+      assert.equal(row.storeType, f.lintel > 5 ? 'supermarket' : 'convenience');
+      if (brand) {
+        assert.ok(row.tenant.startsWith(brand));
+        assert.ok(!f.name.toLowerCase().includes(brand.toLowerCase()));
+      }
+    }
   }
 });
 
@@ -71,6 +106,7 @@ test('only the owning tile draws a batch, following terrain and skipping hidden 
     for (const shop of shops.filter(f => f.file === file)) {
       const f = { ...shop, x: shop.x-info.x, z: shop.z-info.z };
       assert.ok(fitsStorefront(verts, index, f), f.name);
+      if (f.lintel) assert.ok(!fitsStorefront(verts,index,{ ...f, lintel:f.top+1 }));
       assert.ok(!fitsStorefront(verts, index, { ...f, turn:f.turn+Math.PI }));
       drawTileStore(batch, f);
       verified++;
