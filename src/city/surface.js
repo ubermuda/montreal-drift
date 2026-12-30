@@ -16,6 +16,7 @@ const shader = /* glsl */`
   // Ground kinds: road, sidewalk, snow, park, plaza, (snowbank), ice, race track kerb (red, or white if seed is 1). The road is plain packed snow on purpose: no shine, no fine grain.
   vec3 ground(float kind, float seed, vec2 p) {
     float soft = max(fwidth(p.x), fwidth(p.y));
+    if (kind > 7.5) return mix(vec3(.21,.17,.20), vec3(.46,.45,.63), season.x); // pond edge
     vec3 c = kind < .5 ? vec3(.27, .26, .46) : kind < 1.5 ? vec3(.48, .46, .68) : kind < 2.5 ? vec3(.60, .58, .80)
       : kind < 3.5 ? vec3(.63, .62, .84) : kind < 4.5 ? vec3(.52, .48, .70) : kind < 6.5 ? vec3(.33, .42, .68) : seed < .5 ? vec3(.62, .13, .24) : vec3(.80, .76, .92);
     if (season.x < 1.0 && kind < 6.5) {

@@ -21,17 +21,20 @@ const credits = people => (people || []).map(c => c.name + ' ' + c.role).join(' 
 export function prepare(rows) {
   const byId = new Map(), areas = new Set(), categories = new Map(), previews = new Set();
   const buckets = new Map(Object.keys(statuses).map(status => [status,[]]));
+  const pilot = { object:0, segment:0 };
   const models = { game:0, preview:0 }, businesses = new Set();
   for (const row of rows) {
     if (byId.has(row.id)) continue;
     byId.set(row.id,row);
     if (row.aliases) for (const alias of row.aliases) byId.set(alias,row);
+    if (row.pilotId) byId.set(row.pilotId,row);
     if (row.slug) {
       if (previews.has(row.slug)) continue;
       previews.add(row.slug);
       if (row.status === 'In game') models.game++;
       if (row.status === 'Preview only') models.preview++;
     }
+    if (row.pilot) pilot[row.kind]++;
     if (row.area) areas.add(row.area);
     if (row.businessType) businesses.add(row.businessType);
     const category = categories.get(row.category) ?? { total:0, game:0, ready:0, present:0, procedural:0 };
@@ -59,27 +62,31 @@ export function prepare(rows) {
     }
     const label = row.id.startsWith('fp:') && row.name.endsWith(row.id) ? 'Building' : row.name;
     const query = row.query === row.id ? '' : row.query;
-    return fold([label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
+    const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement,row.provenance?.reason].join(' ');
+    return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
       row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms].join(' '));
   });
-  const summary = { counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
+  const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
   return { entries, index, parts, byId, summary };
 }
 
-export function results({entries,index,parts,byId}, {q='',area,category,status,presence,fidelity,confidence,business}) {
+export function results({entries,index,parts,byId}, {q='',area,category,status,presence,fidelity,confidence,business,pilot}) {
   // Treat a pasted registry ID as an identifier, preserving signs and punctuation.
   // Opaque footprint hashes must never match unrelated place names.
   const id = /^[a-z]+:/i.test(q.trim()) ? q.trim() : '';
   // Numeric municipal IDs can be prefixes of other valid IDs.
   const segment = id.startsWith('cycle:') && byId.get(id.split(':',2).join(':'));
+  const exactPilot = id && byId.get(id)?.pilot && byId.get(id);
   const exact = segment && (id === segment.id || segment.provenance.partIds.includes(id));
   const direct = byId.get(id);
   const target = exact ? segment : direct?.outdoorTerms || direct?.aliases ? direct : null;
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
   const rev = category === 'Cycling segments' && words.includes('rev');
-  if (!id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
-  const matches = entries.filter((row,i) => (!status || row.status === status) && (!category || row.category === category)
-    && (!id || (target ? row === target : row.id.startsWith(id)))
+  if (!pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
+  const matches = entries.filter((row,i) =>
+    (!pilot || (row.pilot && (pilot === 'all' || row.kind === pilot))) &&
+    (!status || row.status === status) && (!category || row.category === category)
+    && (!id || (target ? row === target : exactPilot ? row === exactPilot : row.id.startsWith(id) || row.pilotId?.startsWith(id) || row.aliases?.some(alias => alias.startsWith(id))))
     && (!area || row.area === area) && (!presence || row.presence === presence)
     && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)
     && (!confidence || row.components?.some(c => c.confidence === confidence))

@@ -3,7 +3,7 @@ import { mergeOutdoorRows } from './outdoor-rows.js';
 import { cycleRows } from './cycle-rows.js';
 import { outside, worldOutlines } from './plain.js';
 
-import { footprint, leadDetails, linkSources, mapDetails, modelDetails, applyContributions, mergeInventory } from './compendium.js';
+import { footprint, leadDetails, linkSources, mapDetails, modelDetails, applyContributions, mergeInventory, mergePilot } from './compendium.js';
 import contributions from '../../docs/landmarks/components.json' with { type: 'json' };
 
 function nearest(labels, x, z) {
@@ -58,7 +58,7 @@ function replacements(entries, coverage) {
 }
 
 export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index,
-  cycles = [], cyclePresence, outdoorRows = [], inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
+  cycles = [], cyclePresence, pilot = [], outdoorRows = [], inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
   const { header, tiles } = index;
   const { covered, centres } = replacements(entries,header.coverage);
   const models = new Map();
@@ -190,6 +190,8 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     add('crossing:'+id,name || 'Crossing · '+id,'Crossings','Site',x,z);
   }
 
+  const pilotNotes = mergePilot(rows, pilot);
+
   // A failed supplement must not strand unrelated claims or assessments.
   // Only skip IDs in the failed namespace. The offline checks remain strict.
   const missing = id => unavailable.some(prefix => id.startsWith(prefix));
@@ -211,6 +213,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   }
   if (pending.size) throw Error('Unknown claim '+pending.keys().next().value);
   const notes = [
+    ...pilotNotes,
     available.toLocaleString('en-CA')+' exterior footprints on '+header.counts.tiles.toLocaleString('en-CA')+' tiles. Excludes courtyards, duplicates, built-ins, missing blocks and '+coveredCount+' covered or partly covered outlines. A building may span several footprints.',
     'Presence describes what appears on the driving map. A procedural building can be ready for a model. Evidence and estimates apply to individual components. Claims do not establish authorship.',
     'Footprint queries select map geometry. Verify doors, site boundaries and terrain. Addresses are sample points. Map areas use the nearest label, not legal boundaries.',

@@ -4,7 +4,7 @@ import { PREVIEWS } from './registry.js';
 import { catalog } from './catalog.js';
 import { STOREFRONTS } from './brands.js';
 import { assembleRegistry, decodeIndex } from './contribution-rows.js';
-import { mergeInventory, optionalInventory } from './compendium.js';
+import { mergeInventory, optionalInventory, loadPilots } from './compendium.js';
 import buildings from '../../docs/landmarks/buildings.tsv?raw';
 import outdoors from '../../docs/landmarks/outdoors.tsv?raw';
 import claims from '../../docs/landmarks/claims.tsv?raw';
@@ -21,6 +21,7 @@ async function footprints() {
   return decodeIndex(await new Response(decoded).text());
 }
 
+const pilots = import.meta.glob(['./pilot-signs.js', './pilot-furniture.js', './pilot-plexes.js']);
 const modules = import.meta.glob(['./*-inventory.js', './park-amenities.js', './procedural-storefronts.js', './cycle-presence.js']);
 
 async function cycling() {
@@ -51,12 +52,14 @@ export async function loadBixiRows({ live = false } = {}) {
 
 export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
   const city = import.meta.env.BASE_URL+'city/';
-  const [map,bridges,index,extra,bikes,parks] = await Promise.all([
+  const [map,bridges,index,extra,bikes,pilot,parks] = await Promise.all([
     get(city+'map.json').then(r=>r.json()),
     get(new URL('./bridges.json',import.meta.url)).then(r=>r.json()),
     footprints(),
     optionalInventory(modules, { liveBixi }),
-    cycling(), loadOutdoorInventory(modules)
+    cycling(),
+    loadPilots(pilots),
+    loadOutdoorInventory(modules)
   ]);
   extra.notes.push(...parks.notes);
   extra.unavailable.push(...parks.unavailable);
@@ -65,8 +68,8 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
   const data = assembleRegistry({
     outdoorRows:parks.rows, cycles:bikes.cycles, cyclePresence:bikes.cyclePresence,
     entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index,
-    inventory:extra.inventory, unavailable:extra.unavailable, frontageIds:frontageIds ?? extra.frontageIds,
+    inventory:extra.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,
   });
-  data.notes.push(...extra.notes);
+  data.notes.push(...extra.notes,...pilot.notes);
   return data;
 }

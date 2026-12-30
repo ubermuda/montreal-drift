@@ -190,3 +190,8 @@ dialog dd { margin:0 }
 .station h3,.station p { margin:4px 0 }
 .station button { color:var(--accent); padding:7px 0; font-weight:600; font-size:14px }
 #details>article { padding:10px 0; border-top:1px solid var(--line) }
+
+#pilot { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px }
+#pilot button { padding:8px 12px; font-size:14px; border:1px solid var(--line); border-radius:20px; color:var(--muted) }
+#pilot button:first-child { color:var(--accent); font-weight:600 }
+#pilot button:hover,#pilot button[aria-pressed=true] { border-color:var(--accent); color:var(--cream); background:#413047 }
