@@ -1,3 +1,4 @@
+import { drawViau } from './viau-shells.js';
 // MTL-80. Reuse the collision rings verbatim, once per owning tile.
 import { Mesh } from 'three';
 import { UNIT } from './format.js';
@@ -23,7 +24,26 @@ function wall(a,b) {
 }
 
 const viau = blockIndex(sites,directions);
-export function viauPlans(info,tile) { return blockPlans(info,tile,viau); }
+export function viauPlans(info,tile) {
+  return blockPlans(info,tile,viau).map(original=>{
+    const {site,walls} = original;
+    const front = walls[site.wall] ?? original.front;
+    const door = front.length*(site.entry ?? .5);
+    const reach = site.steps ? (site.style==='bo' ? 2.2 : .78) + .3*site.steps : 0;
+    const plan = {...original,front,door,reach,landing:front.point(door,reach)};
+    if (site.flight && site.flight!=='none') {
+      const side = site.flight==='left' ? -1 : 1;
+      plan.upper = front.point(door+side*(site.flight==='switch' ? .1 : 2.6),4.7);
+    }
+    if (site.garage) plan.garage = front.point(site.garage,0);
+    if (site.secondWall!=null || site.second) {
+      const wall = walls[site.secondWall] ?? front;
+      const u = wall.length*(site.second ?? .5);
+      plan.second = {wall,u,landing:wall.point(u,reach)};
+    }
+    return plan;
+  });
+}
 
 export function blockPlans(info,tile,{byId,files,directions}) {
   const file = info.file.split('/').pop();
@@ -170,7 +190,7 @@ export function drawShell(s,plan,plans,ground,block) {
 }
 
 export function addViauBlock(group,info,plans,ground,solids,material) {
-  return mountBlock(group,info,plans,ground,solids,material,drawShell,'MTL-80 · Viau');
+  return mountBlock(group,info,plans,ground,solids,material,drawViau,'MTL-80 · Viau');
 }
 
 export function mountBlock(group,info,plans,ground,solids,material,draw,name) {

@@ -1,5 +1,7 @@
 // Place Robert-Burns and approaches. See docs/viau-site.md for measurements and estimates.
 import { BufferGeometry, Float32BufferAttribute, Mesh, ShapeUtils, Vector2 } from 'three';
+import { drawYards, drawRamps } from './viau-yards.js';
+import { along, across, entries, position } from './viau-grade.js';
 import { drape } from './elevation.js';
 import { PROP, UNIT } from './format.js';
 import { C, Shape } from './shape.js';
@@ -11,6 +13,12 @@ const pads = [
   [2575.9, -6453.67],
 ];
 
+// Six generic tile trees intersect the revised upper stairs or a doorway.
+// Keep them in the same planting strips. Never relocate inventory trees.
+const shifts = [
+  [201.6,8.2,199.8,8.5], [212,8,206.7,8.65], [227.6,8.1,230.2,8.5], [7.8,41.8,7.7,45.7], [257,8,252.7,8.45], [131.1,8.2,128.6,8.6],
+];
+
 // Keep snow ridges and generated parking out of the marked crossings, including
 // the two park entrances. The unmarked alley mouth stays flush and unpainted.
 export function reserveViau(tile, info) {
@@ -18,7 +26,8 @@ export function reserveViau(tile, info) {
   const clear = (x, z, r = 1.7) => {
     x += info.x;
     z += info.z;
-    if (Math.hypot(x - 2727.04, z + 6383.98) < r + 1) return true;
+    const u = along(x,z), v = across(x,z);
+    if (entries.some(([centre,w,north]) => Math.abs(u-centre) < w+r && Math.abs(v-(north?82:5.6)) < 4.5)) return true;
     return crossings.some(([, [a, b], [c, d]]) => {
       const u = c - a,
         v = d - b;
@@ -27,6 +36,22 @@ export function reserveViau(tile, info) {
     });
   };
   tile.props = tile.props.filter((p) => p.type !== PROP.CAR || !clear(p.x, p.z, 3.6));
+  for (const p of tile.props) {
+    const x = p.x + info.x, z = p.z + info.z;
+    // The template hydrant falls directly in the lower-door walk at 2053.
+    if (p.type === PROP.HYDRANT && Math.hypot(along(x,z)-217.1,across(x,z)-7.6)<.16) {
+      const [a,b] = position(220,7.95);
+      p.x = a-info.x;
+      p.z = b-info.z;
+    }
+    if (p.tree || p.type > PROP.LIT_TREE) continue;
+    const shift = shifts.find(([u,v]) => Math.hypot(along(x,z)-u,across(x,z)-v)<.16);
+    if (!shift) continue;
+    const [a,b] = position(shift[2],shift[3]);
+    p.x = a - info.x;
+    p.z = b - info.z;
+    p.type = PROP.BARE_TREE;
+  }
   for (const [, kind, x, z] of fixtures) {
     if (kind !== 'lamp' || !owns(info, x, z)) continue;
     if (!tile.props.some((p) => p.type === PROP.LAMP && Math.hypot(info.x + p.x - x, info.z + p.z - z) < 2))
@@ -186,13 +211,15 @@ function draw(s, kind) {
   return [1.1, 0.15];
 }
 
-export function addViau(group, info, ground, solids, material, surface) {
+export function addViau(group, info, ground, solids, material, surface, plans = []) {
   if (!paving[info.file]) return;
   const pavement = pavingMesh(group, info, ground, surface);
   const s = new Shape(),
     corners = [],
     ringSizes = [];
   paint(s, info, ground);
+  drawYards(s, info, ground, corners, ringSizes);
+  drawRamps(s, info, ground, plans, corners, ringSizes);
   for (const [id, kind, x, z] of fixtures) {
     if (!owns(info, x, z) || kind === 'lamp') continue;
     const turn =

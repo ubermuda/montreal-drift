@@ -153,7 +153,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
         row.status = 'In game';
         row.query = '';
         row.sources = [...row.sources,guide];
-        if (isPanet) row.sources.push('docs/panet/survey.md#'+id.split(':')[2]);
+        row.sources.push(guide.replace('README.md','survey.md#')+id.split(':')[2]);
         if (site.style === 'tower') row.name = 'Clocher de Saint-Pierre-Apôtre · rue de la Visitation';
         if (site.style === 'bo') row.name = 'Bō · '+row.name;
         row.components = [footprint.components[0], {
@@ -161,7 +161,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
           evidence:[row.sources.at(-1),site.style+' · '+site.floors+' estimated levels. Materials and openings are illustrative.'],contributors:[],
         },{
           id:'threshold',name:'Seuil et accès',fidelity:'Procedural',confidence:'Estimated',
-          evidence:[row.sources.at(-1),site.flights ? 'Estimated risers by flight · '+site.flights.join(' / ') : site.style==='church' ? 'Entrance via the tower on rue de la Visitation.' : site.steps+' estimated steps from local terrain.'],contributors:[],
+          evidence:[row.sources.at(-1),site.flight && site.flight !== 'none' ? site.steps+' estimated lower steps and 20 estimated upper risers.' : site.flights ? 'Estimated risers by flight · '+site.flights.join(' / ') : site.style==='church' ? 'Entrance via the tower on rue de la Visitation.' : site.steps+' estimated steps from local terrain.'],contributors:[],
         }];
       }
       if (linked) {
