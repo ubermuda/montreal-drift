@@ -8,6 +8,7 @@ import { createLoop } from '../loop.js';
 import { defaults } from '../params.js';
 import { createInput } from '../input.js';
 import { createPanel } from '../panel.js';
+import { debrisSurface } from './debris.js';
 import { createCar3D, createTracks, createSpray, createChunks } from './car.js';
 import { pixelText } from './pixeltext.js';
 import { createSeason } from './season.js';
@@ -82,7 +83,14 @@ async function drive() {
   const body = createCar3D(); scene.add(body.group);
   const car = createCar(); const prev = createCar();
   const height = (x, z) => city.bridge.height(car.deck)(x, z);
-  const tracks = createTracks(scene, height); const spray = createSpray(scene, height); const chunks = createChunks(scene, height);
+  const tracks = createTracks(scene, height);
+  const surfaces = new Map();
+  const launchSurface = () => {
+    if (!surfaces.has(car.deck)) surfaces.set(car.deck, debrisSurface(city.bridge,scale,car.deck));
+    return surfaces.get(car.deck);
+  };
+  const spray = createSpray(scene,height,undefined,launchSurface);
+  const chunks = createChunks(scene,height,undefined,launchSurface);
   const geysers = createGeysers(scene, city.street); const heat = createHeat(city.bridge); heat.always = query.has('fire'); const fire = createFire(scene, body, (x, z) => car.airborne ? car.elevation : height(x, z)); const meter = createMeter($('heat'));
   const showSpeed = pixelText($('speed'), 5); const showStreet = pixelText($('street'), 2); pixelText($('unit'), 2)('km/h');
   $('credit').append(` · Map data ${city.map.attribution}`);
