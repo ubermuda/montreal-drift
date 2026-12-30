@@ -28,7 +28,7 @@ try {
   },[beta,gamma]);
   const read = () => page.evaluate(()=>__city.touch.apply({steer:0}, .1));
   await tilt.tap();
-  assert.match(await page.locator('#touch-status').innerText(),/Sans capteur, glisse/);
+  assert.match(await page.locator('#touch-status').innerText(),/Glisse plutôt/);
   const cdp = await page.context().newCDPSession(page);
   const point = async (selector,id) => {
     const b = await page.locator(selector).boundingBox();
@@ -41,6 +41,23 @@ try {
   await dispatch('touchStart',gas);
   await page.waitForFunction(([x,z])=>Math.hypot(__city.car.x-x,__city.car.z-z)>1,start);
   await page.evaluate(()=>__city.stop());
+  // Gas pressed before first activation can otherwise own drag steering
+  // for the entire turn. Activate the button without releasing the pedal.
+  await page.evaluate(()=>window.granted = true);
+  await tilt.press('Enter');
+  await fire(40,0);
+  await fire(40,30);
+  const rolling = await read();
+  assert.ok(rolling.throttle && rolling.steer < -.5, JSON.stringify(rolling));
+  const heading = await page.evaluate(()=> {
+    __city.renderer.setAnimationLoop(__city.frame);
+    return __city.car.heading;
+  });
+  await page.waitForFunction(h=>__city.car.steer < -.2 && __city.car.heading < h-.01,heading);
+  await page.evaluate(()=>__city.stop());
+  await dispatch('touchEnd');
+  await tilt.tap();
+  await dispatch('touchStart',gas);
   await dispatch('touchStart',gas,drift);
   await dispatch('touchMove',{...gas,x:gas.x-55},drift);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -59,12 +76,15 @@ try {
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
   assert.deepEqual(await read(),{steer:0});
   await dispatch('touchEnd');
-  await page.evaluate(()=>window.granted = true);
   await tilt.tap();
+  await dispatch('touchStart',gas); // awaiting the first sensor event
   await fire(40, 5);
-  assert.deepEqual(await read(),{steer:0});
+  assert.deepEqual(await read(),{steer:0, throttle:1});
   await fire(40, 30);
   assert.ok((await read()).steer < -.5);
+  await dispatch('touchStart',gas,road);
+  assert.ok((await read()).steer < -.5, 'a resting finger must not block tilt');
+  await dispatch('touchEnd');
   await page.evaluate(()=>{
     Object.defineProperty(screen.orientation,'angle',{value:90});
     screen.orientation.dispatchEvent(new Event('change'));
@@ -73,7 +93,12 @@ try {
   assert.deepEqual(await read(),{steer:0});
   await fire(22,30);
   assert.ok((await read()).steer < -.5);
-  await tilt.tap();
+  // No sensor readings after the next rotation. The UI must fall back
+  // to drag instead of claiming that steering is still enabled.
+  await page.evaluate(()=>screen.orientation.dispatchEvent(new Event('change')));
+  assert.equal(await tilt.getAttribute('aria-pressed'),'false');
+  await page.waitForFunction(()=>!document.querySelector('#tilt').disabled,null,{timeout:5000});
+  assert.match(await page.locator('#touch-status').innerText(),/Glisse plutôt/);
   await dispatch('touchStart',gas);
   await page.evaluate(()=>document.querySelector('#toggle').click());
   assert.deepEqual(await read(),{steer:0});

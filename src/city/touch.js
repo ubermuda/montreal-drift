@@ -42,7 +42,7 @@ export function createTouchControls({ dismiss, blocked }) {
     toggle.setAttribute('aria-pressed',String(active));
     toggle.disabled = mode === 'pending';
     status.textContent = mode === 'pending' ? t('Hold still…','Ne bouge pas…')
-      : mode === 'denied' ? t('No tilt. Drag to steer.','Sans capteur, glisse.')
+      : mode === 'denied' ? t('Drag instead.','Glisse plutôt.')
       : active ? '' : t('Drag to steer','Glisse pour tourner');
   }
   onLanguageChange(render);
@@ -72,10 +72,17 @@ export function createTouchControls({ dismiss, blocked }) {
     if (neutral === null) {
       neutral = angle;
       clearTimeout(timeout);
+      // A pedal pressed before permission was granted may still own the
+      // drag gesture. Keep accelerating or braking, but let tilt steer.
+      if (held.has(drag)) { drag = null; distance = 0; }
       mode = 'tilt';
       render();
     }
     target = steering(angle - neutral);
+  }
+  function waitForReading() {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => stop('denied'), 2500);
   }
   toggle.onclick = async () => {
     dismiss();
@@ -90,7 +97,7 @@ export function createTouchControls({ dismiss, blocked }) {
       const granted = !sensor.requestPermission || await sensor.requestPermission() === 'granted';
       if (!granted) return stop('denied');
       window.addEventListener('deviceorientation', sample);
-      timeout = setTimeout(() => stop('denied'), 2500);
+      waitForReading();
     } catch {
       stop('denied');
     }
@@ -108,8 +115,18 @@ export function createTouchControls({ dismiss, blocked }) {
   window.addEventListener('focus', recalibrate);
   window.addEventListener('pagehide', recalibrate);
   document.addEventListener('visibilitychange', recalibrate);
-  if (screen.orientation?.addEventListener) screen.orientation.addEventListener('change', recalibrate);
-  else window.addEventListener('orientationchange', recalibrate);
+  function rotate() {
+    recalibrate();
+    // Wait for a new neutral position after rotation. Do not time out a
+    // normal steady turn, since the sensor may only emit on change.
+    if (mode === 'tilt') {
+      mode = 'pending';
+      render();
+      waitForReading();
+    }
+  }
+  if (screen.orientation?.addEventListener) screen.orientation.addEventListener('change', rotate);
+  else window.addEventListener('orientationchange', rotate);
 
   for (const pad of [view, ...root.querySelectorAll('[data-drive]')]) {
     pad.addEventListener('contextmenu', e => e.preventDefault());
@@ -145,7 +162,8 @@ export function createTouchControls({ dismiss, blocked }) {
       }
       // Device orientation may only fire on change. Keep a steady turn
       // until another reading, a neutral reset, or an explicit cancellation.
-      const aim = drag !== null ? distance : target;
+      // Only a deliberate swipe overrides tilt, never a resting finger.
+      const aim = distance || target;
       turn += (aim - turn) * (1 - Math.exp(-dt / .055));
       if (Math.abs(turn) < .001) turn = 0;
       if (turn) out.steer = Math.max(-1, Math.min(1, out.steer + turn));
