@@ -14,6 +14,8 @@ import { createHalos, haloMaterial, poolMaterial } from './glow.js';
 import { loadRoadSurfaces, roadFinishes } from './road-surfaces.js';
 import { createSurface } from './surface.js';
 import { sidewalkRuns } from './sidewalks.js';
+import { createRailway } from './railway.js';
+import { loadRailTracks } from './rail-tracks.js';
 import { createSports } from './sports.js';
 import { createTreeModels } from './tree-models.js';
 import { applyFurniture, loadFurniture } from './furniture-tiles.js';
@@ -72,7 +74,7 @@ function createShore(cells, tile, material) {
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { camera, url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, roads] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, roads, railTracks] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
@@ -82,6 +84,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     loadFurniture(), loadPark(),
     fetch(new URL('./sports.json', import.meta.url)).then(r => r.json()).catch(() => ({})),
     loadRoadSurfaces().catch(() => ({ ways:[] })),
+    loadRailTracks().catch(() => []),
   ]);
   const finishRoad = roadFinishes(roads.ways, map.tileSize);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
@@ -106,6 +109,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge, params);
   const sidewalks = new Set();
+  const railway = createRailway(railTracks, map.tileSize);
   const sports = createSports(ground, fields);
   const bixi = createBixi(props, ground, scale, solids, sidewalks);
   const hospital = map.landmarks.find(l => l.model === 'chum');
@@ -118,6 +122,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const trees = createTreeModels(models, root, props, furniture);
   function setSeason(state) {
     surface.setSeason(state);
+    railway.setSeason(state);
     sports.setSeason(state);
     cycles.setSeason(state);
     snowbank.visible = state.snowCover >= .5;
@@ -132,6 +137,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
     const geo = new THREE.BufferGeometry();
     applyFurniture(tile, info, furniture);
+    railway.reserve(tile, info, bridge.onDeck);
     park.apply(tile, info);
     sports.reserve(tile, info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
@@ -144,6 +150,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     const finish = finishRoad(info, tile.streets);
     const { data, faces } = drape(tile.verts, index, info.x, info.z, ground, finish);
     bridge.restoreIce(data, info.x, info.z);
+    const rails = railway.add(group, info, data, faces);
     geo.setAttribute('wall', new THREE.BufferAttribute(dressWalls(tile, data, finishes(info.x, info.z)), 2));
     const raw = new THREE.InterleavedBuffer(data, 5);
     geo.setAttribute('localHeight', new THREE.InterleavedBufferAttribute(raw, 1, 4));
@@ -203,7 +210,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, geo, own: [geo, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, geo, own: [geo, rails, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     trees.drop(group);
