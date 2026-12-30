@@ -13,6 +13,7 @@ import { splitBanks, bankMaterial } from './banks.js';
 import { createHalos, haloMaterial, poolMaterial } from './glow.js';
 import { createSurface } from './surface.js';
 import { sidewalkRuns } from './sidewalks.js';
+import { createSports } from './sports.js';
 import { applyFurniture, loadFurniture } from './furniture-tiles.js';
 import { createPark, loadPark } from './park.js';
 import { addParkAmenities } from './park-amenities-hook.js';
@@ -70,7 +71,7 @@ const around = (see) => { const near = Math.max(1000, see + 300); return { fetch
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes, network, furniture, parkData] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
@@ -78,6 +79,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     fetch(facadeUrl).then((r) => r.arrayBuffer()).then(readFacades).catch(() => () => undefined),
     loadCycleNetwork().catch(() => []),
     loadFurniture(), loadPark(),
+    fetch(new URL('./sports.json', import.meta.url)).then(r => r.json()).catch(() => ({})),
   ]);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
   map.attribution += ' · Bus stop clearances derived from STM (CC BY 4.0)';
@@ -101,6 +103,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge, params);
   const sidewalks = new Set();
+  const sports = createSports(ground, fields);
   const bixi = createBixi(props, ground, scale, solids, sidewalks);
   const addSigns = await createSigns(map.tileSize).catch(() => null);
   const cycles = createCycleTracks(network, ground, (x,z) => bridge.onDeck(x,z,2) || solids.indoors(x*scale,z*scale));
@@ -112,6 +115,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const trees = models.slice(0, 3).map(({ attributes: { color } }) => ({ color, original: color.array.slice() }));
   function setSeason(state) {
     surface.setSeason(state);
+    sports.setSeason(state);
     cycles.setSeason(state);
     snowbank.visible = state.snowCover >= .5;
     trees.forEach(({ color, original }, type) => {
@@ -134,6 +138,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const geo = new THREE.BufferGeometry();
     applyFurniture(tile, info, furniture);
     park.apply(tile, info);
+    sports.reserve(tile, info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     cycles.reserve(tile, info);
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
@@ -156,6 +161,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     if (!plain) addPlexApproach(group, info, ground, solids, props);
     const bridges = park.crossings(group, info, tile, ground, props);
     const amenities = addParkAmenities(group, info, ground, solids, props);
+    const pitches = sports.add(group, info, tile);
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
     for (const r of runs) sidewalks.add(r);
@@ -194,7 +200,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, own: [geo, banks, storefronts, tracks, signs, bridges, ...amenities], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, own: [geo, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     bixi.drop(info);
