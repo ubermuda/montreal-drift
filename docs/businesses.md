@@ -4,7 +4,9 @@ A **building** supplies walls and collisions. A **branch** identifies a tenant a
 
 ## Find the record first
 
-Run `npm ci` and `npm run dev` from the repository root. Open [Compendium](../compendium.html) on the dev server and search Storefronts by public name, address and spelling variants. Check source links, unit, floor and neighbours. To inspect the packaged inventory before corrections, try this read-only lookup from the root.
+Open the [Compendium](https://montreal-drift.pages.dev/compendium) and search Storefronts by public name, address and spelling variants. Check source links, unit, floor and neighbours.
+
+To check local changes, run `npm ci` then `npm run dev` from the repository root. Visit `/compendium` on the printed local URL. Leave the server running and open a **second terminal** at the repository root for this read-only lookup of the raw snapshot.
 
 ```sh
 node --input-type=module <<'JS'
@@ -24,6 +26,8 @@ Check a dated public listing or branch locator against the map. Record source UR
 - **Correct.** Keep the source ID through spelling or coordinate fixes. Check units and floors before combining duplicates. Preserve both sources for a confirmed match. A shared address or nearby pin alone proves little.
 - **Move.** Verify both addresses and whether the source ID followed the tenant. Check every reference to the old ID, remove the old sign and remeasure the new entrance. A municipal premises ID can stay behind for the next tenant.
 - **Close or replace.** Check newer evidence before acting on a missing listing. Document the change, remove obsolete signage and active destinations, and test fallback search. Preserve source history where a stale snapshot still returns the tenant.
+
+**Banks have a separate correction path.** Check the exclusions and source matches in [the bank generator](../tools/bank_index.py), rebuild the bank index and check [Compendium joins](../src/city/bank-rows.js) and [GPS fallback](../src/city/gps-banks.js). Refreshing the business snapshot alone leaves the packaged bank index unchanged.
 
 **5599 rue Laurendeau.** The snapshot still lists a caisse. [Evidence for Centre Hortense-Duclos](banks.md#excluded-address) explains why the bank index excludes the branch and an unconfirmed indoor ATM. [Compendium](../src/city/bank-rows.js) keeps the former tenant under its original ID. [GPS tests](../test/gps-banks.test.js) cover the missing-index case too.
 
