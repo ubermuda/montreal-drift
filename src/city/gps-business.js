@@ -91,8 +91,16 @@ export function businessSearch(search, places, loaders) {
   function lookup(source) {
     if (!cached.has(source)) {
       const load = loaders[source];
-      cached.set(source, load ? load().then(rows=>index(rows,source)).catch(()=>fallback(places,source))
-        : Promise.resolve(fallback(places,source)));
+      if (!load) cached.set(source,Promise.resolve(fallback(places,source)));
+      else cached.set(source,load().then(rows=>{
+        const found = index(rows,source);
+        if (!found.length) throw Error('Empty GPS supplement');
+        return found;
+      }).catch(()=>{
+        // An interrupted fetch must not lock the worker into fallback mode.
+        cached.delete(source);
+        return fallback(places,source);
+      }));
     }
     return cached.get(source);
   }

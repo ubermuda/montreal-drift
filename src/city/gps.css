@@ -61,7 +61,8 @@
   #gps-list li div:first-child { min-width:0; }
   #gps-list small { overflow-wrap:anywhere; }
   .gps-chart canvas { height:clamp(190px,100dvh - 351px,450px); }
-  #keys #gps-open { position:fixed; left:clamp(58px,100vw - 260px,185px); top:8px; padding:8px; background:#1d1740; border-radius:6px; }
+  #keys #gps-open { position:fixed; right:12px; bottom:72px; min-height:44px; padding:9px 12px;
+    background:#1d1740; border:1px solid var(--line); border-radius:8px; }
 }
 @media(max-height:500px) {
   .gps-tools { gap:2px; top:4px; }

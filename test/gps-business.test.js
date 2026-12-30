@@ -75,6 +75,14 @@ test('A&W, Second Cup and fuel variants each load only their own inventory', asy
   assert.deepEqual(calls,['cafe','fuel']);
 });
 
+test('a missing snapshot falls back, then recovers on a subsequent search', async () => {
+  let calls = 0;
+  const lookup = businessSearch(()=>ordinary, places,{grocery:async()=>++calls===1 ? [] : groceries});
+  assert.match((await lookup('IGA',0,0))[0].id,/^gps:/);
+  assert.equal((await lookup('IGA',0,0))[0].id,'store:2');
+  assert.equal(calls,2);
+});
+
 test('an unavailable optional list falls back to local GPS data without disrupting other searches', async () => {
   const lookup = businessSearch(()=>ordinary, places,{grocery:async()=>{ throw Error('offline'); }});
   assert.equal((await lookup('IGA',0,0))[0].label,'IGA Extra');
