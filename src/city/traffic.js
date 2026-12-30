@@ -7,6 +7,7 @@
 // Only the area around the player has traffic, so the size of the map costs nothing. Cars come and go out of sight.
 // Once touched, a car belongs to the collision code (solid.js), exactly like a parked car that got shoved. When it has
 // come to rest its driver pulls back into the lane, or gives up if the hit was hard or the car faces the wrong way.
+import { gradePull } from './npc-gravity.js';
 import { withStats } from './vehicle-stats.js';
 import { EMERGENCY, createDispatch, yieldSpeed } from './emergency.js';
 import { plow, garbage, tractor } from './fleet.js';
@@ -205,10 +206,22 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
   function pose(c, dt) {
     ahead(c, c.s + c.axle, a); ahead(c, c.s - c.axle, b);
     const x = (a.x + b.x) / 2 + c.offX; const z = (a.z + b.z) / 2 + c.offZ; const yaw = Math.atan2(-(a.x - b.x), -(a.z - b.z)) + c.offYaw;
+    if (dt && c.y) {
+      // Advance lane reservations as usual, but no steering in midair.
+      // Keep the difference as the existing recovery offset after landing.
+      c.offX += c.x + c.vx*dt - x;
+      c.offZ += c.z + c.vz*dt - z;
+      c.offYaw += wrap(c.yaw - yaw);
+      c.px = c.x; c.pz = c.z; c.pyaw = c.yaw;
+      c.x += c.vx*dt; c.z += c.vz*dt; c.w = 0;
+      if (bridge) c.deck = bridge.trafficDeck(c.path,c.x,c.z);
+      solids.join(c,dt);
+      return;
+    }
     if (dt) { c.vx = (x - c.x) / dt; c.vz = (z - c.z) / dt; c.w = wrap(yaw - c.yaw) / dt; c.px = c.x; c.pz = c.z; c.pyaw = c.yaw; }
     else Object.assign(c, { px: x, pz: z, vx: 0, vz: 0, w: 0, pyaw: yaw });
     if (bridge) c.deck = bridge.trafficDeck(c.path, x, z);
-    c.x = x; c.z = z; c.yaw = dt ? c.pyaw + wrap(yaw - c.pyaw) : yaw; solids.join(c);
+    c.x = x; c.z = z; c.yaw = dt ? c.pyaw + wrap(yaw - c.pyaw) : yaw; solids.join(c,dt);
   }
   // Only change an uncommitted turn. A fresh report can be several
   // intersections ahead after a local collision or a red light.
@@ -280,7 +293,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
       c.stm = observation;
       c.speed = Math.min(c.speed, observation.speed ?? c.speed);
     }
-    lane.cars.push(c); plan(c); pose(c, 0); cars.push(c);
+    lane.cars.push(c); plan(c); pose(c, 0); c.hadX = c.vx; c.hadZ = c.vz; cars.push(c);
   }
 
   // A full snapshot replaces the simulated bus population. Keep the physics
@@ -370,7 +383,10 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
     c.push = Math.max(-hardBrake(c), push); c.braking = c.push < -0.8 || (c.speed < 0.3 && c.push < 0.4);
   }
   function roll(c, dt) {
-    c.speed = Math.min(c.stats.topSpeed / 3.6, Math.max(0, c.speed + c.push * dt)); const far = c.speed * dt; c.s += far; c.stuck = c.speed < 0.4 ? c.stuck + dt : 0;
+    // Drivers hold the brake at a stop and use lower gears on steep climbs.
+    const slope = c.speed && c.grade ? Math.max(-pull(c)*0.8,gradePull(c.grade)) : 0;
+    if (!c.y) c.speed = Math.min(c.stats.topSpeed / 3.6, Math.max(0, c.speed + (c.push + slope) * dt));
+    const far = c.speed * dt; c.s += far; c.stuck = c.speed < 0.4 ? c.stuck + dt : 0;
     if (c.offX !== 0 || c.offZ !== 0 || c.offYaw !== 0) {
       const keep = Math.exp(-far / BACK); c.offX *= keep; c.offZ *= keep; c.offYaw *= keep; if (Math.hypot(c.offX, c.offZ) + Math.abs(c.offYaw) < 0.002) c.offX = c.offZ = c.offYaw = 0;
     }

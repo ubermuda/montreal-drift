@@ -21,8 +21,8 @@ import { addParkAmenities } from './park-amenities-hook.js';
 import { createParking } from './parking.js';
 import parkingUrl from './parking.json?url';
 import { createSolids } from './solid.js';
+import { buildRadius, createStream } from './stream.js';
 import { dryGround } from './teleport.js';
-import { createStream } from './stream.js';
 import { createWreckage } from './wrecks.js';
 import { tumble } from './npc.js';
 import { addPlexApproach } from './plex-approaches.js';
@@ -67,9 +67,6 @@ function createShore(cells, tile, material) {
   geo.setAttribute('localHeight', new THREE.BufferAttribute(new Uint16Array(at.length / 3), 1));
   const mesh = new THREE.Mesh(geo, material); mesh.scale.setScalar(1 / UNIT); mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
 }
-
-/** Metres around the car: where tiles are downloaded, built and dropped, if you can see this far. */
-const around = (see) => { const near = Math.max(1000, see + 300); return { fetch: Math.max(2000, near + 600), near, far: near + 400 }; };
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { camera, url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
@@ -168,9 +165,14 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
       const many = new THREE.InstancedMesh(model, props, mine.length); many.receiveShadow = false; const where = { many, x: info.x, z: info.z };
       mine.forEach((p, i) => {
         const x = info.x + p.x, z = info.z + p.z;
-        place.position.set(p.x, road(x, z), p.z);
-        if (type === CAR) align(place, road, x, z, p.turn);
-        else place.rotation.set(0, p.turn, 0);
+        if (type === CAR) {
+          const height = bridge.height(parked[i].deck);
+          place.position.set(p.x, height(x*scale,z*scale)/scale, p.z);
+          align(place, height, x*scale, z*scale, p.turn);
+        } else {
+          place.position.set(p.x, road(x,z), p.z);
+          place.rotation.set(0, p.turn, 0);
+        }
         place.scale.setScalar(p.scale); place.updateMatrix(); many.setMatrixAt(i, place.matrix);
         if (type === PROP.CONE) drawn.set(loose[i], { many, i, x: info.x, z: info.z });
         const post = posts.get(p); if (post) drawn.set(post, { where, i });
@@ -206,6 +208,9 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   }
 
   const size = map.tileSize * scale; const nameOf = (x, z) => `${Math.floor(x / size)}_${Math.floor(-z / size)}`;
+  // Keep the whole ready square inside the build radius at every scale.
+  const minNear = Math.max(1000,buildRadius(size,size));
+  const around = (see) => { const near = Math.max(minNear, see + 300); return { fetch: Math.max(2000, near + 600), near, far: near + 400 }; };
   const cells = new Map(map.tiles.map((t) => [nameOf(t.x * scale, t.z * scale), { info: t, x: t.x * scale, z: t.z * scale }]));
   root.add(createShore(cells, map.tileSize, surface));
   const stream = createStream({
@@ -256,8 +261,12 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
         if (!c.stale) continue;
         const { many, i, x, z } = drawn.get(c); const still = !solids.moving(c); const a = still ? 1 : alpha; c.stale = !still;
         place.position.set((c.px + (c.x - c.px) * a) / scale - x, 0, (c.pz + (c.z - c.pz) * a) / scale - z);
-        place.position.y = road(x + place.position.x, z + place.position.z);
-        align(place, road, x + place.position.x, z + place.position.z, c.pyaw + (c.yaw - c.pyaw) * a + Math.PI / 2); if (c.py || c.y) tumble(place, c, a, 1 / scale); place.scale.setScalar(1); place.updateMatrix(); place.rotation.set(0, 0, 0); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
+        const height = bridge.height(c.deck);
+        const cx = (x + place.position.x)*scale, cz = (z + place.position.z)*scale;
+        place.position.y = height(cx,cz)/scale;
+        align(place, height, cx, cz, c.pyaw + (c.yaw - c.pyaw) * a + Math.PI / 2);
+        if (c.py || c.y) tumble(place, c, a, 1 / scale);
+        place.scale.setScalar(1); place.updateMatrix(); place.rotation.set(0, 0, 0); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
       }
       for (const o of solids.cones) {
         if (!o.stale) continue;
