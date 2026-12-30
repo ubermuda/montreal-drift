@@ -39,3 +39,9 @@ test('major networks, caisses and explicit ATMs stay distinct', async () => {
   assert.ok(rows.find(r => r.id === 'store:osm:node:9165820500').sources.includes('https://www.openstreetmap.org/node/4478241626'));
   assert.ok(!rows.some(r => /bitcoin|instacoin|crypto|western union|hsbc/i.test(r.name)));
 });
+
+test('the former Laurendeau caisse is absent from bank and ATM destinations', async () => {
+  const rows = await loadBanks();
+  assert.ok(!rows.some(r => /5599 rue Laurendeau/i.test(r.address)
+    || Math.hypot(r.x + 1326.9, r.z - 4348.8) < 10));
+});

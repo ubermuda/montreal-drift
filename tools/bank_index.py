@@ -65,6 +65,9 @@ def combine(points):
     # Desjardins pairs into their better documented pins (see docs/banks.md).
     aliases = {'node:4478241626': 'node:9165820500', 'node:303687969': 'node:12105379721'}
     for key, name, category, brand, address, area, x, z, _, duplicates, *_ in stores['rows']:
+        # Former caisse, now Centre Hortense-Duclos. See docs/banks.md.
+        if key == 'mtl:f5a2ddbe-5cb7-478a-b984-d4ce56444918':
+            continue
         if category == 'bank' and name not in ('HSBC', 'Western Union'):
             if key not in aliases:
                 rows.append(make(key, name, brand, address, area, x, z, duplicates))
@@ -74,6 +77,9 @@ def combine(points):
     for row in rows:
         row['sources'].extend(k for k, target in aliases.items() if target == row['sources'][0])
     for p in points:
+        # Indoor pin predates the centre's opening. Continued access unconfirmed.
+        if p['key'] == 'node:12821052855':
+            continue
         if not re.search('bitcoin|instacoin|crypto|localcoin', p['name'], re.I):
             rows.append(make(p['key'], p['name'], p['brand'], p['address'], p['area'],
                              p['x'], p['z'], p['duplicates'], True))
