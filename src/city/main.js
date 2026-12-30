@@ -129,7 +129,7 @@ async function drive() {
     $('toggle').setAttribute('aria-expanded', String(open)); $('toggle').blur(); resize();
   };
   $('toggle').onclick = togglePanel; // the sliders start hidden
-  const input = createInput({ onDevice() {}, onPress: (code) => { if (code === 'KeyR') restart(); if (code === 'KeyT') togglePanel(); if (code === 'KeyM') minimap.toggle(); if (code === 'Escape') minimap.close(); } });
+  const input = createInput({ onDevice() {}, onPress: (code) => { if (radio.open) return; if (code === 'KeyR') restart(); if (code === 'KeyT') togglePanel(); if (code === 'KeyM') minimap.toggle(); if (code === 'Escape') minimap.close(); } });
   $('view').addEventListener('wheel', (e) => { e.preventDefault(); params.camDist = Math.min(20, Math.max(4, params.camDist + e.deltaY * 0.01)); panel.refresh('camDist'); }, { passive: false });
   restart();
   city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
@@ -212,7 +212,7 @@ async function drive() {
     const dt = Math.max(0, (t - last) / 1000); last = t; if (dt > 0) times.push(dt * 1000);
     roads.update(car.x, car.z); const here = city.ready(car.x, car.z); if (arriving && here && roads.ready(car.x, car.z, 400)) { arriving = false; traffic.reset(car, params.traffic); }
     radio.syncVolume();
-    const run = radio.open || gps.typing || jump.moving || !here ? 0 : dt; // the city waits while an address is typed, and for the map on a slow connection
+    const run = radio.open || gps.typing || jump.moving || !here ? 0 : dt; // Pause for modal controls, teleport and map loading.
     updateLive(car, Math.min(run, 0.1));
     controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
     if (run > 0 && dt < .5 && !document.hidden && document.hasFocus()) {

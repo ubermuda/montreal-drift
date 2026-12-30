@@ -9,6 +9,19 @@ Go and play it. Our code, models and art are our own, and the people behind Toro
 The streets, the outlines and nearly all the heights are real. Most of the buildings are still plain blocks. We want the
 island to feel like the actual Montreal, in our own art style, and that takes people who know their street.
 
+## Play your own audio
+
+In the city, press **J** or tap **Radio**. Name a station after a genre or playlist, choose one or more local audio files, then press **Play**.
+Use **+ New** for another station. Switch stations with the top menu, pick a track with the lower menu, or turn on **Shuffle**.
+Driving pauses while the radio is open. Close it with **Esc** or **×** to drive while listening.
+
+While driving, **K** plays or pauses and **[** and **]** change tracks. Each station loops. Restarting or teleporting keeps playback going.
+Radio volume and mute are independent of horns and sirens. Volume is also in the tuning panel. Some phones use hardware volume controls.
+
+Audio stays on your device. The radio works offline once the game has loaded. It accepts local audio such as MP3, WAV and M4A,
+subject to browser support. It reads no playlist links or remote streams. Removing a station leaves your files intact.
+Reloading clears all stations and playback. Only the radio volume is saved with your settings.
+
 ## Add your building
 
 [Open the Compendium](https://montreal-drift.pages.dev/compendium) or browse the [source lists](docs/landmarks/README.md). Filter by area and choose **Ready** for a starter query. Open a place to check existing work, copy a test command or start a GitHub claim. **Copy link** shares your filters or the selected entry.

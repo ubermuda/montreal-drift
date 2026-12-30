@@ -1,6 +1,14 @@
 // Only File objects from the local picker. Never interpret playlist text or file names as URLs.
 export const formats = '.mp3,.wav,.m4a,.ogg,.oga,.aac,.flac,.opus,.webm';
 
+const extensions = new Set(formats.split(','));
+
+export function applyVolume(audio, level, muted) {
+  audio.volume = level / 100;
+  // Some mobile browsers reserve volume for hardware controls but honour mute.
+  audio.muted = muted || level === 0;
+}
+
 export function createPlayer(audio, render, urls = URL) {
   const stations = [];
   let station, order = [], index = 0, shuffle = false, serial = 0;
@@ -86,7 +94,7 @@ export function createPlayer(audio, render, urls = URL) {
     get error() { return error; },
     add(name, selection) {
       const files = Array.from(selection).filter(f => f instanceof File &&
-        formats.split(',').some(ext => f.name.toLowerCase().endsWith(ext)));
+        extensions.has(f.name.slice(f.name.lastIndexOf('.')).toLowerCase()));
       if (!files.length) return false;
       const id = ++serial;
       const next = { name: name.trim() || 'Station ' + id, files };

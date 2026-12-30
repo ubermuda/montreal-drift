@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlayer } from '../src/city/radio-player.js';
+import { defaults } from '../src/params.js';
+import { applyVolume, createPlayer } from '../src/city/radio-player.js';
 
 const file = name => new File([], name + '.wav');
 function setup() {
@@ -78,4 +79,14 @@ test('late play failures are ignored and a decode failure stops without looping'
   assert.equal(player.playing, false);
   assert.ok(player.error);
   assert.equal(active.size, 0);
+});
+
+test('local volume uses the tuning default, supports independent mute and honours zero', () => {
+  const audio = {};
+  applyVolume(audio, defaults().radioVolume, false);
+  assert.deepEqual(audio, { volume: .6, muted: false });
+  applyVolume(audio, 25, true);
+  assert.deepEqual(audio, { volume: .25, muted: true });
+  applyVolume(audio, 0, false);
+  assert.equal(audio.muted, true);
 });

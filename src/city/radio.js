@@ -1,4 +1,4 @@
-import { createPlayer, formats } from './radio-player.js';
+import { applyVolume, createPlayer, formats } from './radio-player.js';
 import template from './radio.html?raw';
 import './radio.css';
 
@@ -11,30 +11,30 @@ export function createRadio(params, panel) {
   const alert = dialog.querySelector('[role=alert]');
   const audio = new Audio();
   const player = createPlayer(audio, render);
-  let previous, level, audible = params.radioVolume || 60;
+  let previous, level, muted = false, audible = params.radioVolume || 60;
 
-  function syncVolume() {
-    if (level === params.radioVolume) return;
+  function syncVolume(force = false) {
+    if (!force && level === params.radioVolume) return;
     level = params.radioVolume;
     if (level) audible = level;
-    audio.volume = level / 100;
+    applyVolume(audio, level, muted);
     volume.value = level;
     dialog.querySelector('output').textContent = level + '%';
-    el('mute').textContent = audio.muted || !level ? 'Unmute' : 'Mute';
+    el('mute').textContent = audio.muted ? 'Unmute' : 'Mute';
   }
   function setVolume(value) {
     params.radioVolume = value;
     panel.refresh('radioVolume');
-    syncVolume();
+    syncVolume(true);
   }
   volume.oninput = () => {
-    audio.muted = false;
+    muted = false;
     setVolume(volume.valueAsNumber);
   };
   el('mute').onclick = () => {
-    audio.muted = level > 0 && !audio.muted;
+    muted = !audio.muted;
     if (!level) setVolume(audible);
-    el('mute').textContent = audio.muted ? 'Unmute' : 'Mute';
+    else syncVolume(true);
   };
   syncVolume();
 
@@ -106,11 +106,13 @@ export function createRadio(params, panel) {
     addStation(!player.station);
   };
   dialog.onclick = event => {
-    if (event.target === dialog && !dialog.matches(':hover')) dialog.close();
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
   };
   function shortcut(event) {
     if (event.repeat || event.isComposing || event.metaKey || event.altKey || event.ctrlKey ||
-      event.target.isContentEditable || event.target.closest?.('input[type=text],textarea,#panel,#gps-find,dialog:not(#radio)')) return;
+      event.target.isContentEditable || event.target.closest?.('input:not([type=range]),textarea,#panel,#gps-find,dialog:not(#radio)')) return;
     switch (event.code) {
       case 'KeyJ': if (dialog.open) dialog.close(); else dialog.showModal(); break;
       case 'KeyK': player.toggle(); break;
