@@ -325,11 +325,15 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
       const season = source.winter === null ? 'Four-season status unknown' :
         source.winter ? 'Four-season designation' : 'Seasonal designation';
       const drawn = {
-        full:'Rendered in the cycling layer.', partial:'Only part of this segment appears in the cycling layer.',
-        none:'Absent from the cycling layer.', unknown:'Rendering coverage unknown.',
+        'In game':'Parts of the segment appear in the game. Gaps are possible.',
+        Absent:'No cycling strip was generated here.', Unknown:'Rendering coverage unknown.',
       };
-      body.push(element('p',season+' · About '+number(Math.round(source.metres))+' m'),
-        element('p',drawn[source.coverage]+' Coordinates mark the approximate midpoint.','quiet'));
+      body.push(element('p',[source.typeLabel !== row.name && source.typeLabel, season,
+        'About '+number(Math.round(source.metres))+' m'].filter(Boolean).join(' · ')),
+        element('p',drawn[row.presence]+' Coordinates mark the approximate midpoint.','quiet'));
+      if (row.presence==='In game' && source.winter!==true) {
+        body.push(element('p','Markings are hidden under winter snow.','quiet'));
+      }
     }
     if (source?.station_id != null) {
       body.push(stationInfo(row));

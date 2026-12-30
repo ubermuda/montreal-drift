@@ -71,13 +71,14 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const id = /^[a-z]+:/i.test(q.trim()) ? q.trim() : '';
   // Numeric municipal IDs can be prefixes of other valid IDs.
   const exact = id.startsWith('cycle:') && byId.has(id);
+  const cycling = category === 'Cycling segments';
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
   if (!id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   return entries.filter((row,i) => (!status || row.status === status) && (!category || row.category === category)
     && (!id || (exact ? row.id === id : row.id.startsWith(id))) && (!area || row.area === area) && (!presence || row.presence === presence)
     && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)
     && (!confidence || row.components?.some(c => c.confidence === confidence))
-    && (!row.cycleTerms || !words.includes('rev') || row.provenance.rev)
+    && (!cycling || !words.includes('rev') || row.provenance.rev)
     && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
 }
 
