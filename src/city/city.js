@@ -128,7 +128,9 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const stats = { loaded: 0, total: 0, slowest: 0 };
 
   const trees = createTreeModels(models, root, props, furniture);
+  const ivySeason = new THREE.Vector2(1,0);
   function setSeason(state) {
+    ivySeason.set(state.snowCover,state.foliage);
     surface.setSeason(state);
     railway.setSeason(state);
     sports.setSeason(state);
@@ -179,7 +181,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     for (const p of heads) p.y += road(info.x + p.x, info.z + p.z);
     const shining = [...heads, ...beacons(tile.verts).map((p) => ({ ...p, y: p.y + ground(info.x + p.x, info.z + p.z) }))];
     const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
-    addPanetBlock(group,info,panet,ground,solids,props);
+    addPanetBlock(group,info,panet,ground,solids,props,ivySeason);
     addViauBlock(group,info,plans,ground,solids,props);
     if (!plain) addPlexApproach(group, info, ground, solids, props);
     const bridges = park.crossings(group, info, tile, ground, props);

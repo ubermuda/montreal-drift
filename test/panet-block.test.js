@@ -52,6 +52,8 @@ test('Panet reuses all 29 rings and collision follows the stoops',()=>{
     for(const plan of plans){
       const mesh=addPanetBlock(new Group(),info,[plan],ground,createSolids(),new MeshBasicMaterial());
       assert.ok(mesh.geometry.attributes.position.count/3<=4000,plan.site.id);
+      const leaf=mesh.geometry.attributes.wall?.array.some((n,i)=>i%4===2 && n< -1.5) ?? false;
+      assert.equal(leaf,['fp:5_8:1e7iis8','fp:5_8:1qb1ouk'].includes(plan.site.id));
     }
     all.push(...plans);
   }

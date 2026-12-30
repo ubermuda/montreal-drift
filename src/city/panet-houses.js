@@ -57,14 +57,19 @@ export function planHouse(p) {
 
 // A material local to the two Panet meshes. Shape.facade supplies metre UVs.
 // Staggered joints and differently coloured units fade out below pixel size.
-export function masonry(material){
+export function masonry(material,ivySeason=[1,0]){
   const m=material.clone();
   m.onBeforeCompile=shader=>{
     material.onBeforeCompile(shader);
-    shader.vertexShader=shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wall; varying vec4 course;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\ncourse=wall;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 course;')
+    shader.uniforms.ivySeason={value:ivySeason};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wall; varying vec4 course; uniform vec2 ivySeason;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\ncourse=wall; if(wall.z < -1.5) transformed -= wall.xyw*(ivySeason.x*(-wall.z-1.));');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 course; uniform vec2 ivySeason;')
       .replace('#include <color_fragment>',`#include <color_fragment>
+      if(course.z < -1.5) {
+        diffuseColor.rgb*=mix(vec3(1.),vec3(3.8,.43,.32),ivySeason.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.046,.049,.039),.62*ivySeason.x);
+      }
       if(course.z>=0.) {
         vec2 cell=course.xy/(course.z>.5?vec2(.54,.245):vec2(.245,.094));
         vec2 w=max(fwidth(cell),vec2(.001));
@@ -245,18 +250,20 @@ function apartments(t,p,h,s,ground){
       t.bar([x,.08,1.48],[x,.83,1.48]);
       t.bar([x,.83,1.48],[x,.29,-.48]);
     }
-    inset.panel(u,.02,3.2,5.98,0x422e3b,.015);
+    // Recesses sit farther inward than the stair centres in the footprint.
+    const jamb=u-sign*.74;
+    inset.panel(jamb,.02,3.2,5.98,0x422e3b,.015);
+    inset.pane(basement,-.56,.96,1.94,C.trim,true);
     for(const j of [-1,1]){
-      inset.pane(u+j*.59,-.56,.96,1.94,C.trim,true);
-      inset.pane(u+j*.59,y,.97,2.25,C.white,true);
-      inset.pane(u+j*.59,4.38,.97,2.25,C.white,true);
+      inset.pane(jamb+j*.59,y,.97,2.25,C.white,true);
+      inset.pane(jamb+j*.59,4.38,.97,2.25,C.white,true);
     }
     const head=u+sign*.75, foot=u-sign*.79;
     // Upper flight curves out over the well before turning back in.
     const path=f=>[foot+(head-foot)*(.5-.5*Math.cos(Math.PI*f)),1.57+1.46*Math.sin(Math.PI*f)];
     flight(s,p.front,null,{path,count:16},ground(...p.landing)+y,ground(...p.landing)+4.38,iron,false,.87);
-    slab(u,y-.15,3.15,.145,1.57,C.stone,-.81);
-    slab(u,4.23,3.15,.145,1.57,C.stone,-.81);
+    slab(u-sign*.29,y-.15,3.73,.145,1.57,C.stone,-.81);
+    slab(u-sign*.29,4.23,3.73,.145,1.57,C.stone,-.81);
     for(const k of [y,4.38])t.rail(u,k,3.1,1.57,iron,2.4);
     for(const k of [y,4.38]){
       t.bar([head-sign*.435,k+.89,1.57],[foot+sign*.435,k+.89,1.57]);
@@ -268,10 +275,10 @@ function apartments(t,p,h,s,ground){
     }
     // Keep a rail above the lower flight at the top deck.
     t.bar([foot-.45,5.27,1.57],[foot+.45,5.27,1.57]);
-    for(let j=0;j<4;j++)inset.pane(u+(j-1.5)*.75,7.32,.53,1.65,iron);
-    slab(u,6.71,3.32,.27,.11,0xb39783,-.84);
-    crest(t,u,h,3.82,salmon);
-    face([[u-1,h-.48,.29],[u,h-1.12,.29],[u+1,h-.48,.29],[u,h+.16,.29]],0xc59882);
+    for(let j=0;j<4;j++)inset.pane(jamb+(j-1.5)*.75,7.32,.53,1.65,iron);
+    slab(jamb,6.71,3.32,.27,.11,0xb39783,-.84);
+    crest(t,jamb,h,3.82,salmon);
+    face([[jamb-1,h-.48,.29],[jamb,h-1.12,.29],[jamb+1,h-.48,.29],[jamb,h+.16,.29]],0xc59882);
   }
   for(const u of [1.66,3.83,9.55,11.77,L-11.7,L-9.48,L-3.94,L-1.62]){
     const b=Math.abs(u-L/2)<3||u<2||u>L-2?1.74:.73;
@@ -284,6 +291,52 @@ function apartments(t,p,h,s,ground){
   }
   for(const y of [4.19,7.19])pane(14.35,y,1.92,1.86,iron);
   slab(14.35,3.5,3.72,.22,.19,0xc1a48e);
+}
+
+// August ivy at 1249–1257. Woody leaders remain in snow. Leaf clusters
+// contract around their stems with the same weather signal as city trees.
+function ivy(s,t,p,h) {
+  const {L,at,face}=t;
+  const mirror=key(p)==='1qb1ouk';
+  const seed=mirror?19:8;
+  const x=u=>mirror?L-u:u;
+  function cane(a,b,r){
+    const edge=([u,y,d],k)=>[x(u+k*r),y,d];
+    face([edge(a,-1),edge(a,1),edge(b,1),edge(b,-1)],0x48313b);
+  }
+  function leaves(u,y,d,i,j){
+    const r=.21+.32*chance(seed,i,j);
+    const shrink=.52+.43*chance(u,y,seed);
+    const origin=at(x(u),y,d);
+    const tip=at(x(u+.09),y-.11,d+.15);
+    const points=[[-1,.21],[-.45,.41],[.05,.94],[.36,.45],[.98,.23],[-.08,-1.21]]
+      .map(([a,b],k)=>at(x(u+r*a),y+r*b,d+.06*chance(i,k,j)));
+    for(let k=0;k<6;k++){
+      const colour=[0x547542,0x39543d,0x456a43,0x334839][(k+j+i)%4];
+      s.face([points[k],points[(k+1)%6],tip],[p.front.nx,0,p.front.nz],colour,0,
+        ([a,b,c])=>[a-origin[0],b-origin[1],-1-shrink,c-origin[2]]);
+    }
+  }
+  for(const [j,root] of [.32,2.4,4.9,6.97].entries()){
+    let prev=[root,-.16,.19];
+    const n=j===3?10:15;
+    for(let i=1;i<=n;i++){
+      const u=root+.49*(chance(seed,i,j)-.5)+.21*Math.sin(i*.83+j);
+      const y=(i+.53*(chance(i,seed,j)-.5))*(h-.36)/15;
+      const next=[u,y,.21+.08*chance(i,j,seed)];
+      cane(prev,next,.047-i*.002);
+      for(const sign of [-1,1]){
+        if((i<3 && sign<0) || chance(i,sign*seed,j)<.12)continue;
+        const a=Math.max(.1,Math.min(L-.13,u+sign*(.27+.51*chance(i,seed,j+sign))));
+        if(a>5 && y<3.37)continue;
+        const end=[a,y+.45*chance(i,j+sign,seed),next[2]+.045];
+        cane(prev,end,.016);
+        leaves(...end,i,j);
+      }
+      leaves(...next,i,j);
+      prev=next;
+    }
+  }
 }
 
 function decorate(t,p,h,s,ground){
@@ -394,6 +447,7 @@ function decorate(t,p,h,s,ground){
     return;
   }
   if(id==='1e7iis8'||id==='1qb1ouk'){
+    ivy(s,t,p,h);
     const u=p.paths[0].foot;
     for(const y of [.68,3.37,6.49]){
       pane(u,y,1.23,2.26,C.wood,true);
