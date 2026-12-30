@@ -11,15 +11,13 @@ from store_inventory import ROOT, compile_rows, eligible
 
 def extract(path):
     stamp = osmium.io.Reader(path).header().get('osmosis_replication_timestamp')
-    filt = osmium.filter.TagFilter(('amenity', 'bank'), ('amenity', 'atm'))
+    filt = osmium.filter.TagFilter(('amenity', 'atm'))
     for obj in osmium.FileProcessor(path).with_locations().with_filter(filt):
         tags = dict(obj.tags)
-        kind = tags['amenity']
+        # Reuse the business inventory's access, closure and lifecycle checks.
         if not eligible(dict(tags, amenity='bank'), stamp[:10]):
             continue
         name = tags.get('name') or tags.get('brand') or tags.get('operator')
-        if not name and kind == 'bank':
-            continue
         name = name or 'Guichet automatique'
         item = dict(id=obj.id, tags=tags)
         if obj.is_node():
@@ -28,7 +26,7 @@ def extract(path):
             item.update(type='way', geometry=[dict(lon=n.lon, lat=n.lat) for n in obj.nodes])
         else:
             continue
-        yield stamp, item, name, kind
+        yield stamp, item, name, 'atm'
 
 
 def mapped(path):
@@ -76,7 +74,7 @@ def combine(points):
     for row in rows:
         row['sources'].extend(k for k, target in aliases.items() if target == row['sources'][0])
     for p in points:
-        if p['kind'] == 'atm' and not re.search('bitcoin|instacoin|crypto|localcoin', p['name'], re.I):
+        if not re.search('bitcoin|instacoin|crypto|localcoin', p['name'], re.I):
             rows.append(make(p['key'], p['name'], p['brand'], p['address'], p['area'],
                              p['x'], p['z'], p['duplicates'], True))
     for item in city:
