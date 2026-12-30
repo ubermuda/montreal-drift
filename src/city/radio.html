@@ -3,14 +3,14 @@
   <span>Radio</span><kbd>J</kbd>
 </button>
 <dialog id="radio" aria-labelledby="radio-title">
-  <header><strong id="radio-title">Local radio</strong><button id="radio-close" aria-label="Close radio" autofocus>×</button></header>
+  <header><strong id="radio-title">Radio</strong><button id="radio-close" aria-label="Close radio" autofocus>×</button></header>
   <section id="radio-player" hidden>
     <div class="line">
       <select id="radio-stations" aria-label="Station"></select>
-      <button id="radio-new">+ New</button>
+      <button id="radio-new">Local files</button>
     </div>
     <div class="display">
-      <small id="radio-state"></small>
+      <small role="status" id="radio-state"></small>
       <strong id="radio-title-track" aria-live="polite"></strong>
       <progress value="0" max="1" aria-label="Track progress"></progress>
     </div>
@@ -24,19 +24,24 @@
       <input type="range" id="radio-volume" aria-label="Radio volume" min="0" max="100">
       <output for="radio-volume"></output>
     </div>
-    <div class="line">
+    <div id="radio-external">
+      <small>Open in a new tab</small>
+      <button id="radio-dub">Dub ↗</button>
+      <button id="radio-minimal">Minimal ↗</button>
+    </div>
+    <div class="line" id="radio-library">
       <select id="radio-tracks" aria-label="Play track"></select>
       <button id="radio-mix" aria-pressed="false">Shuffle</button>
     </div>
     <button id="radio-remove">Remove station</button>
-    <small class="shortcuts">K play / pause · [ ] skip · J close</small>
+    <small class="shortcuts">K play / stop · [ ] stations · J close</small>
   </section>
   <section id="radio-add">
     <label for="radio-name">Station name or genre</label>
     <input type="text" id="radio-name" maxlength="48" autocomplete="off" spellcheck="false" placeholder="e.g. Late night jazz">
     <input type="file" hidden multiple id="radio-files">
     <div class="line"><button id="radio-cancel">Cancel</button><button id="radio-pick" class="primary">Choose audio files</button></div>
-    <p>Choose one or more tracks. Files stay on this device. Reloading clears your stations.</p>
+    <p>Choose one or more tracks. Files stay on this device. Reloading clears local stations.</p>
   </section>
   <div role="alert"></div>
 </dialog>

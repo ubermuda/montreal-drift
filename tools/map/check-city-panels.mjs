@@ -24,6 +24,21 @@ try {
       await page.screenshot({path:`${process.env.SHOTS}/${page.viewportSize().width}-${name}.png`});
     }
   }
+  // Stub both playback and external navigation. Reject any real station request.
+  await page.route('https://radio.oldforge.tech/**', route => {
+    errors.push(route.request().url());
+    return route.abort();
+  });
+  await page.addInitScript(() => {
+    window.open = url => { window.externalPlayer = url; };
+    window.Audio = class {
+      constructor() { window.tuner = this; }
+      play() { this.paused = false; this.readyState = 4; this.onplaying(); return Promise.resolve(); }
+      pause() { this.paused = true; }
+      removeAttribute() { this.src = ''; }
+      load() { this.error = null; }
+    };
+  });
   await page.goto(base+'/city.html?measure&dots=0.65',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__city?.city.ready(__city.car.x,__city.car.z));
   await page.evaluate(async () => {
@@ -67,6 +82,22 @@ try {
     await at('#radio-open').focus();
     await key('Enter');
     await check('radio','#radio');
+    assert.ok(await page.evaluate(() => !window.tuner.src));
+    await key(']');
+    assert.ok(await page.evaluate(() => !window.tuner.src));
+    await at('#radio-play').tap();
+    assert.equal(await at('#radio-state').textContent(),'Live');
+    assert.match(await page.evaluate(() => window.tuner.src), /piano\/radio.mp3$/);
+    await at('#radio-prev').tap();
+    assert.match(await page.evaluate(() => window.tuner.src), /global\/radio.mp3$/);
+    await key('k');
+    assert.equal(await page.evaluate(() => window.tuner.src),'');
+    await key('k');
+    await page.evaluate(() => { window.tuner.error = {}; window.tuner.onerror(); });
+    assert.equal(await at('#radio-play').textContent(),'Retry');
+    await at('#radio-dub').tap();
+    assert.equal(await page.evaluate(() => window.externalPlayer),'https://radio.oldforge.tech/player/?station=dub');
+    await at('#radio-new').tap();
     // Empty local file fixtures exercise selection without playing audio.
     await page.fill('#radio-name','Morning');
     await page.setInputFiles('#radio-files',['First','Second'].map(name=>({

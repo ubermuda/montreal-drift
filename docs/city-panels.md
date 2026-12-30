@@ -1,6 +1,6 @@
 # GPS, radio and chooser checks
 
-With Vite running, run `node tools/map/check-city-panels.mjs` using the same `PLAYWRIGHT`, `CHROMIUM` and `BASE` settings as [shots.mjs](../tools/map/shots.mjs). Set `SHOTS` to an output directory to capture the browser views. These checks run in Chromium with touch enabled. They cover keyboard selection, focus return, nearby banks, map zoom, teleport preview, guidance, station controls and gallery selection. The radio uses empty file fixtures for station management. It does not play audio.
+With Vite running, run `node tools/map/check-city-panels.mjs` using the same `PLAYWRIGHT`, `CHROMIUM` and `BASE` settings as [shots.mjs](../tools/map/shots.mjs). Set `SHOTS` to an output directory to capture the browser views. These checks run in Chromium with touch enabled. They cover keyboard selection, focus return, nearby banks, map zoom, teleport preview, guidance, station controls and gallery selection. The radio check mocks live playback and external players, blocks requests to Old Forge and uses empty local file fixtures. Radio screenshots below show the original local playlist flow.
 
 These captures compare the initial game with the panels integrated into the new driving toolbar and gallery. The newer GPS also includes the separately added bank shortcuts.
 
