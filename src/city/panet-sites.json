@@ -14,7 +14,7 @@
   {"id":"fp:5_8:1e7iis8","front":"west","style":"house","finish":4,"floors":3,"bays":3,"steps":4,"flights":[4,17]},
   {"id":"fp:5_8:1qb1ouk","front":"west","style":"house","finish":4,"floors":3,"bays":3,"steps":4,"flights":[4,17]},
   {"id":"fp:5_8:4uvl8s","front":"east","style":"house","finish":1,"floors":3,"bays":3,"steps":1,"flights":[1,1]},
-  {"id":"fp:5_8:wpdza4","front":"west","style":"house","finish":2,"floors":3,"bays":4,"steps":8,"flights":[8,16,8,16]},
+  {"id":"fp:5_8:wpdza4","front":"west","style":"house","finish":2,"floors":3,"bays":4,"steps":8,"flights":[8,16,4,8,16,4]},
   {"id":"fp:5_8:sknjjl","front":"east","style":"house","finish":1,"floors":3,"bays":3,"steps":18,"flights":[18,4]},
   {"id":"fp:5_8:1p3jklh","front":"east","style":"house","finish":1,"floors":3,"bays":3,"steps":18,"flights":[18,4]},
   {"id":"fp:5_8:1jj7gld","front":"east","style":"house","finish":1,"floors":3,"bays":3,"steps":18,"flights":[18,4]},

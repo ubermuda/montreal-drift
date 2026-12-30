@@ -18,7 +18,7 @@ const flights={
   '1e7iis8':[[5.9,5.9,1.75,4],[6.85,6.85,3.1,17,-.24]],
   '1qb1ouk':[[1.5,1.5,1.75,4],[.61,.61,3,17,.21]],
   '4uvl8s':[[2.72,2.72,.6,1,0,.32],[7.13,7.13,.6,1,0,.32]],
-  'wpdza4':[[6.34,6.34,3.92,8,0,1.55],[22.48,22.48,3.92,8,0,1.55]],
+  'wpdza4':[[5.71,5.71,3.92,8,0,1.57],[22.81,22.81,3.92,8,0,1.57]],
   'sknjjl':[[.69,.69,4.38,18,0,1.07],[1.98,1.98,2,4]],
   '1p3jklh':[[5.72,5.72,3.52,18,0,.96],[4.49,4.49,1.75,4]],
   '1jj7gld':[[.66,.66,3.4,18,0,.91],[1.83,1.83,1.78,4]],
@@ -26,7 +26,7 @@ const flights={
   'awo9n8':[[4.3,6.1,3.66,18,-.55],[3.56,3.56,1.72,4]],
   '1957m40':[[1.65,1.65,1.8,4]],
   'hac95c':[[1.29,1.29,2.53,8]],
-  '1rif4bl':[[2.52,1.36,3.55,18,1.23],[1.25,1.25,.86,1,0,.52]],
+  '1rif4bl':[[2.52,1.85,3.55,18,1.03,1.05],[1.25,1.25,.86,1,0,.52]],
   '1ha4v1g':[[9.94,9.94,3.24,9]],
   '7dc5ak':[[1.18,1.18,3.25,9]],
   '1vco3bk':[[5.7,5.7,0,0]],
@@ -48,7 +48,7 @@ export function planHouse(p) {
   if(!flights[id]) return p;
   const front=segments[id]?line(...segments[id]):p.front;
   const paths=flights[id].map(([foot,head,reach,count,bend=0,depth=.93])=>{
-    const path=f=>[foot+(head-foot)*f+bend*Math.sin(Math.PI*f),reach+(depth-reach)*f];
+    const path=f=>[foot+(head-foot)*f*f*(3-2*f)+bend*Math.sin(Math.PI*f)**2,reach+(depth-reach)*f];
     return {foot,head,reach,count,depth,path,landing:front.point(foot,reach)};
   });
   const {foot:door,reach,landing}=paths[0];
@@ -142,7 +142,7 @@ function flight(s,w,block,{path,count,depth,head},low,high,c,solid=false,width=.
     const ring=[pathPoint(b,-1),pathPoint(b,1),pathPoint(a,1),pathPoint(a,-1)];
     const y=low+(high-low)*b;
     s.prism(ring,solid?low-.25:y-.068,y,c);
-    if(block) block(ring);
+    if(block && y-low<2.32) block(ring);
     for(const side of [-1,1]){
       if(!solid){
         const [x,y,z]=at(i,side),[u,v,q]=at(i+1,side);
@@ -157,7 +157,7 @@ function flight(s,w,block,{path,count,depth,head},low,high,c,solid=false,width=.
     }
   }
   if(count>2)for(const side of [-1,1])s.bar(at(count,side),at(count,side,.89),.027,iron);
-  if(block) block([point(head-width/2,0),point(head+width/2,0),point(head+width/2,depth),point(head-width/2,depth)]);
+  if(block && high-low<2.32) block([point(head-width/2,0),point(head+width/2,0),point(head+width/2,depth),point(head-width/2,depth)]);
 }
 
 function crest(t,u,y,b,c){
@@ -192,8 +192,7 @@ function stoneHouse(t,p,h){
   const frame=pale?C.white:id==='gxdsbx'?iron:0x582d40;
   for(const y of [3.22,6.33,h-.52])slab(width/2,y,width,.17,.15,C.pale);
   for(let i=.25;i<width;i+=.42)slab(i,h-.37,.13,.17,.22,C.trim);
-  let shiftBay=false;
-  shiftBay=!!p.bay;
+  const shiftBay=!!p.bay;
   for(const k of [0,1,2]){
     const y=[.62,3.37,6.48][k];
     const x=edge?[1.14,3.28]:[width-1.07,width-3.13];
@@ -212,8 +211,19 @@ function stoneHouse(t,p,h){
   if(id!=='1957m40'){
     const mid=id==='awo9n8'?width:u;
     const b=id==='awo9n8'?4.9:2.49;
-    balcony(mid,3.37,b,p.paths[0].depth,iron,2.25);
+    const {head,depth}=p.paths[0];
+    balcony(mid,3.37,b,depth,iron,b);
+    for(const side of [-1,1]){
+      const x=head+side*.485,end=mid+side*b/2;
+      t.bar([x,4.26,depth],[end,4.30,depth]);
+      for(let i=.13;i<Math.abs(x-end);i+=.15)panel(x+side*i,3.37,.033,.89,iron,depth);
+    }
     balcony(mid,6.48,b,1.16,iron);
+  }
+  if(pale){
+    const a=edge?.18:2.78,b=edge?width-2.23:width-.14;
+    for(const y of [.14,.71])t.bar([a,y,2.67],[b,y,2.67]);
+    for(let i=a;i<b;i+=.14)panel(i,-.06,.035,.86,iron,2.67);
   }
   if(!start && !edge)crest(t,L/2,h,2.45,C.stone);
 }
@@ -229,7 +239,12 @@ function apartments(t,p,h,s,ground){
     const basement=u-sign*.76;
     for(let i=0;i<4;i++)slab(basement,-.57+i*.14,1.22,.1,.53+i*.3,C.rubble,.23+i*.3);
     slab(basement,-.67,1.22,.1,.23,C.rubble,-.81);
-    for(const k of [-1,1])slab(basement+k*.64,-.71,.1,.79,1.55,C.stone,-.81);
+    for(const k of [-1,1]){
+      const x=basement+k*.64;
+      slab(x,-.71,.1,.79,1.55,C.stone,-.81);
+      t.bar([x,.08,1.48],[x,.83,1.48]);
+      t.bar([x,.83,1.48],[x,.29,-.48]);
+    }
     inset.panel(u,.02,3.2,5.98,0x422e3b,.015);
     for(const j of [-1,1]){
       inset.pane(u+j*.59,-.56,.96,1.94,C.trim,true);
@@ -242,7 +257,17 @@ function apartments(t,p,h,s,ground){
     flight(s,p.front,null,{path,count:16},ground(...p.landing)+y,ground(...p.landing)+4.38,iron,false,.87);
     slab(u,y-.15,3.15,.145,1.57,C.stone,-.81);
     slab(u,4.23,3.15,.145,1.57,C.stone,-.81);
-    for(const k of [y,4.38])t.rail(u,k,3.1,1.57,iron,2.36);
+    for(const k of [y,4.38])t.rail(u,k,3.1,1.57,iron,2.4);
+    for(const k of [y,4.38]){
+      t.bar([head-sign*.435,k+.89,1.57],[foot+sign*.435,k+.89,1.57]);
+    }
+    for(const a of [head,foot])for(const side of [-1,1]){
+      const x=a+side*.435;
+      t.bar([x,y,1.57],[x,y+.89,1.57]);
+      t.bar([x,4.38,1.57],[x,5.27,1.57]);
+    }
+    // Keep a rail above the lower flight at the top deck.
+    t.bar([foot-.45,5.27,1.57],[foot+.45,5.27,1.57]);
     for(let j=0;j<4;j++)inset.pane(u+(j-1.5)*.75,7.32,.53,1.65,iron);
     slab(u,6.71,3.32,.27,.11,0xb39783,-.84);
     crest(t,u,h,3.82,salmon);
@@ -439,7 +464,8 @@ export function house(s,p,ground,block){
   const colour=id==='1hqteh0'?0x703e42:id==='bcb188'?C.stone:grey?(id==='gxdsbx'?0x837e86:stone):id==='wpdza4'?salmon:id==='1rif4bl'?0x876354:id==='hac95c'?0x845447:brick;
   const base=Math.min(...ring.map(a=>ground(...a)),grade)-.82;
   if(portal){
-    const y=grade+portal.height;
+    // Both halves of the northern soffit must meet at one world height.
+    const y=ground(...position(portal.t,portal.front))+portal.height;
     for(const part of lowerRings(p))s.facade(part,base,y,colour,0,null);
     s.facade(ring,y,grade+hWall,colour,0);
     // Underside spans the opening without any hidden ground-level wall.
@@ -453,7 +479,7 @@ export function house(s,p,ground,block){
   const t=tools(s,front,grade);
   if(id==='sknjjl'||id==='1jj7gld'||id==='1p3jklh'){
     const shift=id==='sknjjl'?.96:id==='1jj7gld'?.66:.63;
-    p.bay=tools(s,{...front,point:(u,r)=>front.point(u,r+shift)},grade);
+    p={...p,bay:tools(s,{...front,point:(u,r)=>front.point(u,r+shift)},grade)};
   }
   if(!portal)t.slab(front.length/2,hWall-.25,front.length,.22,.21,iron);
   decorate(t,p,hWall,s,ground);
@@ -462,7 +488,13 @@ export function house(s,p,ground,block){
     const colour=id==='1rif4bl'?red:f.count>8?iron:C.stone;
     const y=f.count>10?3.37:f.count===8&&id==='wpdza4'?1.42:f.count*.17;
     flight(s,front,block,f,ground(...f.landing)+.04,grade+y,colour,f.count<=8);
-    t.slab(f.head,y-.11,1.02,.11,f.depth,colour);
+    if(id!=='wpdza4' && f.count<10)
+      t.slab(f.head,y-.11,1.02,.11,f.depth,colour);
+    if(f.count>2 && f.count<10 && id!=='wpdza4')for(const side of [-1,1]){
+      const u=f.head+side*.485;
+      t.bar([u,y+.89,f.depth],[u,y+.89,.06]);
+      t.bar([u,y,.06],[u,y+.89,.06]);
+    }
   }
   // Only the front is surveyed. Keep sparse rear windows off passage walls.
   for(const w of p.walls){

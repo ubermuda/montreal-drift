@@ -24,7 +24,34 @@ function detail(s,w) {
 }
 
 // The Visitation façade, nave and lower Panet return share one game ring.
-function church(s,{front,walls,door},roof) {
+function church(s,{front,walls,door,ring},roof,grade) {
+  // The transept facing Panet is much lower than the nave. Split at
+  // the two re-entrant corners without changing the perimeter at grade.
+  const rear=walls.findIndex(w=>w.length>30 && w.nx*front.nx+w.nz*front.nz<-.9);
+  const cycle=(i,n)=>Array.from({length:n},(_,k)=>ring[(i+k+ring.length)%ring.length]);
+  const wing=cycle(rear-2,6), main=cycle(rear+3,ring.length-4);
+  const ledge=grade+10.4;
+  s.facade(wing,grade-2,ledge,C.stone,1);
+  s.facade(main,grade-2,roof,C.stone,1);
+  const back=walls[rear], b=detail(s,back), mid=back.length/2;
+  b.band(mid,back.length,ledge-.42,.32,.4,C.trim);
+  b.band(mid,back.length,grade+3.46,.32,.33,C.pale);
+  for(const side of [-1,1])for(const offset of [5.6,11.72]){
+    const x=mid+side*offset;
+    for(const u of [x-.82,x+.82]){
+      const y=grade+4.01;
+      for(const [r,d,c] of [[.79,.06,C.trim],[.63,.12,C.dark],[.49,.16,C.pane]])
+        b.face([[u-r,y,d],[u+r,y,d],[u+r,y+3.6,d],[u,y+3.6+1.4*r,d],[u-r,y+3.6,d]],c);
+      b.panel(u,1.37,grade+.78,1.84,.1,C.dark);
+      for(let j=-3;j<=3;j++)b.panel(u+j*.2,.043,grade+.78,1.84,.14,C.trim);
+    }
+    b.band(x,4.16,grade+3.84,.17,.32,C.pale);
+    b.band(x+side*2.71,.62,grade-.6,10.24,.39,C.trim);
+  }
+  b.band(mid,5.78,grade-.4,11.27,.47,C.trim);
+  for(let j=-2;j<=2;j++)b.panel(mid+j*.83,.38,grade+1,6.32,.5,C.rubble);
+  b.panel(mid,.27,grade+7.66,2.61,.52,C.dark);
+  b.panel(mid,1.81,grade+9.31,.25,.54,C.dark);
   const {at,face}=detail(s,front);
 
   const nave=(u,y,d)=>at(door+u,roof+y,d);
@@ -34,22 +61,11 @@ function church(s,{front,walls,door},roof) {
   }
   s.face([nave(0,6,-46),nave(12,0,-46),nave(-12,0,-46)],[-front.nx,0,-front.nz],C.stone);
   for(const w of walls) {
-    if(w.length<5) continue;
+    if(w.length<5 || [rear-2,rear-1,rear,rear+1,rear+2].includes(walls.indexOf(w))) continue;
     const {band,face,panel}=detail(s,w);
     const n=Math.max(1,Math.round(w.length/4.5)),pitch=w.length/n;
     band(w.length/2,w.length,roof-2.25,.34,.35,C.pale);
     band(w.length/2,w.length,roof-16.4,.28,.26,C.trim);
-    if(w.length>30 && w!==front && w.nx*front.nx+w.nz*front.nz<-.9) {
-      const centre=w.length/2;
-      face([[0,roof,.02],[w.length,roof,.02],[centre,roof+6,.02]],C.stone);
-      const end=detail(s,w).at;
-      for(const u of [0,w.length]) {
-        s.face([end(u,roof,0),end(centre,roof+6,0),end(centre,roof+6,-11),end(u,roof,-11)],[0,1,0],C.tin);
-        s.bar(end(u,roof,.02),end(centre,roof+6,.02),.24,C.snow);
-      }
-      s.face([end(0,roof,-11),end(w.length,roof,-11),end(centre,roof+6,-11)],[-w.nx,0,-w.nz],C.stone);
-      for(let j=-2;j<=2;j++) panel(centre+j*1.6,.88,roof+.4,3.6-Math.abs(j)*.73,.05,C.slate);
-    }
     for(let j=0;j<n;j++) {
       const u=pitch*(j+.5),y=roof-16;
       if (w===front && Math.abs(u-door)<3.6) continue;
@@ -127,24 +143,14 @@ function school(s,{walls,front},roof) {
 
 function draw(s,plan,plans,ground,block) {
   if(plan.paths) return house(s,plan,ground,block);
-  drawShell(s,plan,plans,ground,block);
+
   const grade=ground(...plan.landing), roof=grade+plan.top;
+  if(plan.site.style==='church') return church(s,plan,roof,grade);
+  drawShell(s,plan,plans,ground,block);
   if(plan.site.style==='tower') tower(s,plan,roof);
-  if(plan.site.style==='church') church(s,plan,roof);
+
   if(plan.site.style==='school') school(s,plan,roof);
-  if(plan.site.style!=='shop') return;
-  for(const w of plan.walls) {
-    if(w.length<4 || w===plan.front) continue;
-    const {band,panel}=detail(s,w);
-    const n=Math.ceil(w.length/3.2), pitch=w.length/n;
-    for(let j=0;j<n;j++) {
-      const u=pitch*(j+.5);
-      panel(u,pitch-.18,grade+.14,2.36,.08,C.dark);
-      panel(u,pitch-.36,grade+.4,1.96,.11,j%3?C.warm:C.cool,.44);
-      panel(u,.07,grade+.4,1.96,.14,C.slate);
-    }
-    band(w.length/2,w.length,grade+2.55,.39,.54,C.rust);
-  }
+
 }
 
 export function addPanetBlock(group,info,plans,ground,solids,material) {

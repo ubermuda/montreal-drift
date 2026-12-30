@@ -24,6 +24,8 @@ function verify(info,tile,plans,ground) {
     if(paths){
       for(const f of paths) for(let i=0;i<f.count;i++){
         const [u,d]=f.path((i+.5)/f.count);
+        // Upper ironwork leaves headroom above the ground-floor entry.
+        if(f.count>10 && (i+1)*3.37/f.count>=2.25)continue;
         assert.ok(solids.indoors(...front.point(u,d)),site.id+' tread '+i);
       }
       continue;
@@ -47,6 +49,10 @@ test('Panet reuses all 29 rings and collision follows the stoops',()=>{
     const tile = readTile(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length));
     const plans = panetPlans(info,tile);
     triangles += verify(info,tile,plans,ground);
+    for(const plan of plans){
+      const mesh=addPanetBlock(new Group(),info,[plan],ground,createSolids(),new MeshBasicMaterial());
+      assert.ok(mesh.geometry.attributes.position.count/3<=4000,plan.site.id);
+    }
     all.push(...plans);
   }
   assert.equal(all.length,29);
