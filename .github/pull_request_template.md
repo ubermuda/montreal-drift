@@ -1,15 +1,46 @@
-## What it adds
+<!-- Non-site PR? Delete Location and everything from Site review up to Checks. -->
+**Location** <!-- Address or street between two cross streets, plus neighbourhood -->
 
-<!-- Which site, building, street or texture does this cover? Link the claim and Compendium ID if applicable. Give cross streets for a block. -->
+**What changed** <!-- One or two sentences. What should reviewers notice? -->
 
-## Site topography and pictures
+**Issue or claim** <!-- #number, if applicable -->
 
-<!-- For site changes, show the approaches from above and at street level. Cite references and flag estimates. If the site is flat, describe what you checked. For a texture, show it on a model. -->
+## Site review
 
-## Before you send it
+**Compendium** <!-- Link or stable ID, if available -->
 
-- [ ] For buildings or streets, I reviewed real street-level photos of each requested frontage, linked each viewpoint with dates where available and compared matching game views. I labelled estimates and requested photos for any remaining gaps.
-- [ ] For site changes, I included all changes in level, stairs, landings, ramps and other terrain details and drove the accessible approaches and alleys in both directions.
-- [ ] For a new playable model, I closed the claim, updated linked leads and checked the refreshed inventory with `node tools/landmarks.mjs --check`.
-- [ ] `npm run check`, `npm test` and `npm run build` pass
-- [ ] The work is mine. No textures from Street View, reference photos or other games, and no real store names or logos on signs
+**Drive there** <!-- Paste a tested preview link or give local steps on this branch.
+After npm run dev, open /preview.html?building=SLUG → Drive there
+or /city.html?x=X&z=Z&heading=RADIANS at the printed URL.
+Production shows changes only after merge and deployment. -->
+
+<!-- Paste game screenshots at matching angles. Add rows or link a survey for blocks. Detail is optional. -->
+| View | Before | After |
+| --- | --- | --- |
+| Street | | |
+| Overhead | | |
+| Detail | | |
+
+**Real views** <!-- Link photos or a survey, never copy them. Match each frontage to a game view.
+Include both sides and corners, camera position and direction, review date and image date if known.
+Use aerial views for roofs, courts and lanes. -->
+
+- **Confirmed** <!-- Visible in the sources -->
+- **Estimated** <!-- Inferred details -->
+- **Gaps** <!-- Unverified views and photos requested -->
+
+**Terrain and access** <!-- Slopes, curbs, steps, landings, ramps and retaining walls, or how you verified flat ground. -->
+
+- [ ] Drove accessible approaches and alleys both ways. Checked collisions, surface height, doors and stair joins.
+- [ ] Checked street and overhead views for flicker, clipping, floating details and missing faces.
+- [ ] For a new playable model, I closed the claim, updated leads and ran `node tools/landmarks.mjs` then `node tools/landmarks.mjs --check`.
+
+**Credits** <!-- Handles and roles, data sources and licences. Preserve earlier credits.
+Check ownership, use original artwork and fictional signs, and omit personal details. -->
+
+## Checks
+
+<!-- Give results, explain skips and remove irrelevant items. Include steps to reproduce game changes. -->
+- [ ] `npm run check`
+- [ ] `npm test`
+- [ ] `npm run build`
