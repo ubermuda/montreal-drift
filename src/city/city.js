@@ -27,6 +27,7 @@ import { createLandmarks } from './landmarks.js';
 import { createCycleTracks } from './cycle-tracks.js';
 import { loadCycleNetwork } from './cycle-network.js';
 import { createBixi } from './bixi.js';
+import { createSigns } from './pilot-sign-mesh.js';
 import { buildTileStores, createStores } from './stores.js';
 import { addStationWalls } from './transit/network.js';
 import { createBuildings } from './buildings.js';
@@ -100,6 +101,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const sidewalks = new Set();
   const sports = createSports(ground);
   const bixi = createBixi(props, ground, scale, solids, sidewalks);
+  const addSigns = await createSigns(map.tileSize).catch(() => null);
   const cycles = createCycleTracks(network, ground, (x,z) => bridge.onDeck(x,z,2) || solids.indoors(x*scale,z*scale));
   bridge.addPiers(solids);
   if (!plain) addStationWalls(solids, UNIT);
@@ -157,6 +159,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
     for (const r of runs) sidewalks.add(r);
     bixi.add(group, info, runs);
+    const signs = addSigns?.(group, info, ground);
     const tracks = cycles.add(group, info, tile);
     for (const p of tile.props) if (p.type === PROP.SIGNAL) signals.push({ solid, post: posts.get(p), x: (info.x + p.x) * scale, z: (info.z + p.z) * scale, turn: p.turn });
     models.forEach((model, type) => {
@@ -190,7 +193,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, own: [geo, banks, storefronts, tracks, pitches], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, own: [geo, banks, storefronts, tracks, signs, pitches], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     bixi.drop(info);
