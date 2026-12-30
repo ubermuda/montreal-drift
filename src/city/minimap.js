@@ -16,10 +16,10 @@ const RANK = { service: 0, living_street: 1, residential: 1, unclassified: 1, te
 const LEAST = [null, [0, 0.45, 1.2, 2.2], [0, 0, 0.4, 1]]; // thinnest lines when enlarged once and twice
 const LOOK = [[C.lane, 1.5], [C.street, 4], [C.street, 5], [C.main, 7]]; // colour and thinnest line on the small map, by rank
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
-const short = (name) => name.replace(/^(Rue|Avenue|Boulevard|Place|Chemin|Côte|Autoroute) (de la |du |des |de |d'|d’)?/, '').replace(/ (Ouest|Est)$/, '');
+export const short = (name) => name.replace(/^(Rue|Avenue|Boulevard|Place|Chemin|Côte|Autoroute) (de la |du |des |de |d'|d’)?/, '').replace(/ (Ouest|Est)$/, '');
 
 /** The part of a segment inside a rectangle, or null. */
-function clip(ax, ay, bx, by, x0, y0, x1, y1) {
+export function clip(ax, ay, bx, by, x0, y0, x1, y1) {
   let from = 0; let to = 1; const dx = bx - ax; const dy = by - ay;
   for (const [d, gap] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]) {
     if (d === 0) { if (gap < 0) return null; } else if (d < 0) from = Math.max(from, gap / d); else to = Math.min(to, gap / d);
@@ -61,11 +61,13 @@ export function createMinimap(box, { bounds, scale = 1, labels = [] }) {
   function removeTile(cx, cz) { tiles = tiles.filter((t) => (t.x0 + t.x1) / 2 !== cx || (t.z0 + t.z1) / 2 !== cz); }
 
   /** data: overview.json. Kept in the same shape as one very large tile. */
+  let ready;
+  const overviewReady = new Promise(resolve => { ready = resolve; });
   function setOverview(data) {
     const trace = (path, line) => { for (let i = 0; i < line.length; i += 2) path[i ? 'lineTo' : 'moveTo'](line[i], line[i + 1]); return path; };
     const area = (rings) => { const path = new Path2D(); for (const r of rings) { trace(path, r); path.closePath(); } return path; };
     overview = { fills: [[C.ground, area(data.land)], [C.park, area(data.parks)]], metro: [], streets: data.streets.map(([name, kind, line]) => ({ name, rank: RANK[kind] ?? 1, metres: 0, line, path: trace(new Path2D(), line) })) };
-    stale = true; based = false;
+    stale = true; based = false; ready();
   }
 
   function paint() {
@@ -148,6 +150,8 @@ export function createMinimap(box, { bounds, scale = 1, labels = [] }) {
 
   return {
     addTile, removeTile, setOverview,
+    // The GPS picker shares these paths, independent of the HUD zoom level.
+    bounds, labels, overviewReady, get overview() { return overview; },
     toggle: next, close: () => { if (big) show(0); },
     /** The name of the street the car is on, drawn in orange. */
     street(name) { if (name !== here) { here = name; if (!big) stale = true; } },
