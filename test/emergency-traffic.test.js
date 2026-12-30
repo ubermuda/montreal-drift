@@ -67,3 +67,27 @@ test('muting audio leaves emergency traffic intact, zero rate prevents new spawn
     assert.ok(traffic.cars.every(c => !KINDS[c.kind].bar));
   }
 });
+
+test('call frequency can stand down a response without removing emergency traffic', () => {
+  const params = { emergencyRate: 2, responseRate: 2, sirenVolume: 0, emergencyFlashes: 0 };
+  const solids = createSolids();
+  const traffic = createTraffic(map, solids, { params });
+  const player = { ...createCar(), z: 80 };
+  const tick = () => {
+    traffic.step(player, STEP, 18);
+    solids.move(player, { ...player }, STEP);
+  };
+  traffic.reset(player, 18);
+  for (let i = 0; i < 40 / STEP && !traffic.responding; i++) tick();
+  const unit = traffic.responding;
+  assert.ok(unit, 'muting sirens must not prevent a response');
+  params.responseRate = 0;
+  tick();
+  assert.equal(traffic.responding, null);
+  assert.equal(unit.responding, false);
+  assert.ok(traffic.cars.includes(unit));
+  for (let i = 0; i < 30 / STEP; i++) {
+    tick();
+    assert.equal(traffic.responding, null);
+  }
+});

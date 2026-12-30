@@ -131,3 +131,25 @@ test('rampage: always on fire in heavy traffic, nothing ends up inside a buildin
   }
   assert.ok(flew > 20, `${flew} cars flew`);
 });
+
+test('Heat settings control cooling, drift rewards and minimum nitro charge live', () => {
+  const heat = createHeat(), car = createCar(), params = defaults();
+  heat.level = 0.05;
+  heat.boost(car, { nitro: true }, STEP, params);
+  assert.equal(heat.nitro, false);
+  params.nitroStart = 0;
+  heat.boost(car, { nitro: true }, STEP, params);
+  assert.ok(heat.nitro && car.speed > 0);
+  params.coolDelay = 0;
+  const before = heat.level;
+  heat.step(car, [], 0, STEP, params);
+  assert.ok(heat.level < before);
+  heat.reset();
+  Object.assign(car, { speed: 40, slide: 0.6 });
+  params.driftHeat = 0;
+  for (let i = 0; i < 2 / STEP; i++) heat.step(car, [], 0, STEP, params);
+  assert.equal(heat.level, 0);
+  params.driftHeat = 10;
+  heat.step(car, [], 0, STEP, params);
+  assert.equal(heat.level, 0.1 * STEP);
+});

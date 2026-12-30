@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCar, step, STEP } from '../src/physics.js';
 import { createLoop } from '../src/loop.js';
-import { defaults, clean } from '../src/params.js';
+import { defaults, clean, PARAMS } from '../src/params.js';
 
 const p = defaults();
 const deg = (r) => (r * 180) / Math.PI;
@@ -83,4 +83,15 @@ test('switching sides mid-drift matches', () => {
 test('saved values are clamped and unknown ones dropped', () => {
   const c = clean({ grip: 999, slideAngle: 'x', nope: 1 });
   assert.equal(c.grip, 30); assert.equal(c.slideAngle, 50); assert.equal(c.nope, undefined);
+});
+
+test('every tuning default is reachable with its slider and safe to reload', () => {
+  assert.deepEqual(clean(defaults()), defaults());
+  for (const [key, [, , value, min, max, step]] of Object.entries(PARAMS)) {
+    assert.ok(min < max && step > 0, key);
+    for (const n of [value, max]) {
+      const steps = (n - min) / step;
+      assert.ok(Math.abs(Math.round(steps) - steps) < 1e-8, key);
+    }
+  }
 });

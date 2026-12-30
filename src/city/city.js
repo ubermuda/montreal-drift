@@ -61,7 +61,7 @@ function createShore(cells, tile, material) {
 const around = (see) => { const near = Math.max(1000, see + 300); return { fetch: Math.max(2000, near + 600), near, far: near + 400 }; };
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
-export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, plain = false, parkedDensity = 1 } = {}) {
+export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
   const [map, grid, clearances, profiles, finishes] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
@@ -87,7 +87,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   drawCrossings(root, bridge);
   const models = createModels(); const surface = createSurface(); const props = propMaterial(); const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-  const solids = createSolids(scale, bridge);
+  const solids = createSolids(scale, bridge, params);
   const sidewalks = new Set();
   bridge.addPiers(solids);
   if (!plain) addStationWalls(solids, UNIT);

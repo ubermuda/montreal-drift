@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PROP } from '../src/city/format.js';
 import { map, tiles, roads as streets } from './help/city.js';
 import { createSolids } from '../src/city/solid.js';
-import { createTraffic } from '../src/city/traffic.js';
+import { createTraffic, KINDS } from '../src/city/traffic.js';
 import { createCar, copyCar, step, STEP } from '../src/physics.js';
 import { createLoop } from '../src/loop.js';
 import { defaults } from '../src/params.js';
@@ -12,7 +12,7 @@ const roads = streets(); const p = defaults();
 /** The city within `around` metres of a place; all of it is not needed to drive for a few minutes. */
 const downtown = (seed = 1, x = 0, z = 0, around = 800) => { const solids = createSolids(); for (const t of tiles) if (Math.abs(t[1] - x) < around && Math.abs(t[2] - z) < around) solids.addTile(...t); return { solids, traffic: createTraffic(roads, solids, { seed }) }; };
 /** One straight two-way street, 600 m along x: cars heading +x keep to z > 0. */
-const street = () => { const solids = createSolids(); return { solids, traffic: createTraffic({ junctions: [], roads: [{ name: 'Test', kind: 'secondary', from: -1, to: -1, line: [-300, 0, 300, 0], lanes: [[1, 2], [-1, 2]] }] }, solids) }; };
+const street = (params) => { const solids = createSolids(); return { solids, traffic: createTraffic({ junctions: [], roads: [{ name: 'Test', kind: 'secondary', from: -1, to: -1, line: [-300, 0, 300, 0], lanes: [[1, 2], [-1, 2]] }] }, solids, { params }) }; };
 const at = (x, z, heading, speed) => ({ ...createCar(), x, z, heading, travel: heading, speed });
 const IDLE = { throttle: 0, brake: 0, steer: 0, drift: false }; const GO = { ...IDLE, throttle: 1 };
 function run({ solids, traffic }, car, steps, count, input = () => IDLE, each = () => {}, frame = () => STEP) {
@@ -137,4 +137,36 @@ test('a one-way street that leads into a junction nobody can leave: no crash, an
   assert.equal(dead.turns.length, 0); let through = 0;
   run({ solids, traffic }, at(-40, -60, 0, 0), 120 * 90, 30, () => IDLE, () => { assert.equal(dead.cars.length, 0); for (const c of traffic.cars) if (c.path.turn) through++; });
   assert.ok(through > 100, 'cars still cross the junction');
+});
+
+test('a cruising speed change reaches drivers already on the road', () => {
+  const params = defaults();
+  const city = street(params);
+  const car = at(0, 60, 0, 0);
+  city.traffic.reset(car, 8);
+  const moving = city.traffic.cars.filter(c => c.speed > 9);
+  assert.ok(moving.length);
+  const speeds = moving.map(c => c.speed);
+  params.trafficSpeed = 0.5;
+  run(city, car, 30, 8);
+  assert.ok(moving.some((c, i) => c.speed < speeds[i]));
+});
+
+test('fleet choices apply on the next spawn without changing the shared vehicle definitions', () => {
+  const params = defaults();
+  const { traffic } = street(params);
+  function fleet(rate) {
+    params.busRate = params.taxiRate = params.garbageRate = params.winterRate = rate;
+    const names = new Set();
+    for (let i = 0; i < 20; i++) {
+      traffic.reset(at(0, 50, 0, 0), 20);
+      for (const c of traffic.cars) names.add(KINDS[c.kind].name);
+    }
+    return names;
+  }
+  const off = fleet(0), on = fleet(1);
+  for (const name of ['bus', 'taxi', 'garbage', 'plow']) {
+    assert.ok(!off.has(name), name);
+    assert.ok(on.has(name), name);
+  }
 });

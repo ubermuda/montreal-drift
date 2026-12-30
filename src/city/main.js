@@ -58,7 +58,17 @@ function showModels() {
 async function drive() {
   const began = performance.now();
   const scale = Math.min(3, Math.max(0.5, num('scale', 1))); let minimap;
-  const city = await loadCity(scene, { url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
+  // Once: camera values saved for the old narrow view would spoil the new wide one. Set them aside, keep all other tuning.
+  try {
+    const saved = JSON.parse(localStorage.getItem('drift-tuning-v1')); const old = {};
+    if (!localStorage.getItem('drift-wide-camera')) {
+      for (const k of ['camDist', 'camHeight', 'camPull', 'camFov']) if (saved && k in saved) { old[k] = saved[k]; delete saved[k]; }
+      if (Object.keys(old).length) { localStorage.setItem('drift-old-camera', JSON.stringify(old)); localStorage.setItem('drift-tuning-v1', JSON.stringify(saved)); }
+      localStorage.setItem('drift-wide-camera', '1');
+    }
+  } catch { /* storage blocked */ }
+  const panel = createPanel($('panel'), params, settings, true);
+  const city = await loadCity(scene, { params, parkedDensity: params.parkedDensity, url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
   const ready = performance.now() - began;
   const traffic = createTraffic(null, city.solids, { scale, sidewalks: city.sidewalks, bridge: city.bridge, params }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
   const showTraffic = drawTraffic(scene, traffic, city, scale, params);
@@ -79,17 +89,6 @@ async function drive() {
     for (const s of [car, prev]) copyCar(s, { ...createCar(), ...home, deck: city.bridge.spawn(home.x, home.z, home.heading), travel: home.heading, camYaw: home.heading });
     city.solids.reset(); traffic.reset(car, params.traffic); heat.reset(); fire.clear(); meter.clear(); tracks.lift(); loop.reset(); jolt = 0; arriving = true;
   };
-  // Once: camera values saved for the old narrow view would spoil the new wide one. Set them aside, keep all other tuning.
-  try {
-    const saved = JSON.parse(localStorage.getItem('drift-tuning-v1')); const old = {};
-    if (!localStorage.getItem('drift-wide-camera')) {
-      for (const k of ['camDist', 'camHeight', 'camPull', 'camFov']) if (saved && k in saved) { old[k] = saved[k]; delete saved[k]; }
-      if (Object.keys(old).length) { localStorage.setItem('drift-old-camera', JSON.stringify(old)); localStorage.setItem('drift-tuning-v1', JSON.stringify(saved)); }
-      localStorage.setItem('drift-wide-camera', '1');
-    }
-  } catch { /* storage blocked */ }
-  // The same sliders as the handling page. Values are remembered separately for each page address.
-  const panel = createPanel($('panel'), params, settings);
   const togglePanel = () => {
     const open = $('panel').hidden; $('panel').hidden = !open;
     $('toggle').textContent = open ? 'Hide sliders (T)' : 'Show sliders (T)';
@@ -118,15 +117,15 @@ async function drive() {
   /** Snow thrown up where the car hit something, a shake through the body, and the load off a tree. */
   function crash(hit) {
     const hard = Math.min(1, hit.power / 18); const yaw = car.heading + car.slide;
-    for (let n = 2 + Math.round(hard * 16); n > 0; n--) chunks.emit(hit.x, hit.z, hit.nx * (1 + hard * 4), hit.nz * (1 + hard * 4), 0.5);
-    for (let n = 2 + Math.round(hard * 14); n > 0; n--) spray.emit(hit.x, hit.z, hit.nx * (1 + hard * 3), hit.nz * (1 + hard * 3), 0.5 + hard * 0.9);
-    if (hit.kind === 'tree' && hit.power > 3) for (let n = 0; n < 8 + hard * (hit.snapped ? 44 : 24); n++) { const a = Math.random() * 7; const r = Math.random() * 1.8; chunks.emit(hit.x + Math.cos(a) * r, hit.z + Math.sin(a) * r, 0, 0, 2.6 + Math.random() * 1.6); }
+    for (let n = Math.round((2 + hard * 16) * params.impactSnow); n > 0; n--) chunks.emit(hit.x, hit.z, hit.nx * (1 + hard * 4), hit.nz * (1 + hard * 4), 0.5);
+    for (let n = Math.round((2 + hard * 14) * params.impactSnow); n > 0; n--) spray.emit(hit.x, hit.z, hit.nx * (1 + hard * 3), hit.nz * (1 + hard * 3), 0.5 + hard * 0.9);
+    if (hit.kind === 'tree' && hit.power > 3) for (let n = 0; n < (8 + hard * (hit.snapped ? 44 : 24)) * params.impactSnow; n++) { const a = Math.random() * 7; const r = Math.random() * 1.8; chunks.emit(hit.x + Math.cos(a) * r, hit.z + Math.sin(a) * r, 0, 0, 2.6 + Math.random() * 1.6); }
     if (hit.power > 1.5 && hard * (hit.burnt ? 0.45 : 1) > jolt) { jolt = hard * (hit.burnt ? 0.45 : 1); joltX = hit.nx * Math.sin(yaw) + hit.nz * Math.cos(yaw); joltZ = hit.nx * Math.cos(yaw) - hit.nz * Math.sin(yaw); }
   }
 
   /** A lamp or tree lands: snow jumps up all along it. */
   function thud(f) {
-    for (let n = 0; n < 26; n++) {
+    for (let n = 0; n < 26 * params.impactSnow; n++) {
       const d = (0.2 + 0.8 * Math.random()) * f.tall; const x = f.x + f.dirX * d; const z = f.z + f.dirZ * d; const side = (n % 2 ? 1 : -1) * (0.6 + Math.random() * 1.6);
       spray.emit(x, z, -f.dirZ * side, f.dirX * side, 0.9 + Math.random() * 0.7); if (n % 2) chunks.emit(x, z, -f.dirZ * side, f.dirX * side, 0.3);
     }
@@ -138,17 +137,18 @@ async function drive() {
     const yaw = now.heading + now.slide; const ms = (now.speed / 3.6) * params.worldScale;
     now.elevation = height(now.x, now.z);
     body.group.position.set(now.x, now.elevation, now.z); align(body.group, height, now.x, now.z, yaw); spin -= (ms / 0.31) * dt;
-    body.lean.rotation.z = -now.steer * Math.min(1, Math.abs(now.speed) / 60) * 0.045 + joltZ * jolt * 0.16; body.lean.rotation.x = -joltX * jolt * 0.13;
+    body.lean.rotation.z = -now.steer * Math.min(1, Math.abs(now.speed) / 60) * 0.045 + joltZ * jolt * 0.16 * params.impactJolt; body.lean.rotation.x = -joltX * jolt * 0.13 * params.impactJolt;
     body.wheels.forEach((w, i) => { w.rotation.x = spin; w.rotation.y = i < 2 ? Math.max(-0.6, Math.min(0.6, now.steer * 0.4 * (1 - now.engage) - now.slide)) : 0; });
     body.brake((controls.brake && car.speed > 0) || controls.drift);
     const fx = -Math.sin(yaw); const fz = -Math.cos(yaw); const tx = -Math.sin(now.travel); const tz = -Math.cos(now.travel);
     const work = Math.min(1, Math.abs(now.slide) * 1.4 + (controls.throttle && now.speed < 60 ? 0.35 : 0));
-    puff += dt * Math.min(1, Math.abs(ms) / 6) * (36 + work * 130); const count = Math.min(12, Math.floor(puff)); puff -= Math.floor(puff);
+    puff += dt * params.snowSpray * Math.min(1, Math.abs(ms) / 6) * (36 + work * 130); const count = Math.min(12, Math.floor(puff)); puff -= Math.floor(puff);
+    if (!params.trackInk) tracks.lift();
     [-0.8, 0.8].forEach((side, i) => {
       const x = now.x - fx * 1.3 + Math.cos(yaw) * side; const z = now.z - fz * 1.3 - Math.sin(yaw) * side;
-      if (Math.abs(ms) > 0.3) tracks.add(i, x, z, -tz, tx, 0.42 + work * 0.35, heat.burning);
+      if (params.trackInk && Math.abs(ms) > 0.3) tracks.add(i, x, z, -tz, tx, (0.42 + work * 0.35) * params.trackInk, heat.burning);
       for (let n = 0; n < count; n++) if ((puffs + n) % 2 === i) spray.emit(x, z, tx * ms * 0.35, tz * ms * 0.35, 0.4 + work * 0.9);
-      if (Math.random() < dt * Math.min(1, Math.abs(ms) / 12) * (5 + work * 45)) chunks.emit(x, z, tx * ms * 0.45, tz * ms * 0.45);
+      if (Math.random() < dt * Math.min(1, Math.abs(ms) / 12) * (5 + work * 45) * params.snowSpray) chunks.emit(x, z, tx * ms * 0.45, tz * ms * 0.45);
     });
     fire.update(dt, time, heat.burning, heat.level, now.x, now.z, yaw, tx * ms, tz * ms, heat.nitro); meter.update(heat.shown(params), heat.burning, time, heat.nitro);
     geysers.update(dt, time, city.solids.hurt, now.x, now.z, spray.emit);

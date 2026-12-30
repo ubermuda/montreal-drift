@@ -2,9 +2,10 @@
 
 Police SUVs, ambulances and pumpers share the normal traffic routes, signals and collision rules. One moving unit at a time can take a 10–16 second call. Adjacent drivers slow in their lanes and approaching drivers can wait at the stop line. Cars already crossing or directly ahead keep moving to clear the route. A stopped player still blocks the responding vehicle.
 
-## Fleet settings
+## Emergency settings
 
-- **Emergency vehicles** (`emergencyRate`) scales new spawn weights and how quickly the dispatch timer counts down. At zero the call ends and existing units drive normally. Reset traffic with R for a fresh sample.
+- **Emergency vehicles** (`emergencyRate`) changes how frequently new units appear. At zero the call ends and existing units drive normally. Press R for a fresh sample.
+- **Call frequency** (`responseRate`) changes the wait between calls. At zero, active calls end and other drivers no longer yield. Emergency vehicles can still appear in ordinary traffic.
 - **Siren volume** (`sirenVolume`) controls only sound. Zero mutes it. Audio starts after a key or pointer gesture and fades out by 145 m, on pause or on loss of focus.
 - **Flashing lights** (`emergencyFlashes`) switches between a slow alternating pulse and steady lights at zero.
 

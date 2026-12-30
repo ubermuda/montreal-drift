@@ -1,58 +1,138 @@
 import { PARAMS, defaults, clean } from './params.js';
+
 const STORE = 'drift-tuning-v1';
+const caps = [0, 60, 30];
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
+const button = (textContent, onclick) => el('button', { type: 'button', textContent, onclick });
 
-/** Builds the slider panel. `params` is edited in place, so changes apply at once. */
-export function createPanel(root, params, settings) {
-  try { Object.assign(params, clean(JSON.parse(localStorage.getItem(STORE)))); } catch { /* no saved values */ }
+/** The same live object is shared with simulation and rendering, including after a reset. */
+export function createPanel(root, params, settings, city = false) {
   const base = defaults();
-  const rows = {};
-  // Only what was changed, so better defaults still arrive later.
-  const changed = () => Object.fromEntries(Object.entries(params).filter(([k, v]) => v !== base[k]));
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(changed())); } catch { /* storage blocked */ } };
-  const show = (k) => {
-    const { label, input, output } = rows[k];
-    input.value = params[k]; output.textContent = +params[k].toFixed(3);
-    label.classList.toggle('changed', params[k] !== base[k]);
+  const rows = new Map(), groups = new Map();
+  const read = (data) => {
+    Object.assign(params, clean(data));
+    settings.cap = caps.includes(data?.cap) ? data.cap : 0;
   };
-  const el = (tag, props) => Object.assign(document.createElement(tag), props);
-
-  const bar = el('div', { className: 'bar' });
-  const copy = el('button', { type: 'button', textContent: 'Copy values' });
-  copy.onclick = async () => {
-    const text = JSON.stringify(params, null, 1);
-    try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; } catch { prompt('Copy these values:', text); }
-    setTimeout(() => { copy.textContent = 'Copy values'; }, 1500);
-    copy.blur();
-  };
-  const paste = el('button', { type: 'button', textContent: 'Paste' });
-  paste.onclick = () => {
-    paste.blur();
-    const text = prompt('Paste copied values:');
-    if (!text) return;
-    try { Object.assign(params, clean(JSON.parse(text))); } catch { alert('Those are not copied values.'); return; }
-    Object.keys(PARAMS).forEach(show); save();
-  };
-  const reset = el('button', { type: 'button', textContent: 'Reset all' });
-  reset.onclick = () => { Object.assign(params, base); Object.keys(PARAMS).forEach(show); save(); reset.blur(); };
-  const cap = el('select', { title: 'Frame rate cap' });
-  cap.setAttribute('aria-label', 'Frame rate cap');
-  for (const [v, t] of [[0, 'No fps cap'], [60, '60 fps'], [30, '30 fps']]) cap.append(el('option', { value: v, textContent: t }));
-  cap.onchange = () => { settings.cap = +cap.value; cap.blur(); };
-  bar.append(copy, paste, reset, cap);
-  root.append(bar, el('small', { textContent: 'Double-click a slider to reset it. Orange means changed.' }));
-
-  let group = '';
-  for (const [k, [g, name, , min, max, stepBy, hint]] of Object.entries(PARAMS)) {
-    if (g !== group) { root.append(el('h2', { textContent: g })); group = g; }
-    const label = el('label'); const output = el('output');
-    const input = el('input', { type: 'range', min, max, step: stepBy });
-    input.oninput = () => { params[k] = +input.value; show(k); save(); };
-    input.onpointerup = () => input.blur(); // give the arrow keys back to the car
-    input.ondblclick = () => { params[k] = base[k]; show(k); save(); };
-    label.append(el('span', { textContent: name }), output, input);
-    if (hint) label.append(el('small', { textContent: hint }));
-    rows[k] = { label, input, output };
-    root.append(label); show(k);
+  try { read(JSON.parse(localStorage.getItem(STORE))); } catch { /* storage blocked or corrupt */ }
+  const values = () => ({ ...params, cap: settings.cap });
+  const note = el('small', { textContent: 'Changes save automatically.' });
+  note.setAttribute('role', 'status');
+  function save() {
+    // Save overrides only, so new defaults still reach existing players.
+    const changes = Object.entries(values()).filter(([key, value]) => value !== (base[key] ?? 0));
+    try { localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(changes))); }
+    catch { note.textContent = 'Storage blocked. Changes last until reload.'; }
   }
-  return { refresh: (k) => { show(k); save(); } };
+  const bar = el('div', { className: 'bar' });
+  const copy = button('Copy values', async () => {
+    const text = JSON.stringify(values(), null, 1);
+    try { await navigator.clipboard.writeText(text); note.textContent = 'Values copied.'; }
+    catch { prompt('Copy these values', text); }
+  });
+  const paste = button('Paste', () => {
+    const text = prompt('Paste copied values');
+    if (!text) return;
+    try {
+      const data = JSON.parse(text);
+      if (!data || !Object.keys(base).some(k => Number.isFinite(data[k]))) throw Error();
+      apply(data);
+    } catch { note.textContent = 'Check the pasted values and try again.'; }
+  });
+  bar.append(copy, paste, button('Reset all', () => apply(base)));
+  const search = el('input', { type: 'search', placeholder: 'Find a setting…' });
+  search.setAttribute('aria-label', 'Find a setting');
+  const top = el('div', { className: 'tools' });
+  top.append(el('h2', { textContent: 'Tuning' }), bar, note, search);
+  root.append(top);
+  const fps = el('div', { className: 'caps' });
+  fps.setAttribute('role', 'group');
+  fps.setAttribute('aria-label', 'Frame rate cap');
+  const choices = caps.map(cap => button(cap ? cap + ' fps' : 'Uncapped', () => {
+    settings.cap = cap; showCap(); save();
+  }));
+  const showCap = () => choices.forEach((b,i) => b.setAttribute('aria-pressed', String(caps[i] === settings.cap)));
+  fps.append(...choices);
+  root.append(fps);
+  showCap();
+
+  function apply(data) {
+    read(data);
+    rows.forEach(row => row.show());
+    showCap();
+    note.textContent = data === base ? 'Defaults restored.' : 'Values applied.';
+    save();
+  }
+  function refresh(key) {
+    rows.get(key)?.show();
+    note.textContent = key === 'parkedDensity' ? 'Reload to update curb parking.' : 'Changes save automatically.';
+    save();
+  }
+  for (const [key, [group, name, initial, min, max, step, hint]] of Object.entries(PARAMS)) {
+    if (!city && !['Grip', 'Drift', 'Steering', 'Speed', 'Camera', 'Effects'].includes(group)) continue;
+    if (!groups.has(group)) {
+      const details = el('details', { open: group === 'Grip' });
+      const summary = el('summary', { textContent: group });
+      details.append(summary);
+      root.append(details);
+      groups.set(group, details);
+    }
+    const details = groups.get(group);
+    const row = el('div', { className: 'setting' });
+    const id = 'tune-' + key;
+    const input = el('input', { id, type: 'range', min, max, step });
+    const output = el('output');
+    output.htmlFor.add(id);
+    const reset = button('↺', () => { params[key] = initial; refresh(key); input.focus(); });
+    reset.setAttribute('aria-label', 'Reset ' + name + ' to ' + initial);
+    reset.title = 'Reset to ' + initial;
+    input.oninput = () => { params[key] = input.valueAsNumber; refresh(key); };
+    input.onpointerup = () => input.blur();
+    input.ondblclick = () => reset.click();
+    row.append(el('label', { htmlFor: id, textContent: name }), output, reset, input);
+    if (hint) {
+      row.append(el('small', { id: id + '-help', textContent: hint }));
+      input.setAttribute('aria-describedby', id + '-help');
+    }
+    details.append(row);
+    const show = () => {
+      input.value = params[key];
+      output.textContent = +params[key].toFixed(3);
+      row.classList.toggle('changed', params[key] !== initial);
+      reset.disabled = params[key] === initial;
+      const changed = details.querySelectorAll('.changed').length;
+      details.firstChild.textContent = changed ? group + ' · ' + changed + ' changed' : group;
+    };
+    rows.set(key, { row, show, text: [group, name, hint, key].join(' ').toLowerCase() });
+    show();
+  }
+  const empty = el('p', { textContent: 'No settings found.', hidden: true });
+  root.append(empty);
+  let previous;
+  search.oninput = () => {
+    const q = search.value.trim().toLowerCase();
+    if (q && !previous) previous = new Set([...groups.values()].filter(d => d.open));
+    let matches = 0;
+    for (const { row, text } of rows.values()) {
+      row.hidden = !text.includes(q);
+      if (!row.hidden) matches++;
+    }
+    for (const details of groups.values()) {
+      details.hidden = !details.querySelector('.setting:not([hidden])');
+      if (q || previous) details.open = q ? !details.hidden : previous.has(details);
+    }
+    if (!q) previous = null;
+    fps.hidden = !!q && !'frame rate cap fps uncapped'.includes(q);
+    empty.hidden = matches > 0 || !fps.hidden;
+    root.scrollTop = 0;
+  };
+  root.addEventListener('keydown', e => {
+    // Let keyup through so that controls held before focusing the panel release normally.
+    if (e.target === search || ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].includes(e.code)) e.stopPropagation();
+    if (e.key === 'Escape' && !e.isComposing) {
+      e.stopPropagation();
+      if (e.target === search && search.value) { e.preventDefault(); search.value = ''; search.oninput(); }
+      else { document.getElementById('toggle').click(); document.getElementById('toggle').focus(); }
+    }
+  });
+  return { refresh };
 }

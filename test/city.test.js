@@ -50,8 +50,8 @@ test('buildings are closed: every ground-level wall faces out', () => {
 
 const RAD = Math.PI / 180; const p = defaults(); const GO = { throttle: 1, brake: 0, steer: 0, drift: false };
 /** A city with one 80 m wall along z = 0 (the street is on the +z side) and whatever props are asked for. */
-function lot({ wall = false, props = [] }) {
-  const solids = createSolids(); const box = [[-40, 0], [40, 0], [40, -20], [-40, -20]].flat().map((v) => v * UNIT);
+function lot({ wall = false, props = [], params }) {
+  const solids = createSolids(1, undefined, params); const box = [[-40, 0], [40, 0], [40, -20], [-40, -20]].flat().map((v) => v * UNIT);
   solids.addTile({ ringSizes: wall ? [4] : [], corners: new Int16Array(wall ? box : []), props, streets: [] }, 0, 0); return solids;
 }
 const wholeCity = () => { const solids = createSolids(); for (const { t, tile } of tiles) solids.addTile(tile, t.x, t.z); return solids; };
@@ -239,4 +239,22 @@ test('two wedged cars on the edge of a grid square do not hang the game', () => 
   Object.assign(b, { x: 0.1477956796177, z: 11.0147312093495, yaw: -0.3268989064793792, vx: 0, vz: 0, w: 0, still: 0, jam: 1000 });
   solids.join(a); solids.join(b); vm.runInNewContext('go()', { go: () => solids.move({ ...far }, far, STEP) }, { timeout: 3000 });
   for (const c of [a, b]) assert.ok(Math.hypot(c.x, c.z - 12) < 3);
+});
+
+test('live collision settings change rebound and the strength of a lamp already loaded', () => {
+  const params = defaults();
+  const wall = lot({ wall: true, params });
+  function rebound(value) {
+    params.rebound = value;
+    wall.reset();
+    return Math.max(...drive(wall, place(0, 9, 0, 80), 70).map(c => c.pushZ));
+  }
+  assert.ok(rebound(1) > rebound(0) + 1);
+  const lamp = lot({ props: [{ type: PROP.LAMP, x: 0.2, z: 0, turn: 1, scale: 1 }], params });
+  for (const strength of [2, 0.5]) {
+    lamp.reset();
+    params.postStrength = strength;
+    drive(lamp, place(0, 3.4, 0, 40), 40);
+    assert.equal([...lamp.hurt][0].broken, strength === 0.5);
+  }
 });
