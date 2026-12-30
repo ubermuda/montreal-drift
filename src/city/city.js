@@ -19,6 +19,8 @@ import { loadRailTracks } from './rail-tracks.js';
 import { createSports } from './sports.js';
 import { createTreeModels } from './tree-models.js';
 import { applyFurniture, loadFurniture } from './furniture-tiles.js';
+import { panetGround } from './panet-grade.js';
+import { reservePanet, addPanet } from './panet.js';
 import { createPark, loadPark } from './park.js';
 import { addParkAmenities } from './park-amenities-hook.js';
 import { createParking } from './parking.js';
@@ -94,7 +96,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   if (furniture) map.attribution += ' · Public trees: Ville de Montréal (CC BY 4.0)';
   const parking = createParking(clearances, parkedDensity);
   const park = createPark(terrain(new Uint16Array(grid)), parkData);
-  const ground = park.ground;
+  const ground = panetGround(park.ground);
   const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
   const walkable = createStairs(root, ground);
   const bridge = createCrossings(walkable, scale, profiles);
@@ -145,9 +147,10 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     cycles.reserve(tile, info);
     fuel.reserve(tile, info);
+    const panetClear = reservePanet(tile,info);
     const access = reserveHospitalAccess(hospital, tile, info);
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
-    const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
+    const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || panetClear?.(x,z) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const storefronts = buildTileStores(info, tile.verts, index, ground);
     if (storefronts) group.add(new THREE.Mesh(storefronts, props));
     const finish = finishRoad(info, tile.streets);
@@ -168,6 +171,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     if (!plain) addPlexApproach(group, info, ground, solids, props);
     const bridges = park.crossings(group, info, tile, ground, props);
     const amenities = addParkAmenities(group, info, ground, solids, props);
+    const panet = addPanet(group,info,tile,ground,props);
     const pitches = sports.add(group, info, tile);
     const forecourts = fuel.add(group, info, tile, ground, props);
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
@@ -214,7 +218,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, geo, own: [geo, rails, banks, storefronts, tracks, signs, bridges, pitches, forecourts, ...amenities], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, geo, own: [geo, rails, banks, storefronts, tracks, signs, bridges, pitches, forecourts, panet, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     trees.drop(group);
