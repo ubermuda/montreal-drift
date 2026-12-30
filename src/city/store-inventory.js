@@ -1,4 +1,5 @@
 // Loaded by the Compendium worker only. The driving game needs just brands.js.
+import { annotateGroceries } from './grocery-classification.js';
 import frontages from './store-frontages.json' with { type: 'json' };
 import { STOREFRONTS } from './brands.js';
 
@@ -47,7 +48,7 @@ export async function loadStores() {
     const stamp = data.stamps[source === 'mtl' ? 'occupancy' : source];
     return stamp ? 'Ville de Montréal (CC BY 4.0) · ' + stamp : '';
   };
-  return data.rows.map(([key, tenant, storeType, brand, address, area, x, z, stamp, duplicates, addressSource, businessType]) => {
+  const rows = data.rows.map(([key, tenant, storeType, brand, address, area, x, z, stamp, duplicates, addressSource, businessType]) => {
     const shop = models.get(key) ?? duplicates.map(id => models.get(id)).find(Boolean);
     const city = !!datasets[key.split(':')[0]];
     const id = shop ? 'store:' + shop.id : (city ? 'store:' : 'store:osm:') + key;
@@ -89,4 +90,5 @@ export async function loadStores() {
       },
     };
   });
+  return annotateGroceries(rows);
 }
