@@ -55,13 +55,26 @@ export function createLiveSettings(context, panel, setConditions) {
     else statuses.delete(key);
     panel.status(key, status ? statusText(status, Date.now()) : '');
   }
-  const conditions = createConditions(setConditions, report);
+  const { season } = context;
+  let previous = null;
+  const conditions = createConditions((sun, sample) => {
+    setConditions(sun, sample);
+    if (sample?.at !== previous?.at || sample?.temp !== previous?.temp || sample?.condition !== previous?.condition) {
+      season.setWeather(sample);
+      previous = sample;
+    }
+    if (sample) return `${season.road} · estimated grip ×${season.gripMultiplier.toFixed(2)}`;
+  }, report);
   const layers = [
+    optionalLayer('liveTraffic', async () => (await import('./live-traffic.js')).createLiveTraffic, context, report),
+    optionalLayer('liveBuses', async () => (await import('./live-buses.js')).createLiveBuses, context, report),
+    optionalLayer('liveBixi', async () => (await import('./live-bixi.js')).createLiveBixi, context, report),
     optionalLayer('liveAircraft', async () => (await import('./live-aircraft.js')).createLiveAircraft, context, report),
   ];
   let next = 0;
   return (car, dt) => {
     conditions(params);
+    season.update(car, dt);
     for (const update of layers) update(car, dt);
     if (statuses.size && Date.now() >= next) {
       const now = Date.now(); next = now + 15000;

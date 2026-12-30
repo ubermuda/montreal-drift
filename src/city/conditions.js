@@ -48,13 +48,14 @@ export function createConditions(setSky, report) {
     minute = Math.floor(now / MINUTE);
     const weather = enabled && usable(sample, now) ? sample : null;
     const sun = clockOn ? solarPosition(now) : null;
-    setSky(sun, weather ? { ...weather, ...atmosphere(weather.condition) } : null);
+    const surface = setSky(sun, weather ? { ...weather, ...atmosphere(weather.condition) } : null);
     const light = sun?.y > 0 ? 'Daylight' : sun?.y > -.1 ? 'Twilight' : 'Night';
     report('liveTime', clockOn ? { message: montrealTime(now) + ' · ' + light + ' (estimated)' } : null);
     let message = pending ? 'Checking station… · Default snow' : 'Weather unavailable · Default snow';
     if (weather) {
       const label = failed ? 'Update failed · Cached' : cached ? 'Cached' : 'Observed';
       message = `${label} · Montréal-Trudeau · ${weather.condition} · ${weather.temp} °C`;
+      if (surface) message += ` · ${surface}`;
     }
     report('liveWeather', enabled ? { message, updatedAt: weather?.at } : null);
   }

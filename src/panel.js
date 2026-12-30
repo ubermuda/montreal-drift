@@ -1,4 +1,4 @@
-import { LIVE_GROUP, PARAMS, defaults, clean } from './params.js';
+import { LIVE_GROUP, PARAMS, available, defaults, clean } from './params.js';
 
 const STORE = 'drift-tuning-v1';
 const caps = [0, 60, 30];
@@ -60,7 +60,7 @@ export function createPanel(root, params, settings, city = false) {
   const liveKeys = Object.keys(PARAMS).filter(key => PARAMS[key][0] === LIVE_GROUP);
   const preset = el('div', { className: 'caps' });
   function setPreset(value) {
-    for (const key of liveKeys) { params[key] = value; rows.get(key).show(); }
+    for (const key of liveKeys) { params[key] = available(key) ? value : 0; rows.get(key).show(); }
     note.textContent = value ? 'Check each source below for availability.' : 'Winter dusk restored.';
     save();
   }
@@ -100,6 +100,7 @@ export function createPanel(root, params, settings, city = false) {
     if (live) {
       row.classList.add('live');
       input.setAttribute('role', 'switch');
+      input.disabled = !available(key);
       input.onchange = () => { params[key] = Number(input.checked); refresh(key); };
       row.append(input);
     } else {

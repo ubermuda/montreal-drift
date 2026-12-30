@@ -14,6 +14,17 @@ The game checks every 15 minutes and shares a small cache across tabs on the sam
 
 The airport can differ from downtown. Cloud, fog, rain, snow and intensity are artistic estimates from the station description. The estimates are for gameplay only.
 
+Temperature, condition and month give an estimate of snow cover, foliage, road appearance and grip. The grip multiplier applies to the player's usual grip and drift grip without changing saved tuning. Tyre spray, tracks and loose snow scale with the estimated cover. Disabling weather or losing the last usable observation restores the snowy road and original tuning.
+
+## Other switches
+
+- [Road reports](live-traffic.md) estimate local slowdowns from Québec warnings and work zones. Ordinary traffic continues outside coverage. The timestamp indicates retrieval time.
+- STM bus positions require a permitted same-origin snapshot path in `VITE_STM_SNAPSHOT` at build time. This setting is public and must contain no credentials. Without it the switch is disabled and buses remain simulated.
+- BIXI displays availability with source and snapshot status. Check the reported age before interpreting counts.
+- [YUL aircraft](aircraft.md) use simulated routes. The preset does not connect to a flight tracking service.
+
+The single [Pages routing file](../public/_routes.json) includes only `/live/weather` and `/live/traffic`. Build from the project root so Pages finds both handlers alongside the static output.
+
 ## Verification
 
 Run `node --test test/conditions.test.js` for deterministic clock, lighting, cache and network tests. With the dev server running, set `BASE` to its origin and `PLAYWRIGHT` to an external playwright-core directory as for [shots.mjs](../tools/map/shots.mjs). Run `node tools/map/check-conditions.mjs` to test the switches in muted Chromium with a failed weather request. Append `--station` for an additional check against the real airport feed. Set `CHROMIUM` to an executable path if necessary.

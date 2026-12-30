@@ -10,6 +10,7 @@ import { createInput } from '../input.js';
 import { createPanel } from '../panel.js';
 import { createCar3D, createTracks, createSpray, createChunks } from './car.js';
 import { pixelText } from './pixeltext.js';
+import { createSeason } from './season.js';
 import { createLiveSettings } from './live.js';
 import { createSky } from './sky.js';
 import { loadCity } from './city.js';
@@ -72,7 +73,9 @@ async function drive() {
   const city = await loadCity(scene, { params, parkedDensity: params.parkedDensity, url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
   const ready = performance.now() - began;
   const traffic = createTraffic(null, city.solids, { scale, sidewalks: city.sidewalks, bridge: city.bridge, params }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
-  const updateLive = createLiveSettings({ scene, city, traffic, params, scale, camera }, panel, setConditions);
+  const context = { scene, city, traffic, params, scale, camera };
+  const season = createSeason(context);
+  const updateLive = createLiveSettings({ ...context, season }, panel, setConditions);
   const showTraffic = drawTraffic(scene, traffic, city, scale, params);
   const sirens = createSirens(params);
   const body = createCar3D(); scene.add(body.group);
@@ -105,7 +108,7 @@ async function drive() {
 
   let controls = input.read();
   const tick = () => {
-    copyCar(prev, car); heat.boost(car, controls, STEP, params); step(car, controls, params); gradeForce(car, height, STEP); traffic.step(car, STEP, params.traffic, params.worldScale); city.solids.move(car, prev, STEP, params.worldScale, heat.burning); heat.step(car, traffic.cars, city.solids.blow(), STEP, params);
+    copyCar(prev, car); heat.boost(car, controls, STEP, params); step(car, controls, season.drivingParams()); gradeForce(car, height, STEP); traffic.step(car, STEP, params.traffic, params.worldScale, params, season.gripMultiplier); city.solids.move(car, prev, STEP, params.worldScale, heat.burning); heat.step(car, traffic.cars, city.solids.blow(), STEP, params);
     city.bridge.follow(car, prev);
     const [x, z] = city.keep(car.x, car.z, prev.x, prev.z);
     if (x !== car.x || z !== car.z) { car.x = x; car.z = z; car.speed *= 0.97; }
@@ -119,15 +122,15 @@ async function drive() {
   /** Snow thrown up where the car hit something, a shake through the body, and the load off a tree. */
   function crash(hit) {
     const hard = Math.min(1, hit.power / 18); const yaw = car.heading + car.slide;
-    for (let n = Math.round((2 + hard * 16) * params.impactSnow); n > 0; n--) chunks.emit(hit.x, hit.z, hit.nx * (1 + hard * 4), hit.nz * (1 + hard * 4), 0.5);
-    for (let n = Math.round((2 + hard * 14) * params.impactSnow); n > 0; n--) spray.emit(hit.x, hit.z, hit.nx * (1 + hard * 3), hit.nz * (1 + hard * 3), 0.5 + hard * 0.9);
-    if (hit.kind === 'tree' && hit.power > 3) for (let n = 0; n < (8 + hard * (hit.snapped ? 44 : 24)) * params.impactSnow; n++) { const a = Math.random() * 7; const r = Math.random() * 1.8; chunks.emit(hit.x + Math.cos(a) * r, hit.z + Math.sin(a) * r, 0, 0, 2.6 + Math.random() * 1.6); }
+    for (let n = Math.round((2 + hard * 16) * params.impactSnow * season.snowCover); n > 0; n--) chunks.emit(hit.x, hit.z, hit.nx * (1 + hard * 4), hit.nz * (1 + hard * 4), 0.5);
+    for (let n = Math.round((2 + hard * 14) * params.impactSnow * season.snowCover); n > 0; n--) spray.emit(hit.x, hit.z, hit.nx * (1 + hard * 3), hit.nz * (1 + hard * 3), 0.5 + hard * 0.9);
+    if (hit.kind === 'tree' && hit.power > 3) for (let n = 0; n < (8 + hard * (hit.snapped ? 44 : 24)) * params.impactSnow * season.snowCover; n++) { const a = Math.random() * 7; const r = Math.random() * 1.8; chunks.emit(hit.x + Math.cos(a) * r, hit.z + Math.sin(a) * r, 0, 0, 2.6 + Math.random() * 1.6); }
     if (hit.power > 1.5 && hard * (hit.burnt ? 0.45 : 1) > jolt) { jolt = hard * (hit.burnt ? 0.45 : 1); joltX = hit.nx * Math.sin(yaw) + hit.nz * Math.cos(yaw); joltZ = hit.nx * Math.cos(yaw) - hit.nz * Math.sin(yaw); }
   }
 
   /** A lamp or tree lands: snow jumps up all along it. */
   function thud(f) {
-    for (let n = 0; n < 26 * params.impactSnow; n++) {
+    for (let n = 0; n < 26 * params.impactSnow * season.snowCover; n++) {
       const d = (0.2 + 0.8 * Math.random()) * f.tall; const x = f.x + f.dirX * d; const z = f.z + f.dirZ * d; const side = (n % 2 ? 1 : -1) * (0.6 + Math.random() * 1.6);
       spray.emit(x, z, -f.dirZ * side, f.dirX * side, 0.9 + Math.random() * 0.7); if (n % 2) chunks.emit(x, z, -f.dirZ * side, f.dirX * side, 0.3);
     }
@@ -144,13 +147,14 @@ async function drive() {
     body.brake((controls.brake && car.speed > 0) || controls.drift);
     const fx = -Math.sin(yaw); const fz = -Math.cos(yaw); const tx = -Math.sin(now.travel); const tz = -Math.cos(now.travel);
     const work = Math.min(1, Math.abs(now.slide) * 1.4 + (controls.throttle && now.speed < 60 ? 0.35 : 0));
-    puff += dt * params.snowSpray * Math.min(1, Math.abs(ms) / 6) * (36 + work * 130); const count = Math.min(12, Math.floor(puff)); puff -= Math.floor(puff);
-    if (!params.trackInk) tracks.lift();
+    puff += dt * params.snowSpray * season.snowCover * Math.min(1, Math.abs(ms) / 6) * (36 + work * 130); const count = Math.min(12, Math.floor(puff)); puff -= Math.floor(puff);
+    const trackInk = params.trackInk * season.snowCover;
+    if (!trackInk) tracks.lift();
     [-0.8, 0.8].forEach((side, i) => {
       const x = now.x - fx * 1.3 + Math.cos(yaw) * side; const z = now.z - fz * 1.3 - Math.sin(yaw) * side;
-      if (params.trackInk && Math.abs(ms) > 0.3) tracks.add(i, x, z, -tz, tx, (0.42 + work * 0.35) * params.trackInk, heat.burning);
+      if (trackInk && Math.abs(ms) > 0.3) tracks.add(i, x, z, -tz, tx, (0.42 + work * 0.35) * trackInk, heat.burning);
       for (let n = 0; n < count; n++) if ((puffs + n) % 2 === i) spray.emit(x, z, tx * ms * 0.35, tz * ms * 0.35, 0.4 + work * 0.9);
-      if (Math.random() < dt * Math.min(1, Math.abs(ms) / 12) * (5 + work * 45) * params.snowSpray) chunks.emit(x, z, tx * ms * 0.45, tz * ms * 0.45);
+      if (Math.random() < dt * Math.min(1, Math.abs(ms) / 12) * (5 + work * 45) * params.snowSpray * season.snowCover) chunks.emit(x, z, tx * ms * 0.45, tz * ms * 0.45);
     });
     fire.update(dt, time, heat.burning, heat.level, now.x, now.z, yaw, tx * ms, tz * ms, heat.nitro); meter.update(heat.shown(params), heat.burning, time, heat.nitro);
     geysers.update(dt, time, city.solids.hurt, now.x, now.z, spray.emit);
@@ -188,5 +192,5 @@ async function drive() {
     }
   };
   renderer.setAnimationLoop(frame);
-  if (query.has('measure')) window.__city = { fire, heat, traffic, params, car, prev, city, renderer, scene, camera, render, frame, ready, draw: (time) => draw(1, 0, time), stop: () => renderer.setAnimationLoop(null) };
+  if (query.has('measure')) window.__city = { season, fire, heat, traffic, params, car, prev, city, renderer, scene, camera, render, frame, ready, draw: (time) => draw(1, 0, time), stop: () => renderer.setAnimationLoop(null) };
 }
