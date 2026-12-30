@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/live/weather", "/live/traffic"],
+  "include": ["/live/weather", "/live/traffic", "/api/feedback"],
   "exclude": []
 }
