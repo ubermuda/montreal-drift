@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { origin as production, seal, sessionName } from '../src/feedback/github-session.js';
 import { onRequest } from '../functions/api/feedback.js';
 
 import { issuePreview, CONSENT_VERSION } from '../src/feedback/issue.js';
@@ -35,6 +36,7 @@ function inbox(t) {
   const sql = new DatabaseSync(':memory:');
   t.after(()=>sql.close());
   sql.exec(schema);
+  sql.exec(readFileSync('migrations/0002_feedback_github.sql','utf8'));
   const db = {
     prepare(query) {
       const stmt = sql.prepare(query);
@@ -255,4 +257,96 @@ test('only the fixed game origin links to reviewed numeric coordinates', async (
   const {preview} = await consent(city);
   assert.ok(preview.body.includes('[Drive there](https://montreal-drift.pages.dev/?x=20&z=-1&heading=0)'));
   assert.ok(!(await consent(bug)).preview.body.includes('[Drive there]'));
+});
+
+const auth = { GITHUB_APP_CLIENT_ID:'exampleClientID', GITHUB_APP_CLIENT_SECRET:'mock', SESSION_SECRET:'ab'.repeat(32) };
+const githubLogin = 'Player';
+async function signed(db, data, cookie) {
+  cookie ??= (await seal(auth,sessionName,{login:githubLogin,token:'mock-user-token'},600)).split(';')[0];
+  const request = new Request(production+'/api/feedback',{method:'POST',
+    headers:{origin:production,cookie,'content-type':'application/json'},body:JSON.stringify(data)});
+  return onRequest({request,env:{...auth,FEEDBACK_DB:db}});
+}
+
+test('signed submission requires the matching session and exact preview before any reservation', async t => {
+  const {db,sql} = inbox(t);
+  const report = await consent({...bug,githubLogin});
+  const fetch = t.mock.method(globalThis,'fetch',()=>{ throw Error('unexpected'); });
+  for (const cookie of ['',sessionName+'=invalid',(await seal(auth,sessionName,{login:githubLogin,token:'expired'},-10)).split(';')[0]])
+    assert.equal((await signed(db,report,cookie)).status,401);
+  assert.equal((await signed(db,{...report,githubLogin:'SomeoneElse'})).status,401);
+  assert.equal((await signed(db,{...report,githubLogin:undefined})).status,401);
+  assert.equal((await signed(db,{...report,githubLogin:null})).status,400);
+  assert.equal((await signed(db,{...report,details:'changed'})).status,400);
+  assert.equal((await signed(db,{...report,token:'untrusted'})).status,400);
+  assert.equal(sql.prepare('SELECT count(*) n FROM feedback_outbox').get().n,0);
+  assert.equal(fetch.mock.callCount(),0);
+});
+
+test('signed city issue is posted once using only the reviewed text, then leased for its image alone', async t => {
+  const {db,sql} = inbox(t);
+  const report = await consent({...city,githubLogin});
+  const fetch = t.mock.method(globalThis,'fetch',async ()=>
+    Response.json({number:55,user:{login:githubLogin},...report.preview},{status:201}));
+  const results = await Promise.all([signed(db,report),signed(db,report)]);
+  assert.ok(results.some(result=>result.status===201));
+  for (const response of results) assert.ok([201,409].includes(response.status));
+  assert.deepEqual(await (await signed(db,report)).json(),{ok:true,id:report.id,issue:55});
+  assert.equal(fetch.mock.callCount(),1);
+  const [url,options] = fetch.mock.calls[0].arguments;
+  assert.equal(url,'https://api.github.com/repos/ubermuda/montreal-drift/issues');
+  assert.equal(options.method,'POST');
+  assert.equal(options.redirect,'error');
+  assert.equal(options.headers.Authorization,'Bearer mock-user-token');
+  assert.deepEqual(JSON.parse(options.body),report.preview);
+  const row = sql.prepare('SELECT * FROM feedback_outbox').get();
+  assert.doesNotMatch(JSON.stringify(row),/mock-user-token|__Host-mtl-github/);
+  assert.equal(row.github_login,githubLogin);
+  assert.equal(row.issue,55);
+  assert.equal((await outbox(db,{action:'claim'})).status,204);
+  const claimed = await (await outbox(db,{action:'claimImage'})).json();
+  assert.equal(claimed.imageOnly,true);
+  assert.equal(claimed.githubLogin,githubLogin);
+  assert.equal(claimed.issue,55);
+  assert.equal(claimed.screenshot,city.screenshot);
+  const ack = {action:'ack',lease:claimed.lease,id:claimed.id,issue:55};
+  assert.equal((await outbox(db,{...ack,issue:56})).status,409);
+  assert.equal((await outbox(db,ack)).status,204);
+  assert.equal((await outbox(db,ack)).status,409);
+  assert.equal((await outbox(db,{action:'claimImage'})).status,204);
+  assert.equal(sql.prepare('SELECT screenshot FROM feedback_outbox').get().screenshot,null);
+});
+
+test('uncertain publication can be reconciled by image lease only, never reposted', async t => {
+  const {db,sql} = inbox(t);
+  const report = await consent({...city,githubLogin});
+  const fetch = t.mock.method(globalThis,'fetch',()=>{throw Error('mock-user-token');});
+  const response = await signed(db,report);
+  assert.equal(response.status,409);
+  assert.doesNotMatch(await response.text(),/mock-user-token/);
+  assert.equal((await signed(db,report)).status,409);
+  assert.equal(fetch.mock.callCount(),1);
+  assert.equal((await outbox(db,{action:'claim'})).status,204);
+  assert.equal((await outbox(db,{action:'claimImage'})).status,204);
+  sql.exec('UPDATE feedback_outbox SET created_at=unixepoch()-121');
+  assert.equal(sql.prepare('SELECT count(*) n FROM feedback_outbox WHERE issue IS NULL').get().n,0);
+  const {issue,id,lease} = await (await outbox(db,{action:'claimImage'})).json();
+  assert.equal(issue,0);
+  assert.equal((await outbox(db,{action:'ack',lease,id,issue:85})).status,204);
+  assert.deepEqual(await (await signed(db,report)).json(),{ok:true,id,issue:85});
+  assert.equal(fetch.mock.callCount(),1);
+});
+
+test('signed reports without evidence and definite refusals never reach either worker queue', async t => {
+  const {db,sql} = inbox(t);
+  const basic = await consent({...bug,githubLogin});
+  const fetch = t.mock.method(globalThis,'fetch',async ()=>
+    Response.json({number:32,user:{login:githubLogin},...basic.preview},{status:201}));
+  assert.equal((await signed(db,basic)).status,201);
+  fetch.mock.mockImplementation(async ()=>new Response('private',{status:403}));
+  const failed = await signed(db,await consent({...city,githubLogin}));
+  assert.equal(failed.status,403);
+  assert.doesNotMatch(await failed.text(),/private/);
+  assert.equal(sql.prepare('SELECT count(*) n FROM feedback_outbox WHERE screenshot IS NOT NULL').get().n,0);
+  for (const action of ['claim','claimImage']) assert.equal((await outbox(db,{action})).status,204);
 });

@@ -1,10 +1,11 @@
 // The inbox has no public read path. Never log request bodies or client metadata.
+import { githubSession, sessionName } from '../../src/feedback/github-session.js';
 import { validPosition, gameTrace, screenshotBlob } from '../../src/feedback/evidence.js';
 
 import { CONSENT_VERSION, imageDigest, issuePreview } from '../../src/feedback/issue.js';
 
 const maxBytes = 256 * 1024; // Includes exact public preview and base64 image.
-const fields = new Set(['type','title','details','position','location','siteId','website','page','basic','screenshot','trace','id','consentVersion','preview','publish']);
+const fields = new Set(['githubLogin','type','title','details','position','location','siteId','website','page','basic','screenshot','trace','id','consentVersion','preview','publish']);
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function failure(status, error, headers = {}) {
@@ -46,6 +47,8 @@ async function validate(body) {
       Object.keys(preview).length !== 2 || typeof id !== 'string' ||
       !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id)) throw Error();
   if (website !== '' || (type !== 'bug' && type !== 'model')) throw Error();
+  if (body.githubLogin !== undefined && (typeof body.githubLogin !== 'string' ||
+      !/^[a-zA-Z0-9-]{1,39}$/.test(body.githubLogin))) throw Error();
   const title = checkText(body.title,120,true);
   const details = checkText(body.details,2400,true);
   const location = checkText(body.location,200);
@@ -73,15 +76,46 @@ async function validate(body) {
   return [id,consentVersion,fingerprint,expected.title,expected.body,jpeg,digest];
 }
 
-// Limits and insertion are atomic across isolates. No IP or visitor identifiers.
+// Limits and insertion are atomic across isolates. Only signed reports store a public login.
 const insert = `
-  INSERT INTO feedback_outbox (id,consent_version,fingerprint,title,body,screenshot,image_digest)
-  SELECT ?1,?2,?3,?4,?5,?6,?7
+  INSERT INTO feedback_outbox (id,consent_version,fingerprint,title,body,screenshot,image_digest,github_login,issue)
+  SELECT ?1,?2,?3,?4,?5,?6,?7,?8,CASE WHEN ?8 IS NOT NULL THEN 0 END
   WHERE (SELECT count(*) FROM feedback_outbox WHERE created_at > unixepoch()-60) < 30
     AND (SELECT count(*) FROM feedback_outbox WHERE created_at > unixepoch()-86400) < 60
     AND (SELECT count(*) FROM feedback_outbox) < 1800
     AND NOT EXISTS (SELECT 1 FROM feedback_outbox WHERE created_at > unixepoch()-60 AND fingerprint=?3)
   ON CONFLICT(id) DO NOTHING`;
+
+const receipt = (id, issue) => Response.json({ok:true,id,issue},{status:201,headers:{'Cache-Control':'no-store'}});
+const uncertain = () => failure(409,'Check your GitHub issues before retrying. Publication could not be confirmed.');
+
+// The reservation is committed before this single attempt. A lost HTTP response
+// or D1 update must never turn into another POST, especially not by the bot.
+async function postSigned(db, session, [id,,,title,body]) {
+  try {
+    const response = await fetch('https://api.github.com/repos/ubermuda/montreal-drift/issues', {
+      method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
+      headers:{'User-Agent':'Montreal-Drift-Feedback', Accept:'application/vnd.github+json',
+        Authorization:'Bearer '+session.token, 'Content-Type':'application/json'},
+      body:JSON.stringify({ title, body }),
+    });
+    if (response.status >= 400 && response.status < 500 && response.status !== 408) {
+      await db.prepare(`UPDATE feedback_outbox SET rejected=1,screenshot=NULL,image_digest=NULL
+        WHERE id=?1 AND issue=0 AND github_login=?2`).bind(id,session.login).run();
+      return failure(response.status === 401 ? 401 : 403,'GitHub refused the report. Check your account and permissions.');
+    }
+    if (response.status !== 201) return uncertain();
+    const saved = await response.json();
+    if (saved.user?.login !== session.login || saved.body !== body ||
+        !Number.isSafeInteger(saved.number) || saved.number < 1) return uncertain();
+    const stored = await db.prepare(`UPDATE feedback_outbox SET issue=?1
+      WHERE id=?2 AND issue=0 AND github_login=?3 AND rejected=0`).bind(saved.number,id,session.login).run();
+    if (!stored.success || stored.meta.changes !== 1) return uncertain();
+    return receipt(id,saved.number);
+  } catch {
+    return uncertain();
+  }
+}
 
 export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return failure(405,'Use POST.',{Allow:'POST'});
@@ -93,25 +127,42 @@ export async function onRequest({ request, env }) {
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
     return failure(415,'Send JSON.');
 
-  let values;
+  let values, login;
   try {
     const body = await readBody(request);
     if (body === undefined) return failure(413,'Feedback too large.');
     values = await validate(body);
+    login = body.githubLogin;
   } catch {
     return failure(400,'Check the feedback fields.');
   }
 
+  let session;
+  const hasSession = (request.headers.get('cookie') ?? '').split(';').some(c=>c.trim().startsWith(sessionName+'='));
+  if (login || hasSession) {
+    try { session = await githubSession(request,env); } catch { /* fail closed */ }
+    if (!login || !session?.token || session.login !== login || session.expires <= Date.now()/1000)
+      return failure(401,'Sign in again and review the publishing account.');
+  }
   try {
     const db = env.FEEDBACK_DB;
-    const [id] = values;
+    const [id,,,title,body] = values;
     const [, result] = await db.batch([
       db.prepare('DELETE FROM feedback_outbox WHERE created_at <= unixepoch()-2592000'),
-      db.prepare(insert).bind(...values),
+      db.prepare(insert).bind(...values,login ?? null),
     ]);
     if (!result.success) throw Error();
-    if (result.meta.changes === 0) return failure(429,'Duplicate or too many submissions. Try again later.');
+    if (result.meta.changes === 0) {
+      if (login) {
+        const saved = await db.prepare(`SELECT issue FROM feedback_outbox
+          WHERE id=?1 AND github_login=?2 AND body=?3 AND title=?4 AND rejected=0`)
+          .bind(id,login,body,title).first();
+        if (saved) return saved.issue ? receipt(id,saved.issue) : uncertain();
+      }
+      return failure(429,'Duplicate or too many submissions. Try again later.');
+    }
     if (result.meta.changes !== 1) throw Error();
+    if (session) return postSigned(db,session,values);
     return Response.json({ok:true,id},{status:202,headers:{'Cache-Control':'no-store'}});
   } catch {
     return failure(503,'Feedback storage unavailable. Please try again later.');

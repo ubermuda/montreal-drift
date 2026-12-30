@@ -19,19 +19,24 @@ async function authorized(request, secret) {
 
 // Atomic lease. A failed publisher can retry after 15 minutes. The GitHub
 // worker checks the receipt marker before posting to avoid duplicate issues.
-const claim = `
+const claim = imageOnly => `
   UPDATE feedback_outbox SET lease=?1, lease_until=unixepoch()+900
   WHERE id=(
-    SELECT id FROM feedback_outbox WHERE consent_version=?2 AND issue IS NULL AND rejected=0
+    SELECT id FROM feedback_outbox WHERE consent_version=?2 AND rejected=0
+      AND ${imageOnly
+        ? 'github_login IS NOT NULL AND screenshot IS NOT NULL AND (issue > 0 OR created_at <= unixepoch()-120)'
+        : 'github_login IS NULL AND issue IS NULL'}
       AND created_at > unixepoch()-2592000 AND (lease_until IS NULL OR lease_until <= unixepoch())
-    ORDER BY created_at,id LIMIT 1
+    ORDER BY lease_until,created_at,id LIMIT 1
   )
-  RETURNING id,title,body,screenshot,image_digest`;
+  RETURNING id,title,body,screenshot,image_digest,github_login,issue`;
 
 const close = `
-  UPDATE feedback_outbox SET issue=?1, rejected=?2, lease=NULL, lease_until=NULL,
+  UPDATE feedback_outbox SET issue=coalesce(?1,issue), rejected=?2, lease=NULL, lease_until=NULL,
     screenshot=NULL, image_digest=NULL
-  WHERE id=?3 AND lease=?4 AND lease_until > unixepoch() AND issue IS NULL AND rejected=0`;
+  WHERE id=?3 AND lease=?4 AND lease_until > unixepoch() AND rejected=0
+    AND (issue IS NULL OR (github_login IS NOT NULL AND screenshot IS NOT NULL
+      AND (issue=0 OR issue=?1 OR ?2=1)))`;
 
 export async function onRequest({ request,env }) {
   if (request.method !== 'POST') return empty(405);
@@ -43,9 +48,10 @@ export async function onRequest({ request,env }) {
   const {action,id,lease,issue} = input;
   const db = env.FEEDBACK_DB;
   try {
-    if (action === 'claim' && Object.keys(input).length === 1) {
+    const imageOnly = action === 'claimImage';
+    if ((action === 'claim' || imageOnly) && Object.keys(input).length === 1) {
       const token = crypto.randomUUID();
-      const row = await db.prepare(claim).bind(token,CONSENT_VERSION).first();
+      const row = await db.prepare(claim(imageOnly)).bind(token,CONSENT_VERSION).first();
       if (!row) return empty(204);
       let screenshot = null;
       if (row.screenshot) {
@@ -55,7 +61,8 @@ export async function onRequest({ request,env }) {
         screenshot = 'data:image/jpeg;base64,'+btoa(binary);
       }
       return Response.json({id:row.id,lease:token,publicConsent:true,title:row.title,body:row.body,
-        imageDigest:row.image_digest,screenshot},{headers});
+        imageDigest:row.image_digest,screenshot,
+        ...(imageOnly ? {imageOnly:true,githubLogin:row.github_login,issue:row.issue} : {})},{headers});
     }
     const ack = action === 'ack';
     if (!uuid(id) || !uuid(lease) || (!ack && action !== 'reject') ||
