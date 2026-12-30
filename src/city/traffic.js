@@ -35,8 +35,9 @@ const WRECKED = 7; // a hit that changes a car's speed by more than this, in m/s
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-function pickKind(lane, roll, tuning) {
+function pickKind(lane, roll, tuning, live) {
   const weight = k => {
+    if (live && k.name === 'bus') return 0;
     const rate = k === plow ? 'winterRate' : EMERGENCY.includes(k) ? 'emergencyRate' : k.rate;
     return k.often * (tuning[rate] ?? 1);
   };
@@ -158,6 +159,9 @@ function cross(a, b) {
 
 /** map: the whole street network at once, or null when it comes in squares through add() and drop(). */
 export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewalks = new Set(), params = {} } = {}) {
+  const busKind = KINDS.findIndex(k => k.name === 'bus');
+  let live = null;
+  const placed = new Map(); // Do not replay a fix when a bus drives out of range.
   const sweepers = createTractors(sidewalks, solids, KINDS.indexOf(tractor), seen);
   const dispatch = createDispatch(seed);
   let responding = null, tuning = params;
@@ -221,13 +225,41 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
     const spot = near[Math.floor(random() * near.length)]; const chance = random(); const roll = random(); if (!spot || chance > spot.lane.busy) return;
     const { lane, s, x, z } = spot; const d = Math.hypot(x - player.x, z - player.z); if (d < (anywhere ? 32 : 60) || d > FAR || deadEnd(lane) || solids.indoors(x, z)) return;
     if (lane.cars.some((o) => Math.abs(o.s - s) < 15) || blocks.some((o) => Math.hypot(o.x - x, o.z - z) < 9) || (!anywhere && seen(x, z))) return;
-    const kind = pickKind(lane, roll, tuning);
+    const kind = pickKind(lane, roll, tuning, live);
+    insert(lane, s, kind);
+  }
+
+  function insert(lane, s, kind, observation) {
     const { hl, hw, mass, pace = 1 } = KINDS[kind];
     const c = Object.assign(createBody(hl, hw, mass), {
       id: made++, kind, long: hl, axle: KINDS[kind].axle ?? AXLE, paint: Math.floor(random() * 997), eager: (0.88 + random() * 0.24) * pace, state: 'drive', path: lane, last: null, route: [], s, speed: 0, push: 0, room: 1e9,
       offX: 0, offZ: 0, offYaw: 0, asking: null, holds: [], granted: false, ready: false, asked: 0, stuck: 0, rest: 0, braking: false,
     });
-    c.speed = Math.min(lane.limit * pace * (tuning.trafficSpeed ?? 1), Math.sqrt(4 * Math.max(0, lane.length - s - 6))); lane.cars.push(c); plan(c); pose(c, 0); cars.push(c);
+    c.speed = Math.min(lane.limit * pace * (tuning.trafficSpeed ?? 1), Math.sqrt(4 * Math.max(0, lane.length - s - 6)));
+    if (observation) {
+      c.stm = observation;
+      c.speed = Math.min(c.speed, observation.speed ?? c.speed);
+    }
+    lane.cars.push(c); plan(c); pose(c, 0); cars.push(c);
+  }
+
+  // A full snapshot replaces the simulated bus population. Keep the physics
+  // body between fixes, including when hit. Never snap it onto the player.
+  function placeBuses(count) {
+    if (!live.length) return;
+    for (const { lane, s, x, z, row } of live) {
+      if (placed.get(row.id) === row.timestamp || !lanes.includes(lane) || deadEnd(lane)) continue;
+      const d = Math.hypot(x - player.x, z - player.z);
+      if (d < 18 || d > FAR || solids.indoors(x, z)) continue;
+      if (cars.some(c => Math.hypot(c.x - x, c.z - z) < 13) || blocks.some(c => Math.hypot(c.x - x, c.z - z) < 10)) continue;
+      if (cars.length >= count) {
+        const spare = cars.find(c => !c.stm && c !== responding && c.state === 'drive' && !seen(c.x, c.z));
+        if (!spare || cars.length > count) continue;
+        remove(spare);
+      }
+      insert(lane, s, busKind, row);
+      placed.set(row.id, row.timestamp);
+    }
   }
 
   // --- Driving
@@ -275,7 +307,8 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
     if (yielding > 0) limit = Math.min(limit, yielding);
     else c.ready = false;
     if (!p.turn && next) limit = Math.min(limit, Math.sqrt(next.entry ** 2 + 4 * Math.max(0, left)));
-    let push = c.speed > limit ? Math.max(-BRAKE, (limit - c.speed) * 3) : PULL * (1 - (c.speed / limit) ** 4);
+    if (c.stm?.speed != null) limit = Math.min(limit, c.stm.speed);
+    let push = limit === 0 ? -BRAKE : c.speed > limit ? Math.max(-BRAKE, (limit - c.speed) * 3) : PULL * (1 - (c.speed / limit) ** 4);
     const [front, gap] = leader(c); if (front) push = Math.min(push, follow(c, gap - c.long - front.long, front.speed, tuning.trafficGap ?? 2.2));
     if (!p.turn && next && !c.granted) {
       const first = !front || front.path !== p || front.granted; // nobody between here and the line still waiting
@@ -320,6 +353,23 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
   }
 
   return {
+    scale,
+    setLiveBuses(matches) {
+      if (!live && !matches) return;
+      live = matches;
+      const byId = new Map(matches?.map(m => [m.row.id, m]));
+      for (const id of placed.keys()) if (!byId.has(id)) placed.delete(id);
+      for (const c of [...cars]) {
+        if (c.kind !== busKind) continue;
+        const fix = byId.get(c.stm?.id);
+        if (!fix || (c.state === 'drive' && c.stm.timestamp !== fix.row.timestamp &&
+            (c.path !== fix.lane || Math.abs(c.s - fix.s) > 12))) remove(c);
+        else {
+          c.stm = fix.row;
+          placed.set(c.stm.id, c.stm.timestamp);
+        }
+      }
+    },
     get responding() { return responding; },
     cars, tractors: sweepers.cars, get lanes() { return lanes; }, get junctions() { return junctions; },
     add(name, part) { network.add(name, part); changed(); },
@@ -354,6 +404,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
         if (!winterRate) for (const c of [...cars]) if (KINDS[c.kind] === plow) remove(c);
       }
       count -= sweepers.cars.length;
+      if (live && count > 0 && (all || tick % 30 === 0)) placeBuses(count);
       if (Math.hypot(player.x - nearX, player.z - nearZ) > 40) { nearX = player.x; nearZ = player.z; near = spots.filter((o) => Math.hypot(o.x - nearX, o.z - nearZ) < FAR + 40); }
       if (all) for (let i = count * 80; i > 0 && cars.length < count; i--) spawn(true);
       else if (cars.length < count && tick % 4 === 0) spawn(false);
@@ -369,6 +420,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
       tuning = settings ?? params;
       dispatch.reset(); responding = null;
       sweepers.reset();
+      placed.clear();
       for (const c of [...cars]) remove(c);
       for (const j of junctions) { j.held.clear(); j.waiting.clear(); }
       blocks.length = 1; nearX = Infinity; Object.assign(player, { deck: car.deck, x: car.x, z: car.z, yaw: car.heading, vx: 0, vz: 0 }); this.manage(count, true);
