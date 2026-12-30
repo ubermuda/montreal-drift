@@ -1,5 +1,13 @@
 # Adding to the city
 
+## Find and claim a place
+
+Open the [contributor registry](https://montreal-drift.pages.dev/registry.html) or run `npm run dev` and visit `/registry.html`. Search names, addresses or owners. Filter by category, area and status. Use **Copy link** to share a search or open an entry and copy its direct link.
+
+1. **Check the location.** Start with **Ready** and try the starter command with `--dry`. Confirm the footprint on the map. **Research** includes unverified leads that may share an address or refer to former buildings. **Site** needs a scope check before work begins.
+2. **Check for overlap.** Look for alternate names and nearby entrances. Review **Claimed**, **In game** and **Preview only** entries. Search [open issues and pull requests](https://github.com/ubermuda/montreal-drift/issues?q=is%3Aopen) before you claim anything.
+3. **Coordinate on GitHub.** The claim button opens an issue draft. Submit it to announce your plan. Include the registry link, location, references and intended scope. For a street or outdoor site, describe the segment or boundaries. Follow the [tracker instructions](docs/landmarks/README.md#start-here) for entries in the source tables. The registry reflects project updates and cannot reserve a site in real time.
+
 ## Include the topography of every site
 
 Every building, street, landmark, plaza, station or other site contribution **must include all of the site's topographical details**. Follow each approach from the adjoining streets and paths to the entrances. For a street, follow both sides along the full segment and through the junctions at each end.
@@ -13,7 +21,7 @@ In the pull request, show the approaches and changes in level, cite your referen
 
 ## A building
 
-1. **Say which one.** Open a "Claim a building" issue, so that nobody else models the same one. [Some ideas](docs/wanted.md).
+1. **Claim the building** using the steps above.
 2. **Make its folder:** `npm run new -- "address or name"`. It accepts `--name`, `--author` (your GitHub name) and `--front north|east|south|west`,
    for when it guesses the wrong side.
 3. **Model it** in `buildings/your-building/model.js`. [The drawing tools](docs/drawing.md) fit on one page, and

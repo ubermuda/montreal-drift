@@ -1,0 +1,23 @@
+import { loadRegistry } from './contribution-data.js';
+import { prepare, results } from './registry-filters.js';
+
+const perPage = 24;
+async function start() {
+  const { rows, notes } = await loadRegistry();
+  const data = prepare(rows);
+  let previous, matches;
+  self.onmessage = ({data:state}) => {
+    const key = JSON.stringify([state.q,state.status,state.category,state.area]);
+    if (previous !== key) {
+      matches = results(data,state);
+      previous = key;
+    }
+    const pages = Math.max(1,Math.ceil(matches.length/perPage));
+    const page = Math.min(pages,state.page);
+    const start = (page-1)*perPage;
+    self.postMessage({ request:state.request, pages, page, count:matches.length,
+      rows:matches.slice(start,start+perPage), detail:data.byId.get(state.id) });
+  };
+  self.postMessage({ summary:data.summary, notes });
+}
+start().catch(error => { console.error(error); self.postMessage({failed:true}); });

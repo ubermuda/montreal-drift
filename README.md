@@ -11,13 +11,15 @@ island to feel like the actual Montreal, in our own art style, and that takes pe
 
 ## Add your building
 
-[Pick a Montréal landmark](docs/landmarks/README.md) to model. Start with a verified map query, check existing models, or claim a building in your neighbourhood.
+[Open the contributor registry](https://montreal-drift.pages.dev/registry.html) or browse the [source lists](docs/landmarks/README.md). Filter by area and choose **Ready** for a checked building query. Open a place to check existing work, copy a test command or start a GitHub claim. **Copy link** shares your filters or the selected entry.
+
+Locally, run `npm run dev` and open `/registry.html`. The registry tracks selected records, including research leads and individual entrances. Its counts cover the inventory, not every site in Montréal.
 
 You need [Node](https://nodejs.org) 22 or newer. There is no big download: the map comes in as you look at it.
 
 ```
 npm install
-npm run new -- "2146 place Dublin" --name "Maison Saint-Gabriel"
+npm run new -- "Bain Schubert" --name "Bain Schubert"
 npm run dev
 ```
 
