@@ -29,3 +29,18 @@ and a directory record alone cannot establish that a store is currently open.
    coordinates. The Compendium retains alternate addresses and source IDs.
 4. Verify the Compendium using the brand and a secondary ID. Only explicitly
    linked façades count as visible. The renderer owns the fictional signs.
+
+## Fuel and signed locations
+
+The Compendium passes its already decoded store snapshot to `loadFuel`.
+Each result replaces its original store row by ID, retaining its tenant and
+source evidence. The fuel category includes merged convenience stores.
+Search for “gas station”, “station-service”, “station d’essence” or “fuel”.
+Mapped canopy IDs connect the fictional labels to their real tenants.
+A station without a model remains searchable. If the optional fuel module
+fails, the plain store records still load and the fuel search falls back to
+their original classifications.
+
+[Street-facing cafés](../cafe-frontages.md) link by exact source ID.
+Search by real brand, sign, street or historical ID. A signed location
+can still have Research status when occupancy needs checking.

@@ -62,3 +62,37 @@ test('no named pin from the frozen GPS is lost when the directory loads', async 
     if (brand) assert.ok(rows.some(r=>r.brand===brand && Math.hypot(r.x-x,r.z-z)<40),tenant+' '+x+','+z);
   }
 });
+
+test('installed fuel and café modules enrich real tenants, retaining signs, original IDs and evidence', async () => {
+  const modules = {
+    './fuel-inventory.js':()=>import('../src/city/fuel-inventory.js'),
+    './fuel.json':()=>import('../src/city/fuel.json',{with:{type:'json'}}),
+    './cafe-frontages.js':()=>import('../src/city/cafe-frontages.js'),
+  };
+  const {inventory,notes} = await retailRows(stores,modules);
+  assert.deepEqual(notes,[]);
+  const ids = new Set(inventory.flatMap(r=>[r.id,...(r.aliases || [])]));
+  assert.equal(new Set(inventory.map(r=>r.id)).size,inventory.length);
+  for (const r of stores) assert.ok(ids.has(r.id),r.id);
+  const rows = inventory.filter(r=>r.kind==='fuel' || cafeBrand(r));
+  const data = prepare(rows);
+  const { CAFE_FRONTAGES } = await modules['./cafe-frontages.js']();
+  for (const {id,name} of CAFE_FRONTAGES) {
+    const row = data.byId.get(id);
+    assert.equal(row.name,name);
+    assert.notEqual(row.name,row.tenant);
+    assert.equal(row.presence,'In game');
+    assert.ok(results(data,{q:name}).includes(row));
+  }
+  const stations = await (await modules['./fuel-inventory.js']()).loadFuel(stores);
+  assert.ok(stations.length>=214);
+  for (const q of ['gas station','station-service','station d’essence','fuel']) {
+    assert.equal(results(data,{q}).length,stations.length,q);
+  }
+  for (const station of stations) {
+    const row = data.byId.get(station.id);
+    assert.equal(row.tenant,station.tenant);
+    assert.ok(station.sources.every(s=>row.sources.includes(s)));
+    if (row.components.some(c=>c.id==='fuel-roof')) assert.notEqual(row.name,row.tenant);
+  }
+});
