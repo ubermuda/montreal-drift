@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr-CA">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drift handling prototype</title>
+<title data-fr="Prototype de conduite">Drift handling prototype</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -12,11 +12,11 @@
 <div id="keys"></div>
 <div id="hud">
   <div><b id="speed">0</b> <span>km/h</span></div>
-  <div class="row"><span>slide</span> <i id="slide">0°</i> <span>turn</span> <i id="turn">0°/s</i></div>
+  <div class="row"><span data-fr="dérapage">slide</span> <i id="slide">0°</i> <span data-fr="virage">turn</span> <i id="turn">0°/s</i></div>
 </div>
 <div id="perf"></div>
-<button id="toggle" type="button" aria-expanded="true" aria-controls="panel">Hide sliders (T)</button>
-<aside id="panel" aria-label="Tuning"></aside>
+<button id="toggle" type="button" aria-expanded="true" aria-controls="panel" data-fr="Masquer les réglages (T)">Hide sliders (T)</button>
+<aside id="panel" aria-label="Tuning" data-fr-aria-label="Réglages"></aside>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

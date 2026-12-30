@@ -4,19 +4,22 @@ import { offline, readBixi } from './bixi-feed.js';
 // network requests while disabled. Refresh the nearest count at most 4 Hz.
 export function createLiveBixi({ city, report = () => {}, scale = 1, read = readBixi }) {
   let data = offline, on = false, request, player, last = '', refresh = 0, scan = 0;
-  function announce(message, state = data.mode) {
+  function announce(message, fr, state = data.mode) {
     const updatedAt = state === 'off' || state === 'loading' ? null : data.updatedAt;
     const key = message + updatedAt;
     if (key === last) return;
     last = key;
-    report({ state, message, updatedAt });
+    report({ state, message, fr, updatedAt });
   }
   function summary(near) {
     const prefix = data.mode === 'live' ? 'Live' : data.mode === 'cached' ? 'Cached' : 'Snapshot';
     const label = near ? near.name + ' · ' + (near.renting ? near.bikes + ' bikes' : 'rentals closed')
       + ' · ' + (near.returning ? near.docks + ' docks' : 'returns closed')
       : data.stations.length + ' stations';
-    announce(prefix + ' · ' + label);
+    const prefixFr = data.mode === 'live' ? 'En direct' : data.mode === 'cached' ? 'En cache' : 'Relevé';
+    const labelFr = near ? near.name + ' · ' + (near.renting ? 'vélos : ' + near.bikes : 'location fermée')
+      + ' · ' + (near.returning ? 'bornes libres : ' + near.docks : 'retours fermés') : label;
+    announce(prefix + ' · ' + label, prefixFr + ' · ' + labelFr);
   }
   async function poll() {
     const current = request = new AbortController();
@@ -35,14 +38,14 @@ export function createLiveBixi({ city, report = () => {}, scale = 1, read = read
       if (on === !!value) return;
       on = !!value;
       if (on) {
-        announce('Checking BIXI availability', 'loading');
+        announce('Checking BIXI availability', 'Vérification des BIXI disponibles', 'loading');
         return poll();
       }
       request?.abort();
       request = null;
       data = offline;
       city.bixi.replace(data.stations, player);
-      announce('Off', 'off');
+      announce('Off', 'Désactivé', 'off');
     },
     update(car, dt) {
       player = car;

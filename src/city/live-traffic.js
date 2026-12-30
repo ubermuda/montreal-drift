@@ -49,10 +49,10 @@ export function roadConditions(snapshot, now) {
 export function createLiveTraffic({ traffic, report = () => {}, now = Date.now, fetcher = globalThis.fetch,
   url = import.meta.env?.VITE_TRAFFIC_URL || `${import.meta.env?.BASE_URL ?? '/'}live/traffic` }) {
   let enabled = false, request, next = 0, expires = 0, time;
-  function clear(state, message) {
+  function clear(state, message, fr) {
     expires = 0;
     traffic.setRoadConditions(null);
-    report({ state, message, updatedAt: null });
+    report({ state, message, fr, updatedAt: null });
   }
   async function refresh() {
     const controller = request = new AbortController();
@@ -68,9 +68,10 @@ export function createLiveTraffic({ traffic, report = () => {}, now = Date.now, 
       traffic.setRoadConditions((x, z) => factor(x, z, time));
       const warnings = data.events.filter(e => e.kind === 'warning').length;
       const works = data.events.filter(e => e.kind === 'works' && e.until > time).length;
-      report({ state: 'estimated', message: `MTMD · ${warnings} warning${warnings === 1 ? '' : 's'}, ${works} work zone${works === 1 ? '' : 's'} · estimated slowdowns`, updatedAt: data.updatedAt });
+      const fr = `MTMD · avertissements : ${warnings}, chantiers : ${works} · ralentissements estimés`;
+      report({ state: 'estimated', fr, message: `MTMD · ${warnings} warning${warnings === 1 ? '' : 's'}, ${works} work zone${works === 1 ? '' : 's'} · estimated slowdowns`, updatedAt: data.updatedAt });
     } catch {
-      if (controller === request && now() >= expires) clear('offline', 'Simulated traffic · no fresh road reports');
+      if (controller === request && now() >= expires) clear('offline', 'Simulated traffic · no fresh road reports', 'Circulation simulée · aucun avis récent');
     } finally {
       clearTimeout(timer);
       if (controller === request) request = null;
@@ -79,7 +80,7 @@ export function createLiveTraffic({ traffic, report = () => {}, now = Date.now, 
   function update() {
     if (!enabled) return;
     time = now();
-    if (expires && time >= expires) clear('offline', 'Simulated traffic · road reports expired');
+    if (expires && time >= expires) clear('offline', 'Simulated traffic · road reports expired', 'Circulation simulée · avis périmés');
     if (!request && time >= next) {
       next = time + REFRESH;
       return refresh();
@@ -91,8 +92,8 @@ export function createLiveTraffic({ traffic, report = () => {}, now = Date.now, 
     request?.abort();
     request = null;
     next = 0;
-    if (!enabled) return clear('off', 'Simulated traffic');
-    report({ state: 'loading', message: 'Checking MTMD road reports', updatedAt: null });
+    if (!enabled) return clear('off', 'Simulated traffic', 'Circulation simulée');
+    report({ state: 'loading', message: 'Checking MTMD road reports', fr: 'Vérification des avis du MTMD', updatedAt: null });
     return update();
   }
   return { setEnabled, update };

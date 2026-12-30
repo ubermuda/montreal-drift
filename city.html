@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr-CA">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="media-src blob: https://radio.oldforge.tech/listen/global/radio.mp3 https://radio.oldforge.tech/listen/piano/radio.mp3 https://radio.oldforge.tech/listen/dub/radio.mp3 https://radio.oldforge.tech/listen/minimal/radio.mp3">
@@ -51,56 +51,56 @@
     <button type="button" id="request-place" disabled></button>
   </footer>
 </aside>
-<nav id="drive-nav" aria-label="Driving tools">
-  <button id="controls" type="button" popovertarget="guide" aria-label="Controls and links">
-    <span>Controls</span>
+<nav id="drive-nav" aria-label="Driving tools" data-fr-aria-label="Outils de conduite">
+  <button id="controls" type="button" popovertarget="guide" aria-label="Controls and links" data-fr-aria-label="Commandes et liens">
+    <span data-fr="Commandes">Controls</span>
   </button>
   <a id="hud-contribute" lang="fr-CA" href="https://github.com/ubermuda/montreal-drift/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">
     <img src="/mark-github.svg" width="18" height="18" alt="GitHub"><span>Contribuer</span>
   </a>
   <div id="tools">
     <div id="keys"></div>
-    <button id="toggle" type="button" aria-expanded="false" aria-controls="panel" aria-keyshortcuts="T" aria-label="Tuning">
-        <span>Tuning</span>
+    <button id="toggle" type="button" aria-expanded="false" aria-controls="panel" aria-keyshortcuts="T" aria-label="Tuning" data-fr-aria-label="Réglages">
+        <span data-fr="Réglages">Tuning</span>
     </button>
-    <button id="hud-report" type="button" aria-haspopup="dialog" aria-label="Report a bug" title="Report a bug">
-      <span>Report a bug</span>
+    <button id="hud-report" type="button" aria-haspopup="dialog" aria-label="Report a bug" data-fr-aria-label="Signaler un problème" title="Report a bug" data-fr-title="Signaler un problème">
+      <span data-fr="Signaler un problème">Report a bug</span>
     </button>
   </div>
 </nav>
-<aside id="guide" popover aria-label="Controls and links">
-  <header><strong>Montréal Drift</strong><button type="button" popovertarget="guide" popovertargetaction="hide" aria-label="Close controls"></button></header>
+<aside id="guide" popover aria-label="Controls and links" data-fr-aria-label="Commandes et liens">
+  <header><strong>Montréal Drift</strong><button type="button" id="guide-language"></button><button type="button" popovertarget="guide" popovertargetaction="hide" aria-label="Close controls" data-fr-aria-label="Fermer les commandes"></button></header>
   <button id="show-welcome" type="button" aria-controls="welcome"></button>
-  <button id="report" type="button" aria-haspopup="dialog">Report a bug or request a model</button>
+  <button id="report" type="button" aria-haspopup="dialog" data-fr="Signaler un problème ou proposer un lieu">Report a bug or request a model</button>
   <dl>
-    <dt data-icon="CarFront">Drive / brake</dt><dd><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></dd>
-    <dt data-icon="SteeringWheel">Steer</dt><dd><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></dd>
-    <dt data-icon="Wind">Drift</dt><dd><kbd>Space</kbd> + turn</dd>
-    <dt data-icon="Zap">Nitro</dt><dd><kbd>Shift</kbd></dd>
-    <dt data-icon="Volume2">Horn</dt><dd><kbd>H</kbd></dd>
-    <dt data-icon="RotateCcw">Restart</dt><dd><kbd>R</kbd></dd>
-    <dt data-icon="MapPlus">Map zoom</dt><dd><kbd>M</kbd> or tap map</dd>
+    <dt data-icon="CarFront" data-fr="Accélérer / freiner">Drive / brake</dt><dd><kbd>W</kbd> <kbd>S</kbd> <span data-fr="ou">or</span> <kbd>↑</kbd> <kbd>↓</kbd></dd>
+    <dt data-icon="SteeringWheel" data-fr="Tourner">Steer</dt><dd><kbd>A</kbd> <kbd>D</kbd> <span data-fr="ou">or</span> <kbd>←</kbd> <kbd>→</kbd></dd>
+    <dt data-icon="Wind" data-fr="Déraper">Drift</dt><dd><kbd data-fr="Espace">Space</kbd> <span data-fr="+ tourner">+ turn</span></dd>
+    <dt data-icon="Zap">Nitro</dt><dd><kbd data-fr="Maj">Shift</kbd></dd>
+    <dt data-icon="Volume2" data-fr="Klaxon">Horn</dt><dd><kbd>H</kbd></dd>
+    <dt data-icon="RotateCcw" data-fr="Recommencer">Restart</dt><dd><kbd>R</kbd></dd>
+    <dt data-icon="MapPlus" data-fr="Zoom de la carte">Map zoom</dt><dd><kbd>M</kbd> <span data-fr="ou touche la carte">or tap map</span></dd>
     <dt data-icon="Navigation">GPS</dt><dd><kbd>G</kbd></dd>
     <dt data-icon="Radio">Radio</dt><dd><kbd>J</kbd></dd>
-    <dt data-icon="SlidersHorizontal">Tuning</dt><dd><kbd>T</kbd></dd>
+    <dt data-icon="SlidersHorizontal" data-fr="Réglages">Tuning</dt><dd><kbd>T</kbd></dd>
   </dl>
-  <p>Drive with a keyboard or standard gamepad. Scroll over the city to adjust the camera.</p>
-  <nav aria-label="Explore Montréal Drift">
-    <a data-icon="Images" href="./gallery.html" target="_blank" rel="noopener">Model gallery</a>
+  <p data-fr="Conduis au clavier ou à la manette. Utilise la molette de la souris pour ajuster la caméra.">Drive with a keyboard or standard gamepad. Scroll over the city to adjust the camera.</p>
+  <nav aria-label="Explore Montréal Drift" data-fr-aria-label="Explorer Montréal Drift">
+    <a data-icon="Images" href="./gallery.html" target="_blank" rel="noopener" data-fr="Galerie de modèles">Model gallery</a>
     <a data-icon="BookOpen" href="./compendium" target="_blank" rel="noopener">Compendium</a>
   </nav>
-  <details><summary data-icon="Gamepad2">Gamepad</summary><p>Left stick or D-pad to steer. Right trigger to drive, left to brake. A / Cross to drift, B / Circle for nitro, X / Square for the horn and Y / Triangle to restart.</p></details>
+  <details><summary data-icon="Gamepad2" data-fr="Manette">Gamepad</summary><p data-fr="Tourne avec le manche gauche ou la croix directionnelle. Accélère avec la gâchette droite et freine avec la gauche. A / Croix pour déraper, B / Cercle pour le nitro, X / Carré pour klaxonner et Y / Triangle pour recommencer.">Left stick or D-pad to steer. Right trigger to drive, left to brake. A / Cross to drift, B / Circle for nitro, X / Square for the horn and Y / Triangle to restart.</p></details>
   <details><summary data-icon="Activity">Performance</summary><div id="perf"></div></details>
 </aside>
-<aside id="panel" aria-label="Tuning" hidden></aside>
+<aside id="panel" aria-label="Tuning" data-fr-aria-label="Réglages" hidden></aside>
 <button id="map" type="button" aria-keyshortcuts="M"></button>
 <div id="hud"><div id="street"></div><div class="rate"><b id="speed">0</b><span id="unit">km/h</span></div></div>
 <div id="heat"></div>
-<button id="sources" aria-label="© OpenStreetMap and map sources" type="button" popovertarget="attribution">© OpenStreetMap<span> · Sources</span></button>
-<aside id="attribution" popover aria-label="Map sources">
-  <header><strong>Map sources</strong><a class="repo" href="https://github.com/ubermuda/montreal-drift" target="_blank" rel="noopener">GitHub</a><button type="button" popovertarget="attribution" popovertargetaction="hide" aria-label="Close sources"></button></header>
-  <div id="credit">Heavily inspired by <a href="https://torontodrift.gg" target="_blank" rel="noopener">Toronto Drift</a></div>
-  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap copyright</a>
+<button id="sources" aria-label="© OpenStreetMap and map sources" data-fr-aria-label="© OpenStreetMap et sources de la carte" type="button" popovertarget="attribution">© OpenStreetMap<span> · Sources</span></button>
+<aside id="attribution" popover aria-label="Map sources" data-fr-aria-label="Sources de la carte">
+  <header><strong data-fr="Sources de la carte">Map sources</strong><a class="repo" href="https://github.com/ubermuda/montreal-drift" target="_blank" rel="noopener">GitHub</a><button type="button" popovertarget="attribution" popovertargetaction="hide" aria-label="Close sources" data-fr-aria-label="Fermer les sources"></button></header>
+  <div id="credit"><span data-fr="Inspiré en grande partie de">Heavily inspired by</span> <a href="https://torontodrift.gg" target="_blank" rel="noopener">Toronto Drift</a></div>
+  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-fr="Droits d’auteur OpenStreetMap">OpenStreetMap copyright</a>
 </aside>
 <script type="module" src="/src/city/main.js"></script>
 </body>

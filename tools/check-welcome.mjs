@@ -39,7 +39,13 @@ try {
   assert.equal(await contribute.innerText(),'Contribuer');
   assert.equal(await at('welcome').getAttribute('lang'),'fr-CA');
   assert.ok(await at('desktop-hint').isVisible());
+  assert.equal(await at('controls').innerText(),'Commandes');
+  assert.equal(await at('hud-report').getAttribute('aria-label'),'Signaler un problème');
+  assert.equal(await at('panel').locator('h2').textContent(),'Réglages');
+  assert.equal(await page.locator('html').getAttribute('lang'),'fr-CA');
   await at('language').click();
+  assert.equal(await at('controls').innerText(),'Controls');
+  assert.equal(await at('panel').locator('h2').textContent(),'Tuning');
   assert.ok(await at('desktop-hint').isVisible());
   assert.equal(await at('welcome').getAttribute('lang'),'en');
   await at('share').click();
@@ -53,6 +59,12 @@ try {
   await page.keyboard.up('ArrowUp');
   assert.ok(await contribute.isVisible());
   assert.equal(await contribute.innerText(),'Contribute');
+  await at('controls').click();
+  await at('guide-language').click();
+  assert.equal(await at('guide-language').innerText(),'English');
+  assert.equal(await at('toggle').innerText(),'Réglages');
+  await at('guide-language').click();
+  await at('controls').click();
   await open();
   await page.evaluate(()=>{window.mockPads = [{connected:true,mapping:'standard',buttons:[{value:1}],axes:[0]}];});
   await at('welcome').waitFor({state:'hidden'});

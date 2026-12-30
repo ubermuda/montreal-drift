@@ -1,3 +1,4 @@
+import { t, onLanguageChange } from '../i18n.js';
 // The minimap, drawn from the street lines and parks in the tiles. North is always up.
 // Small: the streets around the car, on a canvas a bit larger than its window that slides along and is only redrawn
 // every hundred metres or so. Enlarged (M): the main streets of a few kilometres around, and the whole island on a second press.
@@ -144,10 +145,13 @@ export function createMinimap(box, { bounds, scale = 1, labels = [] }) {
   addEventListener('resize', measure); box.style.setProperty('--shape', wide / deep);
   const show = (level) => {
     big = level; box.classList.toggle('big', big > 0); box.setAttribute('aria-expanded', String(big > 0));
-    box.setAttribute('aria-label', ['Enlarge the map (M)', 'Show the whole island (M)', 'Shrink the map (M)'][big]); measure();
+    box.setAttribute('aria-label', t(
+      ['Enlarge the map (M)', 'Show the whole island (M)', 'Shrink the map (M)'],
+      ['Agrandir la carte (M)', 'Afficher toute l’île (M)', 'Réduire la carte (M)'])[big]); measure();
   };
   const next = () => show(big === 1 && !overview ? 0 : (big + 1) % 3);
   box.onclick = () => { next(); box.blur(); };
+  onLanguageChange(() => show(big));
   show(0);
 
   return {

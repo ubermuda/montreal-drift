@@ -1,3 +1,4 @@
+import { setLanguage } from '../src/i18n.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -60,6 +61,10 @@ test('only recent Montréal observations qualify, with freshness from observatio
   assert.equal(observation({ ...fixture(), id: 'other' }, now), null);
   assert.equal(observation({}, now), null);
   assert.equal(observation(fixture(), now).temp, -0.7);
+  const bilingual = fixture();
+  bilingual.properties.currentConditions.condition.fr = 'Neige faible';
+  assert.equal(observation(bilingual, now).conditionFr, 'Neige faible');
+  assert.match(statusText({ message:'Cached', fr:'En cache', updatedAt: now }, now + 12 * minute), /En cache.*il y a 12 min/);
   assert.match(statusText({ message: 'Cached', updatedAt: now }, now + 12 * minute), /Cached.*12 min ago/);
 });
 
@@ -161,7 +166,10 @@ test('one observation drives surfaces and grip, while clock changes only update 
   params.liveWeather = 1; update(); await settle();
   assert.equal(season.road, 'snow');
   assert.ok(season.drivingParams().grip < params.grip);
+  assert.match(statuses.get('liveWeather'), /Chaussée enneigée · adhérence estimée/);
+  setLanguage('en');
   assert.match(statuses.get('liveWeather'), /estimated grip/);
+  setLanguage('fr');
   params.liveTime = 1; update(); advance(1); update();
   assert.equal(surfaces.length, 1);
   params.liveWeather = 0; update();
@@ -204,7 +212,7 @@ test('Sunny Montréal stays offline, supports independent overrides and restores
   update();
   await settle();
   assert.equal(season.road, 'dry');
-  assert.match(statuses.get('liveWeather'), /unavailable.*Sunny Montréal/);
+  assert.match(statuses.get('liveWeather'), /indisponible.*Montréal au soleil/);
   params.liveWeather = params.sunny = 0;
   update();
   assert.equal(sun, null);
