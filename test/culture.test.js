@@ -60,6 +60,10 @@ test('GPS and Compendium resolve both languages to the same sites and preserve l
   assert.match(find('Redpath Museum')[0].note,/mapped entrance/);
   assert.match(find('BAnQ')[0].note,/estimated site/);
   assert.ok(!find('Belleville').some(r=>r.id==='library:1241'));
+  for (const q of ["Saint Joseph's Oratory","Oratoire St Joseph"]) {
+    assert.match(find(q)[0].note,/^Church/);
+    assert.match(find('Museum '+q)[0].note,/^Museum/);
+  }
   assert.equal(aliases.size,9);
 });
 
