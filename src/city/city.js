@@ -23,6 +23,7 @@ import { applyFurniture, loadFurniture } from './furniture-tiles.js';
 import { courtParking } from './viau-yards.js';
 import { viauGround } from './viau-grade.js';
 import { panetGround } from './panet-grade.js';
+import { populateCourt } from './panet-court.js';
 import { reservePanet, addPanet } from './panet.js';
 import { createPark, loadPark } from './park.js';
 import { addParkAmenities } from './park-amenities-hook.js';
@@ -153,6 +154,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     park.apply(tile, info);
     sports.reserve(tile, info);
     courtParking(tile, info);
+    populateCourt(tile,info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     cycles.reserve(tile, info);
     fuel.reserve(tile, info);
