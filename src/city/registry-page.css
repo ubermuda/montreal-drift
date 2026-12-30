@@ -182,3 +182,9 @@ dialog dd { margin:0 }
 .part-links button { color:var(--accent); font-size:13px; padding:6px 0 }
 .station { padding:14px; background:var(--base); border-radius:10px }
 .station h3,.station p { margin:4px 0 }
+.station button { color:var(--accent); padding:7px 0; font-weight:600; font-size:14px }
+@media(max-width:560px) {
+  .dimensions { grid-template-columns:1fr }
+  .dimensions .choose>button { white-space:normal; height:auto; min-height:44px }
+  .dimensions .choose>button span { white-space:normal; text-align:left }
+}

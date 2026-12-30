@@ -1,4 +1,4 @@
-import { loadRegistry } from './contribution-data.js';
+import { loadRegistry, loadBixiRows } from './contribution-data.js';
 import { prepare, results } from './registry-filters.js';
 
 const perPage = 24;
@@ -6,7 +6,21 @@ async function start() {
   const { rows, notes } = await loadRegistry();
   const data = prepare(rows);
   let previous, matches;
-  self.onmessage = ({data:state}) => {
+  self.onmessage = async ({data:state,ports}) => {
+    // Only an explicit button click supplies this port. Never let shared
+    // links trigger a network request or modify the local search index.
+    if (ports.length) {
+      const port = ports[0];
+      try {
+        const stations = await loadBixiRows({live:true});
+        port.postMessage(stations.find(row => row.id === state.station)?.provenance ?? null);
+      } catch {
+        port.postMessage(null);
+      } finally {
+        port.close();
+      }
+      return;
+    }
     const key = JSON.stringify([state.q,state.status,state.category,state.area,state.presence,state.fidelity,state.confidence]);
     if (previous !== key) {
       matches = results(data,state);

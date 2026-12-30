@@ -105,7 +105,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
     const params = new URLSearchParams(location.search);
     const valid = (key,set) => set.has(params.get(key)) ? params.get(key) : '';
     const filters = {};
-    for (const [key,[,...values]] of Object.entries(dimensions)) filters[key] = valid(key,new Set(values));
+    for (const [key,options] of Object.entries(dimensions)) filters[key] = valid(key,new Set(options.slice(1)));
     return { ...filters, q:params.get('q') || '', status:valid('status',statusButtons), area:valid('area',new Set(areas)),
       category:valid('category',categories), page:Math.max(1,parseInt(params.get('page'),10)||1), id:params.get('id') || '',
       component:params.get('id') ? params.get('component') || '' : '' };
@@ -137,7 +137,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
     const area = element('span',[row.category,row.area].filter(Boolean).join(' · '),'area');
     const action = row.slug ? link('Preview ↗','./preview.html?building='+encodeURIComponent(row.slug),'action')
       : button(row.status==='Ready' ? 'Start →' : 'Details →',open,'action');
-    action.setAttribute('aria-label',action.textContent + ' ' + row.name);
+    action.setAttribute('aria-label',action.textContent + ' ' + (row.tenant || row.name));
     const meta = element('div','','meta');
     meta.append(badge(row.status));
     if (row.fidelity) meta.append(element('span',row.fidelity === 'Unknown' ? 'Fidelity unknown' : row.fidelity));
@@ -182,8 +182,10 @@ function init({summary:{counts,categories,models,areas},notes}) {
       Storefronts:'Business names come from source records. Game signs are fictional. Check current occupancy before starting.',
       BIXI:'Station data comes from a snapshot. Dock shapes and orientation may be estimates.',
     };
-    $('hint').textContent = state.confidence ? 'At least one component has this accuracy rating. Other parts may differ.' : state.status ? statuses[state.status][1] : hints[state.category]
-      || 'Choose Ready for a starter query. Research entries need a location check.';
+    const hint = state.status ? statuses[state.status][1] : hints[state.category];
+    $('hint').textContent = state.confidence
+      ? 'At least one component has this accuracy rating. Other parts may differ.'
+      : hint || 'Choose Ready for a starter query. Research entries need a location check.';
     $('clear').hidden = !state.q && !state.status && !state.category && !state.area && !Object.keys(selectors).some(k=>state[k]);
     $('list').replaceChildren(...rows.map(rowView));
     $('empty').hidden = count > 0;
@@ -269,10 +271,34 @@ function init({summary:{counts,categories,models,areas},notes}) {
   function stationInfo(row) {
     const source = row.provenance;
     const station = element('section','','station');
-    const season = Array.isArray(source.season) ? source.season.map(dateText).join(' – ') : source.season;
+    const season = source.season;
     station.append(element('h3','BIXI · Station '+source.short_name),
       element('p',[season,source.capacity+' docks reported'].filter(Boolean).join(' · ')),
       element('p','Snapshot · '+dateText(source.observed)+' · '+source.bikes+' bikes reported. Availability and service may have changed.','quiet'));
+    const report = element('p','','quiet');
+    report.setAttribute('role','status');
+    const check = button('Check live availability',() => {
+      check.disabled = true;
+      report.textContent = 'Checking BIXI…';
+      const {port1,port2} = new MessageChannel();
+      const finish = text => {
+        clearTimeout(timeout);
+        port1.close();
+        report.textContent = text;
+        check.disabled = false;
+      };
+      const fallback = 'Live availability unavailable. Showing the dated snapshot above.';
+      const timeout = setTimeout(() => finish(fallback),12000);
+      port1.onmessage = ({data}) => {
+        if (!['live','cached'].includes(data?.mode) || !Number.isFinite(data.bikes)) return finish(fallback);
+        const bikes = data.renting ? data.bikes+' bikes' : 'Rentals paused';
+        const docks = data.returning ? data.docks+' free docks' : 'Returns paused';
+        const stamp = new Date(data.reported).toLocaleString('en-CA',{timeZone:'America/Toronto'});
+        finish([data.mode==='live' ? 'Live feed' : 'Cached report',bikes,docks,stamp+' Montréal time'].join(' · '));
+      };
+      worker.postMessage({station:row.id},[port2]);
+    });
+    station.append(check,report);
     return station;
   }
   function details(row) {
@@ -300,7 +326,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
       actions.append(link('Open game ↗',document.querySelector('.game').href,'primary'));
     } else {
       const site = row.status==='Site' || /^(bixi|store):/.test(row.id);
-      const query = new URLSearchParams({ q:'is:open "' + row.name + '"' });
+      const query = new URLSearchParams({ q:'is:open "' + (row.tenant || row.name) + '"' });
       body.push(link('Check open issues and pull requests ↗',repo+'/issues?'+query));
       if (!site && row.query && (row.status==='Ready' || row.query.startsWith('fp:'))) {
         const command = starter(row.query);
