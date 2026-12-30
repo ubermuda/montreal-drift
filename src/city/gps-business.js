@@ -1,6 +1,9 @@
 // Runs in the GPS worker. Keep the address graph independent of the optional
 // business snapshots and build each small search index on first use.
+import { bankBrand, bankIntent } from './gps-banks.js';
+
 const labels = {
+  bank:'Bank branch', caisse:'Caisse', atm:'ATM',
   supermarket:'Supermarket', depanneur:'Dépanneur', grocer:'Épicerie', fruiterie:'Fruiterie',
   fuel:'Gas station', cafe:'Café', fast_food:'Fast food', station:'Métro station',
 };
@@ -28,6 +31,8 @@ const banners = [
   ['grocery', /\b(?:metro|iga|provigo|maxi|super c)\b/],
 ];
 function intent(text) {
+  const bank = bankIntent(text);
+  if (bank) return bank;
   for (const [source,kind,re] of phrases) {
     if (re.test(text)) return { source, kind, filter:text.replace(re,'').trim() };
   }
@@ -43,21 +48,25 @@ function index(rows, source) {
     if (!name || !Number.isFinite(x) || !Number.isFinite(z) || unique.has(id)) continue;
     const title = clean(name);
     const banner = clean(brand);
-    const type = source === 'cafe' || source === 'grocery' ? kind : source;
+    const type = ['bank','cafe','grocery'].includes(source) ? kind : source;
     const label = labels[type] || 'Grocery';
     const note = [label,banner && !title.includes(banner) && brand,address || area].filter(Boolean).join(' · ');
     unique.set(id, { id, name, kind:type, x, z, note, title, banner,
+      brand:source === 'bank' ? bankBrand(banner) || bankBrand(title) : undefined,
       terms:[title,banner,clean(address),clean(area)].join(' ').split(' ') });
   }
   return [...unique.values()];
 }
 
-function nearest(rows, filter, kind, x, z, named = false) {
+function nearest(rows, filter, kind, x, z, {named,brand} = {}) {
   const words = filter.split(' ').filter(w=>w && !/^(de|du|des|la|le|les|l|d|rue|avenue|boulevard|near|me|nearby)$/.test(w));
   const banner = words.find(w=>['metro','iga','provigo','aw','secondcup'].includes(w));
   const matches = [];
   for (const row of rows) {
-    if (kind === 'groceries' ? row.kind === 'depanneur' : kind && row.kind !== kind) continue;
+    if (brand && row.brand !== brand) continue;
+    if (kind === 'branches') {
+      if (row.kind !== 'bank' && row.kind !== 'caisse') continue;
+    } else if (kind === 'groceries' ? row.kind === 'depanneur' : kind && row.kind !== kind) continue;
     if (banner && !(row.banner || row.title).split(' ').includes(banner)) continue;
     if (named && row.title !== filter && !row.title.startsWith(filter+' ')) continue;
     if (!words.every(word=>row.terms.some(t=>t.startsWith(word)))) continue;
@@ -76,6 +85,9 @@ function fallback(places, source) {
     if (source === 'station') {
       if (type !== 'metro' && !(type === 'landmark' && name.startsWith('Station '))) continue;
       kind = 'station';
+    } else if (source === 'bank') {
+      if (type !== 'bank' && type !== 'atm') continue;
+      kind = type === 'bank' && /^(caisse|desjardins)/i.test(name) ? 'caisse' : type;
     } else if (source === 'fuel') {
       if (type !== 'fuel') continue;
     } else if (source === 'cafe') {
@@ -117,14 +129,14 @@ export function businessSearch(search, places, loaders) {
       const shop = r => ['Supermarket','Convenience','Grocery','Greengrocer'].includes(r.note);
       if (base.some(r=>!shop(r) && clean(r.label)===text)) return base;
       if (base.length && !base.some(shop) && !text.includes(' ') && text !== 'marche') return base;
-      const shops = nearest(await lookup('grocery'),text,'',x,z,true);
+      const shops = nearest(await lookup('grocery'),text,'',x,z,{named:true});
       if (!shops.length) return base;
       const other = base.filter(r=>!shops.some(s=>Math.hypot(s.x-r.x,s.z-r.z)<25 && clean(s.label)===clean(r.label)));
       return (clean(shops[0].label)===text ? [...shops,...other] : [...other,...shops]).slice(0,6);
     }
     const {source,kind,filter} = rule;
-    const shops = nearest(await lookup(source),filter,kind,x,z);
-    if (!kind && /\bmetro\b/.test(text)) {
+    const shops = nearest(await lookup(source),filter,kind,x,z,rule);
+    if (source === 'grocery' && !kind && /\bmetro\b/.test(text)) {
       const stationName = text.replace(/\bmetro\b/,'').trim();
       const stations = nearest(await lookup('station'),stationName,'station',x,z);
       if (!stationName) {
