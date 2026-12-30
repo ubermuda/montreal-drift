@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from species import enrich
 from pyproj import Transformer
 from shapely import LineString, MultiLineString, Point, Polygon, STRtree, line_merge, prepare
 
@@ -129,6 +130,11 @@ def records(folder, xy, roads):
                    surveyed=(r['Date_Releve'] or '')[:10], reason='' if species else 'species unknown')
 
 
+def tile_data(infos, tile_root):
+    response = subprocess.check_output(['node', HERE/'tiles.mjs', tile_root], input=json.dumps(infos).encode())
+    return [json.loads(line) for line in response.splitlines()]
+
+
 def build(folder, tile_root):
     xy = projection()
     osm = read(folder/'roads.json')
@@ -141,8 +147,7 @@ def build(folder, tile_root):
     size = manifest['tileSize']
     assert size == 250
     infos = [t for t in manifest['tiles'] if area.distance(Point(t['x'], t['z'])) < 205]
-    response = subprocess.check_output(['node', HERE/'tiles.mjs', tile_root], input=json.dumps(infos).encode())
-    tiles = [json.loads(line) for line in response.splitlines()]
+    tiles = tile_data(infos, tile_root)
     checks = masks(roads, read(folder/'supports.json'), tiles, xy)
     candidates = [r for r in records(folder, xy, roads) if area.contains(Point(r['pos']))]
     assert len(candidates) == len(set(r['id'] for r in candidates))
@@ -179,6 +184,7 @@ def build(folder, tile_root):
         print(kind, Counter(r['reason'] or 'placed' for r in candidates if r['id'].startswith(kind)))
     print(len(candidates), 'records;', len(occupied), 'placed;', len(patches), 'tiles;',
           Counter(i[0] for t in patches.values() for i in t['remove']), 'replaced')
+    enrich(candidates, patches, read(folder/'trees.json'), tiles, xy)
     stamps = dict(**read(folder/'dates.json'), roads=osm['osm3s']['timestamp_osm_base'],
                   hydrants=read(folder/'water.json')['osm3s']['timestamp_osm_base'])
     for suffix, data in [('tiles', patches), ('records', dict(dates=stamps, rows=candidates))]:

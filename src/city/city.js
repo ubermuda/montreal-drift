@@ -14,6 +14,7 @@ import { createHalos, haloMaterial, poolMaterial } from './glow.js';
 import { createSurface } from './surface.js';
 import { sidewalkRuns } from './sidewalks.js';
 import { createSports } from './sports.js';
+import { createTreeModels } from './tree-models.js';
 import { applyFurniture, loadFurniture } from './furniture-tiles.js';
 import { createPark, loadPark } from './park.js';
 import { addParkAmenities } from './park-amenities-hook.js';
@@ -71,7 +72,7 @@ function createShore(cells, tile, material) {
 const around = (see) => { const near = Math.max(1000, see + 300); return { fetch: Math.max(2000, near + 600), near, far: near + 400 }; };
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
-export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
+export async function loadCity(scene, { camera, url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
   const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
@@ -112,22 +113,13 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   if (!plain) addStationWalls(solids, UNIT);
   const stats = { loaded: 0, total: 0, slowest: 0 };
 
-  // All streamed tiles instance these same three tree geometries.
-  const trees = models.slice(0, 3).map(({ attributes: { color } }) => ({ color, original: color.array.slice() }));
+  const trees = createTreeModels(models, root, props, furniture);
   function setSeason(state) {
     surface.setSeason(state);
     sports.setSeason(state);
     cycles.setSeason(state);
     snowbank.visible = state.snowCover >= .5;
-    trees.forEach(({ color, original }, type) => {
-      const tint = type === 0 ? [.07, .28, .21] : state.foliage ? [.77, .23, .09] : [.19, .46, .21];
-      for (let i = 0; i < original.length; i += 3) {
-        // Only the blue-white snow faces, leaving bark and string lights alone.
-        if (original[i + 2] < .5 || original[i + 2] < original[i]) continue;
-        for (let k = 0; k < 3; k++) color.array[i + k] = original[i + k] * (state.snowCover + (1 - state.snowCover) * tint[k]);
-      }
-      color.needsUpdate = true;
-    });
+    trees.setSeason(state);
   }
   const drawWreck = createWreckage(root, props, scale, road);
   let signals = []; // traffic lights: { x, z, turn, post }, post.broken once knocked down
@@ -170,8 +162,9 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const signs = addSigns?.(group, info, ground);
     const tracks = cycles.add(group, info, tile);
     for (const p of tile.props) if (p.type === PROP.SIGNAL) signals.push({ solid, post: posts.get(p), x: (info.x + p.x) * scale, z: (info.z + p.z) * scale, turn: p.turn });
+    trees.add(group, info, tile.props, posts, drawn, road);
     models.forEach((model, type) => {
-      const mine = tile.props.filter((p) => p.type === type); if (!mine.length) return;
+      const mine = tile.props.filter((p) => p.type === type && !p.tree); if (!mine.length) return;
       const many = new THREE.InstancedMesh(model, props, mine.length); many.receiveShadow = false; const where = { many, x: info.x, z: info.z };
       mine.forEach((p, i) => {
         const x = info.x + p.x, z = info.z + p.z;
@@ -204,6 +197,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     return { group, solid, info, runs, geo, own: [geo, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
+    trees.drop(group);
     bixi.drop(info);
     for (const r of runs) sidewalks.delete(r);
     root.remove(group); for (const g of own) g?.dispose(); group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); // the shapes of the copies are shared, so those stay
@@ -250,7 +244,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     /** Call every frame: brings in the tiles ahead, drops those behind, and hides the ones that the fog hides anyway. */
     update(x, z, see, carX = x, carZ = z) {
       stream.resize(around(see)); stream.update(carX, carZ); stats.total = stream.wanted(); if (filled && stream.ready(carX, carZ, Math.min(see, 480))) { filled(); filled = null; }
-      for (const { result: t } of stream.built.values()) t.group.visible = Math.hypot(t.x - x, t.z - z) < see + reach; showLandmarks(x, z, see, performance.now() / 1000); buildings.update(x, z, see, around(see).near);
+      for (const { result: t } of stream.built.values()) t.group.visible = Math.hypot(t.x - x, t.z - z) < see + reach; trees.update(camera); showLandmarks(x, z, see, performance.now() / 1000); buildings.update(x, z, see, around(see).near);
     },
     /** Redraw everything that was hit; alpha blends between the last two physics steps. */
     moveLoose(alpha, time) {

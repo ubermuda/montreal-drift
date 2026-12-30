@@ -74,7 +74,7 @@ async function drive() {
     }
   } catch { /* storage blocked */ }
   const panel = createPanel($('panel'), params, settings, true);
-  const city = await loadCity(scene, { params, parkedDensity: params.parkedDensity, url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
+  const city = await loadCity(scene, { camera, params, parkedDensity: params.parkedDensity, url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
   const ready = performance.now() - began;
   const traffic = createTraffic(null, city.solids, { scale, sidewalks: city.sidewalks, bridge: city.bridge, params }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
   const context = { scene, city, traffic, params, scale, camera };

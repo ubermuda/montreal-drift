@@ -129,7 +129,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
     const v = Math.hypot(a.vx, a.vz) || 1; const dx = a.vx / v; const dz = a.vz / v; const side = (p.x - a.x) * -dz + (p.z - a.z) * dx < 0 ? -1 : 1;
     for (const turn of [1.1, -1.1, 0.3, -0.3, 1.9, -1.9, 3.1]) {
       const s = Math.sin(turn * side); const c = Math.cos(turn * side); p.dirX = dx * c - dz * s; p.dirZ = dz * c + dx * s;
-      if (![0.3, 0.65, 1].some((k) => indoors(p.x + p.dirX * g.tall * p.size * k, p.z + p.dirZ * g.tall * p.size * k))) break;
+      if (![0.3, 0.65, 1].some((k) => indoors(p.x + p.dirX * p.tall * k, p.z + p.dirZ * p.tall * k))) break;
     }
     const surface = surfaceAt(p.x,p.z);
     const push = torn ? .6 : .3;
@@ -158,7 +158,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
         p.tilt = Math.min(g.lies - .05, p.tilt + 1.2 * dt);
         continue;
       }
-      const length = g.tall * p.size;
+      const length = p.tall;
       p.rest = restingAngle(piece,p.dirX,p.dirZ,length,g.lies);
       // A uniform rod pivoting around its foot has angular acceleration 3g sin(theta) / 2L.
       p.turning += 1.5 * GRAVITY / length * Math.sin(p.tilt) * dt;
@@ -453,7 +453,11 @@ export function createSolids(scale = 1, bridge, params = {}) {
           const o = { home: { x, y:surface(x,z), z }, surface, size:p.scale*scale, dirX: 1, dirZ: 0, turn: p.turn, stale: false }; stand(o); put(coneGrid, o); cones.push(o); loose.push(o);
         } else if (POSTS[p.type]) {
           const [kind, radius] = POSTS[p.type]; const size = p.scale * scale; const o = { x, z, kind, type: p.type, radius: radius * size }; mine('posts', o)(cellAt(cell(x), cell(z)));
-          const g = GIVES[p.type]; if (g) { posts.set(p, Object.assign(o, upright, { size, turn: p.turn, at: g.at * p.scale, stale: false })); }
+          if (p.tree) {
+            o.tree = p.tree;
+            o.radius = 0.18 * p.tree.width * scale;
+          }
+          const g = GIVES[p.type]; if (g) { posts.set(p, Object.assign(o, upright, { size, tall:p.tree ? p.tree.height*scale : g.tall*size, turn: p.turn, at: g.at * p.scale, stale: false })); }
         }
       }
       streets.set(made, tile.streets.filter((t) => t[0]).map(([name, , width, line]) => ({ name, width: width * scale, line: line.map((v) => v * scale) })));
