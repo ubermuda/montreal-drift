@@ -5,6 +5,10 @@ import { createBridge, drawBridge } from './bridge.js';
 import { pavement } from './pavement.js';
 import { UNIT } from './format.js';
 
+// René-Lévesque is the roof of the underground Dorchester viaduct.
+// The terrain already carries the street. See docs/dorchester.md.
+const DORCHESTER = new Set([385879098,455083971,1373970257,455083967,455083969,1373970256]);
+
 const CELL = 64;
 const key = (x, z) => x * 2048 + z;
 const cell = (v) => Math.floor(v / CELL);
@@ -43,6 +47,9 @@ export function createCrossings(ground, scale, data) {
   }
   register(1, data.custom);
   data.groups.forEach((group, i) => {
+    // Skip before registering both traffic and geometry. Keep original
+    // group indices so other decks and the crossing inventory stay stable.
+    if (group.paths.every(p => p.ways?.length && p.ways.every(way => DORCHESTER.has(way)))) return;
     const id = i + 2;
     register(id, group.roads);
     if (group.surface) surfaces.set(id, pavement(group.surface));

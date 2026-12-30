@@ -119,3 +119,45 @@ test('merged decks have no gaps or guardrails across their approach centrelines'
     }
   }
 });
+
+test('Dorchester carries René-Lévesque at street level above the buried rail corridor', () => {
+  const spans = profiles.groups.filter(g => g.paths.some(p => p.name==='Boulevard René-Lévesque Ouest'
+    && p.nodes.some(([x,z]) => Math.hypot(x-230,z-35)<100)));
+  assert.equal(spans.length,2);
+  for (const scale of [.5,1,3]) {
+    const city = createCrossings(ground,scale,profiles);
+    for (const group of spans) {
+      const id = profiles.groups.indexOf(group)+2;
+      assert.ok(!city.paths.some(lines=>lines[0].id===id));
+      assert.ok(!city.surfaces.has(id));
+      for (const {nodes} of group.paths) for (const [u,v] of nodes) {
+        const x=u*scale, z=v*scale;
+        assert.equal(city.street(x,z),city.terrain(x,z));
+        assert.equal(city.height(id)(x,z),city.terrain(x,z));
+        assert.equal(city.onDeck(u,v),false);
+        assert.equal(city.spawn(x,z,2.5534),0);
+        for (const road of group.roads) {
+          assert.equal(city.trafficDeck({road},x,z),0);
+          assert.equal(city.trafficDeck({turn:true,from:{road},exit:{road}},x,z),0);
+        }
+      }
+    }
+    // The default spawn lies on the former westbound ramp.
+    assert.equal(city.spawn(183.9*scale,99.3*scale,2.5534),0);
+    for (const [x0,z0,heading,length] of [
+      [318,-104,2.558,260], [158,161,-.584,280],
+      [356,-46,.967,110], [253,-102,-2.236,105],
+    ]) {
+      const car = {deck:0,speed:50};
+      for (let d=0; d<=length; d++) {
+        const x=(x0-d*Math.sin(heading))*scale, z=(z0-d*Math.cos(heading))*scale;
+        car.x=x; car.z=z;
+        city.follow(car,{deck:car.deck});
+        assert.equal(car.deck,0);
+        assert.equal(car.speed,50);
+        assert.equal(car.x,x);
+        assert.equal(car.z,z);
+      }
+    }
+  }
+});
