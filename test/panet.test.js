@@ -12,7 +12,7 @@ import { applyFurniture } from '../src/city/furniture-tiles.js';
 import { panetCollision,panetPortals } from '../src/city/panet-portals.js';
 import { panetPlans, addPanetBlock } from '../src/city/panet-block.js';
 import { reservePanet, addPanet } from '../src/city/panet.js';
-import { fixtures, joins } from '../src/city/panet-layout.js';
+import { fixtures, joins, secondaryJoins } from '../src/city/panet-layout.js';
 import { along, across, position, panetGround, c, s } from '../src/city/panet-grade.js';
 
 const base=terrain(new Uint16Array(readFileSync('src/city/montreal.bin').buffer));
@@ -34,13 +34,14 @@ test('Panet retains the measured descent, drainage and flush crossings',()=>{
 test('Panet fixtures stream once, with open approaches and a clear drive in both directions',()=>{
   const solids=createSolids(), group=new Group(),material=new MeshBasicMaterial();
   const patches=JSON.parse(readFileSync('src/city/pilot-furniture-tiles.json'));
-  const props=[], landings=new Map();
+  const props=[], landings=new Map(), extra=new Map();
   for(const info of map.tiles.filter(t=>['5_7.tile','5_8.tile'].includes(t.file))){
     const tile=open(info);
     applyFurniture(tile,info,patches);
     reservePanet(tile,info);
     const plans=panetPlans(info,tile);
-    for (const {site,landing} of plans) {
+    for (const {site,landing,paths} of plans) {
+      if(paths?.[1])extra.set(site.id,paths[1].landing);
       if (site.front!=='visitation') landings.set(site.id,landing);
     }
     addPanetBlock(group,info,plans,ground,solids,material);
@@ -58,8 +59,9 @@ test('Panet fixtures stream once, with open approaches and a clear drive in both
   }
   assert.equal(new Set(joins.map(j=>j[0])).size,27);
   assert.equal(landings.size,joins.length);
-  for(const [id,x,z] of joins){
-    const [u,v]=landings.get(id);
+  assert.equal(extra.size,secondaryJoins.length);
+  for(const [id,x,z] of [...joins,...secondaryJoins]){
+    const [u,v]=[landings.get(id),extra.get(id)].find(p=>p && Math.hypot(p[0]-x,p[1]-z)<.01) || [];
     assert.ok(Math.hypot(u-x,v-z)<.01,id);
     const a=along(x,z), b=across(x,z);
     for(let i=.15;i<1;i+=.15){
@@ -74,6 +76,20 @@ test('Panet fixtures stream once, with open approaches and a clear drive in both
     for(const sign of [-1,1])assert.ok(solids.indoors(...position(t+sign*(width/2+.2),-14)));
   }
   const input={throttle:1,brake:0,steer:0,drift:false},params=defaults();
+  for(const {t,front,rear} of panetPortals){
+    const [x,z]=position(t,front+1), heading=Math.atan2(-s,c);
+    const car={...createCar(),x,z,heading,travel:heading};
+    seatCar(car,ground);
+    for(let i=0;i<8/STEP && across(car.x,car.z)>rear-.5;i++){
+      const prev={...car};
+      driveCar(car,input,params,ground,STEP);
+      solids.move(car,prev,STEP);
+      contact(car,prev,ground,STEP);
+      assert.ok(!solids.takeHit(),'passage at '+t);
+    }
+    assert.ok(across(car.x,car.z)<rear);
+  }
+  for(const t of [76.7,90.61])assert.ok(y(t,-9)<y(t,-7)-.6);
   for(const sign of [1,-1]){
     const start=sign>0?1:226;
     const [x,z]=position(start,0), heading=Math.atan2(-sign*c,-sign*s);
