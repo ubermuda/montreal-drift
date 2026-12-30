@@ -23,7 +23,7 @@ Temperature, condition and month give an estimate of snow cover, foliage, road a
 - BIXI displays availability with source and snapshot status. Check the reported age before interpreting counts.
 - [YUL aircraft](aircraft.md) use simulated routes. The preset does not connect to a flight tracking service.
 
-The single [Pages routing file](../public/_routes.json) includes only `/live/weather` and `/live/traffic`. Build from the project root so Pages finds both handlers alongside the static output.
+The single [Pages routing file](../public/_routes.json) includes `/live/weather`, `/live/traffic` and [private feedback](feedback.md). Build from the project root so Pages finds the handlers alongside the static output.
 
 ## Verification
 
