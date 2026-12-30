@@ -1,0 +1,26 @@
+[
+  {
+    "id": "model:cathedrale-christ-church",
+    "components": [
+      {
+        "id": "spire-height",
+        "name": "Spire height · 38 m",
+        "fidelity": "Verified",
+        "confidence": "Confirmed",
+        "evidence": [
+          "EVOQ Architecture documents a 38 m spire. https://evoqarchitecture.com/en/projects/christ-church-cathedral",
+          "buildings/cathedrale-christ-church/model.js · The spire rises from 30 to 68 m, excluding the cross."
+        ],
+        "contributors": [{ "name": "claude-force-one", "role": "Modelling" }]
+      },
+      {
+        "id": "crossing-height",
+        "name": "Crossing tower height",
+        "fidelity": "Hand-modelled",
+        "confidence": "Estimated",
+        "evidence": ["buildings/cathedrale-christ-church/building.json · The modeller identifies the crossing height as an estimate."],
+        "contributors": [{ "name": "claude-force-one", "role": "Modelling" }]
+      }
+    ]
+  }
+]

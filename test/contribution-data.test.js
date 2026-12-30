@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
@@ -17,7 +17,10 @@ const index = decodeIndex(gunzipSync(readFileSync('src/city/footprints.bin')).to
 const entries = catalog(map.landmarks,[...transit,...buildings().map(slug=>({slug,info:readBuilding(slug)}))]);
 const read = file => readFileSync('docs/landmarks/'+file+'.tsv','utf8');
 const shops = JSON.parse(readFileSync('public/city/stores.json'));
-const input = { entries,map,index,stores:STOREFRONTS,
+const inventory = [];
+if (existsSync('src/city/store-inventory.js')) inventory.push(...await (await import('../src/city/store-inventory.js')).loadStores());
+if (existsSync('src/city/bixi-inventory.js')) inventory.push(...await (await import('../src/city/bixi-inventory.js')).loadBixi({ live:false }));
+const input = { entries,map,index,inventory,stores:STOREFRONTS,
   bridges:JSON.parse(readFileSync('src/city/bridges.json')),buildings:read('buildings'),outdoors:read('outdoors'),claims:read('claims') };
 
 test('the committed offline index covers this manifest and GPS file', () => {
@@ -44,15 +47,32 @@ test('fresh clone covers all live previews, claims and stores without counting e
         (row.status==='Ready' && !row.query) || (row.status==='Claimed' && !row.owner)) assert.fail(JSON.stringify(row));
     ids.add(row.id);
   }
+  const byId = id => rows.find(row => row.id===id);
+  const cathedral = byId('model:cathedrale-christ-church');
+  assert.equal(cathedral.fidelity,'Hand-modelled');
+  assert.equal(cathedral.presence,'In game');
+  assert.equal(cathedral.contributors[0].name,readBuilding(cathedral.slug).author);
+  assert.ok(cathedral.sources.some(s=>s.includes('evoqarchitecture.com')));
+  assert.equal(cathedral.components.find(c=>c.id==='spire-height').confidence,'Confirmed');
+  assert.equal(cathedral.components.find(c=>c.id==='crossing-height').confidence,'Estimated');
+  const preview = rows.find(row => row.status==='Preview only');
+  assert.equal(preview.presence,'Preview only');
+  assert.equal(preview.fidelity,'Procedural');
+  const bath = rows.find(row=>row.name.includes('Bain Schubert'));
+  assert.ok(bath.sources.some(s=>s.startsWith('H1121 ')));
+  assert.ok(bath.sources.some(s=>s.startsWith('G-589,-1692 ')));
+  assert.equal(byId('lead:L2592').presence,'Unknown');
+  assert.equal(byId('street:Rue Peel').presence,'In game');
+  assert.equal(byId('store:atchoum').fidelity,'Hand-modelled');
   const previews = rows.filter(r=>r.slug);
   assert.deepEqual(previews.map(r=>r.slug).sort(),entries.map(e=>e.slug).sort());
   assert.equal(previews.filter(r=>r.status==='Preview only').length,entries.filter(e=>e.info.mode==='isolated').length);
-  assert.equal(rows.filter(r=>r.category==='Storefronts').length,shops.length);
+  assert.equal(rows.filter(r=>r.id.startsWith('store:')).length,inventory.filter(r=>r.id.startsWith('store:')).length || shops.length);
   assert.equal(rows.filter(r=>r.category==='Crossings').length,input.bridges.groups.length+1);
   assert.ok(rows.some(r=>r.category==='Streets' && r.name==='Rue Peel'));
   assert.ok(rows.some(r=>r.id==='lead:L2592') && rows.some(r=>r.id==='lead:L2981'));
   assert.equal(rows.filter(r=>r.name.includes('Bain Schubert')).length,1);
-  assert.deepEqual(rows.filter(r=>r.category==='Storefronts').map(r=>r.id).sort(),shops.map(s=>'store:'+s.brand).sort());
+  assert.deepEqual(rows.filter(r=>r.id.startsWith('store:') && !r.id.startsWith('store:osm:')).map(r=>r.id).sort(),shops.map(s=>'store:'+s.brand).sort());
   assert.ok(rows.find(r=>r.slug==='landmark-radiocanada').name.includes('Maison de Radio-Canada'));
   assert.ok(!ids.has('lead:G1590,-1883'));
   for (const line of input.buildings.split('\n')) {
@@ -88,12 +108,20 @@ test('a footprint query selects exactly its ring or fails closed', async () => {
 
 test('claims survive row reordering and new models retire their own exact footprints', () => {
   const id = 'fp:0_0:test';
-  const mini = { ...input, entries:[],stores:[],buildings:'header',outdoors:'header',
+  const mini = { ...input, inventory:[], records:[], entries:[],stores:[],buildings:'header',outdoors:'header',
     index:{header:{links:{},coverage:{},labels:[],roads:[],counts:{sites:1,tiles:1}},tiles:['["0_0",["test",5,3,-1,0]]']},
     claims:'ID\tOwner\n'+id+'\tme\n', bridges:{groups:[]} };
   const [row] = assembleRegistry(mini).rows;
   assert.equal(row.status,'Claimed');
   assert.equal(row.owner,'me');
+  const offline = {...mini, claims:mini.claims+'bixi:42\tother', records:[{id:'bixi:42',sources:['field survey']}]};
+  assert.throws(()=>assembleRegistry(offline),/Unknown contribution ID/);
+  assert.equal(assembleRegistry({...offline,unavailable:['bixi:']}).rows[0].owner,'me');
+  assert.throws(()=>assembleRegistry({...offline,records:[]}),/Unknown claim/);
+  assert.equal(row.presence,'In game');
+  assert.equal(row.fidelity,'Procedural');
+  assert.deepEqual(row.contributors,[]);
+  assert.ok(row.components.every(c=>!c.contributors.length));
   assert.throws(()=>assembleRegistry({...mini,claims:mini.claims+id+'\tother'}),/Invalid claim/);
   const entries = [{slug:'mine',kind:'Buildings',info:{name:'Mine',x:0,z:0,turn:0,footprint:id,outlines:[]}}];
   assert.ok(!assembleRegistry({...mini,entries,claims:'ID\tOwner'}).rows.some(r=>r.id===id));
