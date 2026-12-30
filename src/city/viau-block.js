@@ -113,7 +113,7 @@ export function drawShell(s,plan,plans,ground,block) {
         s.prism(rect(door,stepWidth,k?edge-.30:0,edge),low,base-k*.155,C.rubble);
       }
       if (steps) block(rect(door,stepWidth,0,reach));
-      if (steps>=3) for(const side of [-1,1]){
+      if (steps>=3 || style==='school') for(const side of [-1,1]){
         const u=door+side*stepWidth/2;
         const rail = [[.06,base],[.78,base],[reach,grade]];
         rail.forEach(([d,y],j)=>{
