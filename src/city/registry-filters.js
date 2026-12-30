@@ -84,10 +84,14 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const coffee = /\b(?:second|2nd)\s*cup\b/i;
   const match = !id && (chain.test(q) ? chain : coffee.test(q) ? coffee : null);
   const brand = match === chain ? 'A&W' : match === coffee ? 'Second Cup' : '';
-  const words = id ? [] : fold(match ? q.replace(match,'') : q).split(' ').filter(Boolean);
+  const fuel = /\b(?:gas(?:oline)? stations?|fuel(?: stations?)?|stations? (?:service|d essence|essence)|postes? d essence|essence|gas)\b/;
+  const query = fold(match ? q.replace(match,'') : q);
+  const stations = !id && !brand && fuel.test(query);
+  const words = id ? [] : (stations ? query.replace(fuel,'') : query).split(' ').filter(Boolean);
   const rev = category === 'Cycling segments' && words.includes('rev');
-  if (!brand && !pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
+  if (!stations && !brand && !pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   const matches = entries.filter((row,i) =>
+    (!stations || row.kind === 'fuel' || row.storeType === 'fuel') &&
     (!brand || row.brand === brand) &&
     (!pilot || (row.pilot && (pilot === 'all' || row.kind === pilot))) &&
     (!status || row.status === status) && (!category || row.category === category)

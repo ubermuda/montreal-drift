@@ -138,7 +138,7 @@ export function mergeInventory(rows, shops, inventory, areaFor, frontageIds = []
   const existing = new Map(shops.map(row => [row.id, row]));
   const seen = new Set();
   for (const item of inventory) {
-    if (!/^(store|bixi|fuel):.+/.test(item.id) || seen.has(item.id)) throw Error('Invalid inventory ID ' + item.id);
+    if (!/^(store|bixi):.+/.test(item.id) || seen.has(item.id)) throw Error('Invalid inventory ID ' + item.id);
     seen.add(item.id);
     const shop = existing.get(item.id);
     const bixi = item.id.startsWith('bixi:');

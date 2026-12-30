@@ -23,7 +23,7 @@ async function footprints() {
 }
 
 const pilots = import.meta.glob(['./pilot-signs.js', './pilot-furniture.js', './pilot-plexes.js']);
-const modules = import.meta.glob(['./*-inventory.js', './cafe-frontages.js', './park-amenities.js', './procedural-storefronts.js', './cycle-presence.js']);
+const modules = import.meta.glob(['./*-inventory.js', './fuel.json', './cafe-frontages.js', './park-amenities.js', './procedural-storefronts.js', './cycle-presence.js']);
 
 async function cycling() {
   try {
@@ -64,7 +64,6 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
   ]);
   const retail = await retailRows(extra.inventory, modules);
   extra.notes.push(...parks.notes,...retail.notes);
-  extra.unavailable.push(...retail.unavailable);
   extra.unavailable.push(...parks.unavailable);
   if (!bikes.cycles.length) extra.unavailable.push('cycle:');
   if (bikes.note) extra.notes.push(bikes.note);
