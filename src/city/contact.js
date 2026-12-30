@@ -1,0 +1,109 @@
+// Player suspension and flight. The horizontal arcade model still owns the tyres.
+import { step } from '../physics.js';
+import { gradeForce, travelGrade } from './elevation.js';
+import { GRAVITY } from './gravity.js';
+
+const AXLE = 1.3;
+const limit = (v, bound) => Math.max(-bound, Math.min(bound, v));
+const approach = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-rate * dt));
+
+function attitude(car, height) {
+  const yaw = car.heading + car.slide, s = Math.sin(yaw), c = Math.cos(yaw);
+  const slope = (dx, dz, r) => (height(car.x + dx*r, car.z + dz*r) - height(car.x - dx*r, car.z - dz*r)) / (2*r);
+  car.pitch = -Math.atan(limit(slope(s,c,AXLE), .65));
+  car.bank = Math.atan(limit(slope(c,-s,.8), .5));
+}
+
+// On reset the destination deck must already have been selected. Lazy seeding
+// also handles a new GPS destination before the first physics tick.
+export function seatCar(car, height, worldScale = 1) {
+  car.elevation = height(car.x, car.z);
+  car.airborne = car.compression = 0;
+  car.vy = travelGrade(car, height) * car.speed / 3.6 * worldScale;
+  attitude(car, height);
+}
+
+export function driveCar(car, input, params, height, dt) {
+  if (car.airborne) {
+    const distance = car.speed / 3.6 * params.worldScale * dt;
+    car.x -= Math.sin(car.travel) * distance;
+    car.z -= Math.cos(car.travel) * distance;
+    car.yawRate = 0;
+    return;
+  }
+
+  const idle = input.throttle <= .02 && input.brake <= .02 && !input.drift && car.hand < .01;
+  // Arcade coast is strong enough to stop even on a cliff. At low downhill
+  // speeds blend to rolling resistance instead, preserving flat-lot coasting.
+  const grade = idle ? travelGrade(car,height) : 0;
+  const rolling = idle && Math.abs(grade) > .018 && car.speed * grade <= 0;
+  const coast = rolling ? Math.min(params.coast, .5 + params.coast * (car.speed / 50) ** 2) : params.coast;
+  step(car, input, params, dt, coast);
+  gradeForce(car, height, dt, params.worldScale, rolling);
+}
+
+// Call AFTER wall resolution and bridge.follow, on the selected road only.
+export function contact(car, old, height, dt, worldScale = 1) {
+  const dx = car.x-old.x, dz = car.z-old.z, distance = Math.hypot(dx,dz);
+  const velocity = car.speed / 3.6 * worldScale;
+  const speed = Math.hypot(car.pushX - velocity*Math.sin(car.travel), car.pushZ - velocity*Math.cos(car.travel));
+  const corrected = distance > speed*dt + .025;
+  let floor = height(car.x, car.z);
+  const vy = old.vy, y = old.elevation + (vy - .5*GRAVITY*dt)*dt;
+  const gap = y-floor;
+  const same = car.deck === old.deck;
+  const slopeSpeed = (floor-old.elevation)/dt;
+  let flying = !!old.airborne;
+  if (!flying && gap > 0 && same && !corrected && speed > .1) {
+    // A sustained loss of support, not a single bad sample. Require more
+    // clearance than the suspension can absorb over the next 120 ms.
+    const horizon = .12;
+    const ahead = height(car.x+dx*horizon/dt, car.z+dz*horizon/dt);
+    const clearance = y + (vy-GRAVITY*dt-.5*GRAVITY*horizon)*horizon - ahead;
+    flying = gap > .14 || (vy-slopeSpeed > 1.6 && clearance > .12);
+  }
+  car.compression = approach(old.compression,0,14,dt);
+  if (flying && gap > 0) {
+    // Sweep short spans as well as the endpoint, including narrow ridges.
+    const count = Math.ceil(distance/.25);
+    for (let i=1; i<count; i++) {
+      const u = i/count, t = dt*u;
+      if (old.elevation + (vy-.5*GRAVITY*t)*t <= height(old.x+u*dx,old.z+u*dz)) {
+        car.x = old.x + u*dx;
+        car.z = old.z + u*dz;
+        floor = height(car.x,car.z);
+        flying = false;
+        break;
+      }
+    }
+    if (flying) {
+      car.airborne = 1;
+      car.elevation = y;
+      car.vy = vy - GRAVITY*dt;
+      const bodySpeed = Math.cos(car.heading+car.slide-car.travel)*Math.sign(car.speed);
+      const pitch = bodySpeed * limit(Math.atan2(car.vy,Math.max(8,speed)),.42);
+      car.pitch = approach(old.pitch,pitch,3,dt);
+      car.bank = approach(old.bank,0,2,dt);
+      return;
+    }
+  }
+
+  car.airborne = 0;
+  car.elevation = floor;
+  attitude(car,height);
+  // Incoming tangent measured over a wheelbase. A step, a deck change
+  // or a collision correction must never become a springboard.
+  const run = 2*AXLE;
+  const behind = distance > 0 ? height(car.x-dx*run/distance,car.z-dz*run/distance) : floor;
+  const middle = distance > 0 ? height(car.x-dx*AXLE/distance,car.z-dz*AXLE/distance) : floor;
+  // Both halves must support a climb. A single raised edge cannot impart
+  // several metres per second of upward velocity to a level approach.
+  const tangent = Math.min((floor-behind)/run, (floor-middle)/AXLE, (middle-behind)/AXLE);
+  car.vy = same && !corrected && Math.abs(tangent) < .65 ? limit(tangent * Math.min(speed,distance/dt), 25) : 0;
+  if (old.airborne) {
+    const impact = Math.max(0,car.vy-vy+GRAVITY*dt);
+    car.compression = Math.min(.105,impact*.013);
+    // Dissipate normal impact, never add horizontal energy or restitution.
+    car.speed *= 1-Math.min(.24,impact*.009);
+  }
+}

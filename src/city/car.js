@@ -44,7 +44,7 @@ export function createCar3D() {
   // Light from the car: red haze on the lamps, red on the snow behind, warm on the snow in front.
   const haze = [-0.56, 0.56].map((x) => { const p = createPatch(0xff3038, 1.5, 0.95); p.position.set(x, 0.79, 2.2); lean.add(p); return p; });
   const flat = (hex, w, h, z, falloff) => { const p = createPatch(hex, w, h, falloff); p.rotation.x = -Math.PI / 2; p.position.set(0, 0.05, z); car.add(p); return p; };
-  const behind = flat(0x8c1430, 4.2, 5.6, 3.6, 1.6); flat(0xc88050, 8, 13, -6.5, 1.8);
+  const behind = flat(0x8c1430, 4.2, 5.6, 3.6, 1.6); const ahead = flat(0xc88050, 8, 13, -6.5, 1.8);
 
   const tyre = mergeGeometries([
     paint(new THREE.CylinderGeometry(0.31, 0.31, 0.22, 12).rotateZ(Math.PI / 2), dark), paint(new THREE.CylinderGeometry(0.17, 0.17, 0.24, 6).rotateZ(Math.PI / 2), 0xb9b0cc),
@@ -54,6 +54,7 @@ export function createCar3D() {
   });
   return {
     group: car, lean, wheels,
+    groundLights(on) { behind.visible = ahead.visible = on; },
     /** k: how much the bodywork glows orange. */
     heat(k) { paintwork.emissive.setRGB(0.34 * k, 0.09 * k, 0.012 * k); },
     brake(on) { tail.color.setHex(on ? 0xff8a70 : 0xf0403c); for (const p of haze) p.material.uniforms.power.value = on ? 1.1 : 0.6; behind.material.uniforms.power.value = on ? 0.9 : 0.55; },
