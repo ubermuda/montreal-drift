@@ -9,6 +9,8 @@ Go and play it. Our code, models and art are our own, and the people behind Toro
 The streets, the outlines and nearly all the heights are real. Most of the buildings are still plain blocks. We want the
 island to feel like the actual Montreal, in our own art style, and that takes people who know their street.
 
+[Find a way to contribute](docs/contribute-city.md), from reporting a missing ramp to improving traffic, transit or sound.
+
 ## Radio
 
 Press **J** or tap **Radio**, then **Play**. **K** starts or stops the selected station, even while driving.

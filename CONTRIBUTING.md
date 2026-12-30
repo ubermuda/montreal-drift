@@ -1,5 +1,7 @@
 # Adding to the city
 
+[Choose a task anywhere in the city](docs/contribute-city.md) for examples, focused tests and ways to help without coding.
+
 First time here? [Try a model locally](#try-a-model-locally), then [find and claim a place](#find-and-claim-a-place).
 Choose [one building](#a-building), [a street block](#a-street-block), [a texture](#a-texture) or [a game change](#a-game-change).
 Finish with [checks and a pull request](#checks-and-a-pull-request).
