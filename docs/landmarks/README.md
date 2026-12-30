@@ -31,7 +31,7 @@ npm run new -- "Bain Schubert" --dry
 2. Use the **Starter query** or address with `--dry`. Confirm the street and size before drawing. **Research** means the site needs verification. It may have changed, disappeared, or share a building. **Site** needs a separate scope check. Avoid replacing a neighbouring building to add a park or sculpture.
 3. To claim a row, change its status to **Claimed** and put your GitHub username in **Owner**. Share that change so others can see it. Return abandoned claims to Ready or Research and clear Owner.
 4. Follow the [building guide](../../CONTRIBUTING.md). Keep each model in its own pull request. Remove any generated claim in the model PR.
-5. After a model lands, the claimant should open a follow-up PR. Clear **Owner**, set the matching rows to **In game**, enter its folder name in **Preview slug**, then run `node tools/landmarks.mjs`. Commit the refreshed tables. Use `node tools/landmarks.mjs --check` to check slugs, statuses, owners and gallery coverage without writing.
+5. Include the inventory update in the playable model PR. Clear **Owner**, set the matching rows to **In game**, enter its folder name in **Preview slug**, then run `node tools/landmarks.mjs`. Commit the refreshed tables. Use `node tools/landmarks.mjs --check` to check slugs, statuses, owners and gallery coverage without writing.
 
 With `npm run dev` running, open `/gallery.html` or use `/preview.html?building=biodome-de-montreal` with any preview slug. **Preview only** means the gallery has a model outside the playable area. The models table counts entrances separately. A site row and a gallery row can describe the same landmark.
 

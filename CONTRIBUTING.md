@@ -65,7 +65,7 @@ git fetch origin main
 git switch -c model-my-site origin/main
 ```
 
-Remove any generated claim in the model PR. After merge, [refresh the model list](docs/landmarks/README.md#start-here) in a follow-up PR. Update matching leads and clear **Owner**. If you stop early, release the claim and restore the previous status.
+Finish the claim [in the model PR](#checks-and-a-pull-request). If you stop early, release the claim and restore the previous status.
 
 ## A building
 
@@ -122,6 +122,10 @@ Use the folder name with [`s.paper` or `s.picture`](docs/drawing.md#with-texture
 Start with the [city systems](tools/map/README.md) or [car handling](docs/handling.md). Describe how to reproduce the issue, add a focused test and try the change in the browser. For tunable features group sliders in `src/params.js`, preserve current defaults, label reloads and test both default and changed values.
 
 ## Checks and a pull request
+
+**When adding a playable model**, include the [inventory update](docs/landmarks/README.md#start-here) in the model PR. Remove any generated claim. For matching leads set **Status** to **In game**, clear **Owner** and enter the folder name in **Preview slug**. Run `node tools/landmarks.mjs` and include the refreshed `docs/landmarks/models.tsv`. Verify with `node tools/landmarks.mjs --check`.
+
+If the registry test reports a **Ready** query such as Bain Schubert, check whether your new model replaced that starter. For local practice, move the temporary folder outside `buildings/` before the full tests. Leave shared claims alone.
 
 Run the full checks from the root. Like the starter, the building check may need network access to cache outer tiles. CI also builds the site with `tools/site.sh`.
 

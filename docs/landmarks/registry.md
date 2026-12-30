@@ -19,7 +19,7 @@ The exact starter checks that tile against current replacements. It stops if the
 
 For an existing [building](buildings.tsv) or [outdoor lead](outdoors.tsv), set Status to Claimed and Owner to your GitHub username in that list. For generated sites, append the exact registry ID and your username separated by a tab to [claims.tsv](claims.tsv). Use only one method per site. Share the change in a PR. Check neighbouring parts and existing claims for the same property.
 
-On release, remove the generated claim or restore the lead's prior status and clear Owner. When finishing, remove a generated claim in the model PR. As the claimant, update linked leads and clear Owner after merge following the [inventory instructions](README.md). The offline tests reject stale, duplicate and already assigned claims.
+On release, remove the generated claim or restore the lead's prior status and clear Owner. When finishing, remove a generated claim in the model PR. In that same PR, update linked leads and clear Owner following the [inventory instructions](README.md). The offline tests reject stale, duplicate and already assigned claims.
 
 IDs stay stable across sorting. A footprint ID combines its tile with a base-36 hash of sorted, undirected edges at map precision. The generator checks collisions per tile. Changed geometry or tiling may require a new claim ID. Models use slugs, stores use permanent brand keys, leads use their first source ID, streets use exact names and crossing groups use the lowest way ID. The custom Jacques-Cartier span has its own key.
 
