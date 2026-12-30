@@ -1,5 +1,7 @@
 // Turns the map tiles around the car into a few meshes each, and forgets those far behind (stream.js decides which).
 import * as THREE from 'three';
+import { dressWalls, readFacades } from './facade.js';
+import facadeUrl from './facades.bin?url';
 import gridUrl from './montreal.bin?url';
 import { terrain, drape, liftGeometry, align } from './elevation.js';
 import { createCrossings, drawCrossings } from './crossings.js';
@@ -49,6 +51,8 @@ function createShore(cells, tile, material) {
   const at = []; const s = tile * UNIT;
   for (const key of past) { const [i, j] = key.split('_').map(Number); const [x, z] = [i * s, -j * s]; at.push(x, 0, z, x + s, 0, z, x + s, 0, z - s, x, 0, z, x + s, 0, z - s, x, 0, z - s); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); geo.setAttribute('tag', new THREE.Float32BufferAttribute(new Float32Array(at.length / 3).fill(ICE << 8), 1));
+  geo.setAttribute('wall', new THREE.BufferAttribute(new Uint16Array(at.length / 3 * 2), 2));
+  geo.setAttribute('localHeight', new THREE.BufferAttribute(new Uint16Array(at.length / 3), 1));
   const mesh = new THREE.Mesh(geo, material); mesh.scale.setScalar(1 / UNIT); mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
 }
 
@@ -57,14 +61,16 @@ const around = (see) => { const near = Math.max(1000, see + 300); return { fetch
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
     fetch(bridgesUrl).then((r) => r.json()),
+    fetch(facadeUrl).then((r) => r.arrayBuffer()).then(readFacades).catch(() => () => undefined),
   ]);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
   map.attribution += ' · Bus stop clearances derived from STM (CC BY 4.0)';
+  map.attribution += ' · Property roll: Ville de Montréal (CC BY 4.0)';
   const parking = createParking(clearances, parkedDensity);
   const ground = terrain(new Uint16Array(grid));
   const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
@@ -98,6 +104,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const { data, faces } = drape(tile.verts, index, info.x, info.z, ground);
     bridge.restoreIce(data, info.x, info.z);
+    geo.setAttribute('wall', new THREE.BufferAttribute(dressWalls(tile, data, finishes(info.x, info.z)), 2));
     const raw = new THREE.InterleavedBuffer(data, 5);
     geo.setAttribute('localHeight', new THREE.InterleavedBufferAttribute(raw, 1, 4));
     // The fourth number is two bytes, surface kind and seed. Kinds stay under 128 so it is never negative.
