@@ -72,7 +72,7 @@ test('fresh clone covers all live previews, claims and stores without counting e
   assert.ok(rows.some(r=>r.category==='Streets' && r.name==='Rue Peel'));
   assert.ok(rows.some(r=>r.id==='lead:L2592') && rows.some(r=>r.id==='lead:L2981'));
   assert.equal(rows.filter(r=>r.name.includes('Bain Schubert')).length,1);
-  assert.deepEqual(rows.filter(r=>r.id.startsWith('store:') && !r.id.startsWith('store:osm:')).map(r=>r.id).sort(),shops.map(s=>'store:'+s.brand).sort());
+  assert.deepEqual(rows.filter(r=>r.id.startsWith('store:') && r.fidelity==='Hand-modelled').map(r=>r.id).sort(),shops.map(s=>'store:'+s.brand).sort());
   assert.ok(rows.find(r=>r.slug==='landmark-radiocanada').name.includes('Maison de Radio-Canada'));
   assert.ok(!ids.has('lead:G1590,-1883'));
   for (const line of input.buildings.split('\n')) {
