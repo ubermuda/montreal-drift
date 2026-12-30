@@ -13,7 +13,8 @@ import { pixelText } from './pixeltext.js';
 import { createSky } from './sky.js';
 import { loadCity } from './city.js';
 import { streamRoads } from './stream.js';
-import { createTraffic } from './traffic.js';
+import { createSirens } from './sirens.js';
+import { createTraffic, KINDS } from './traffic.js';
 import { drawTraffic } from './npc.js';
 import { createHeat } from './heat.js';
 import { createGeysers } from './geyser.js';
@@ -60,7 +61,8 @@ async function drive() {
   const city = await loadCity(scene, { url: `${import.meta.env.BASE_URL}city/`, scale, from: Object.fromEntries(['x', 'z'].filter((k) => query.has(k)).map((k) => [k, num(k, 0)])), onMap: (bounds, map) => { minimap = createMinimap($('map'), { bounds, scale, labels: map.labels }); return minimap; } });
   const ready = performance.now() - began;
   const traffic = createTraffic(null, city.solids, { scale, sidewalks: city.sidewalks, bridge: city.bridge, params }); const roads = streamRoads(traffic, `${import.meta.env.BASE_URL}city/`, city.map.roads, scale);
-  const showTraffic = drawTraffic(scene, traffic, city, scale);
+  const showTraffic = drawTraffic(scene, traffic, city, scale, params);
+  const sirens = createSirens(params);
   const body = createCar3D(); scene.add(body.group);
   const car = createCar(); const prev = createCar();
   const height = (x, z) => city.bridge.height(car.deck)(x, z);
@@ -174,6 +176,8 @@ async function drive() {
     roads.update(car.x, car.z); const here = city.ready(car.x, car.z); if (arriving && here && roads.ready(car.x, car.z, 400)) { arriving = false; traffic.reset(car, params.traffic); }
     const run = gps.typing || !here ? 0 : dt; // the city waits while an address is typed, and for the map on a slow connection
     controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
+    const unit = traffic.responding;
+    sirens(unit, unit && KINDS[unit.kind].name, car, run > 0);
     if (t - shown > 500 && times.length) {
       const { calls, triangles } = renderer.info.render;
       $('perf').textContent = `${Math.round((times.length * 1000) / times.reduce((a, b) => a + b, 0))} fps  worst frame ${Math.max(...times).toFixed(0)} ms\n${calls} draws  ${(triangles / 1000).toFixed(0)}k triangles  ${city.stats.loaded}/${city.stats.total} tiles`;
