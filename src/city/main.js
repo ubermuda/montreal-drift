@@ -87,7 +87,7 @@ async function drive() {
     }
   } catch { /* storage blocked */ }
   // The same sliders as the handling page. Values are remembered separately for each page address.
-  const panel = createPanel($('panel'), params, settings);
+  const panel = createPanel($('panel'), params, settings, true);
   const togglePanel = () => {
     const open = $('panel').hidden; $('panel').hidden = !open;
     $('toggle').textContent = open ? 'Hide sliders (T)' : 'Show sliders (T)';
