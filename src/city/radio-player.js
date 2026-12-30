@@ -5,6 +5,8 @@ export const formats = '.mp3,.wav,.m4a,.ogg,.oga,.aac,.flac,.opus,.webm';
 const live = [
   { name: 'Old Forge Global', genre: 'Classical, opera & vintage 78s', stream: 'https://radio.oldforge.tech/listen/global/radio.mp3' },
   { name: 'Old Forge Piano', genre: 'Solo classical piano', stream: 'https://radio.oldforge.tech/listen/piano/radio.mp3' },
+  { name: 'Old Forge Sound System', genre: 'Instrumental dub & drum and bass', stream: 'https://radio.oldforge.tech/listen/dub/radio.mp3' },
+  { name: 'Old Forge Minimal', genre: 'Microhouse & minimal techno', stream: 'https://radio.oldforge.tech/listen/minimal/radio.mp3' },
 ];
 
 const extensions = new Set(formats.split(','));
