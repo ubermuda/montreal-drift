@@ -1,4 +1,4 @@
-import { FileAudio, FolderOpen, Pause, Play, Radio, RotateCw, Shuffle, SkipBack, SkipForward, Square, Trash2, Volume2, VolumeX, X } from 'lucide';
+import { ExternalLink, FileAudio, FolderOpen, Pause, Play, Radio, RotateCw, Shuffle, SkipBack, SkipForward, Square, Trash2, Volume2, VolumeX, X } from 'lucide';
 import { icon } from '../icons.js';
 import { applyVolume, createPlayer, formats } from './radio-player.js';
 import template from './radio.html?raw';
@@ -13,6 +13,7 @@ export function createRadio(params, panel) {
   const files = el('files'), volume = el('volume'), progress = dialog.querySelector('progress');
   const alert = dialog.querySelector('[role=alert]');
   trigger.prepend(icon(Radio, 18));
+  el('uk').append(' ', icon(ExternalLink, 14));
   for (const [id, glyph] of [['close', X], ['prev', SkipBack], ['next', SkipForward]]) el(id).append(icon(glyph, 19));
   for (const [id, glyph] of [['new', FolderOpen], ['pick', FileAudio], ['mix', Shuffle], ['remove', Trash2]]) el(id).prepend(icon(glyph));
   function playButton(label, glyph) {
