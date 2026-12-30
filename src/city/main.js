@@ -1,6 +1,8 @@
 // The city page. The car, its controls and its numbers come straight from the handling prototype.
 // Drawn at one dot per CSS pixel and enlarged without smoothing: the chunky pixels are part of the look (?dots=2 for sharp).
 // Address options: ?scale=1.2 widens the city, ?models shows the model line-up, ?x=&z=&heading= picks a start, ?fire relights the car whenever it goes out.
+import { gamePosition } from './feedback-data.js';
+import { openFeedback } from './feedback.js';
 import * as THREE from 'three';
 import { contact, driveCar, seatCar } from './contact.js';
 import { createCar, copyCar, roadKmh, STEP } from '../physics.js';
@@ -127,11 +129,20 @@ async function drive() {
     arriving = true;
   };
   const tools = bindDriveTools($, minimap, resize);
+  let feedback;
   const input = createInput({ onDevice() {}, onPress(code) {
-    if (radio.open) return;
+    if (radio.open || feedback?.open) return;
     if (code === 'KeyR') restart();
     tools(code);
   } });
+  $('report').onclick = () => {
+    $('guide').hidePopover();
+    $('controls').focus();
+    input.clear();
+    horns.reset();
+    feedback = openFeedback({ position: gamePosition(car, scale), street: city.solids.street(car.x, car.z) });
+    feedback.addEventListener('close', () => { feedback = null; }, { once: true });
+  };
   $('view').addEventListener('wheel', (e) => { e.preventDefault(); params.camDist = Math.min(20, Math.max(4, params.camDist + e.deltaY * 0.01)); panel.refresh('camDist'); }, { passive: false });
   restart();
   city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
@@ -230,7 +241,7 @@ async function drive() {
     const dt = Math.max(0, (t - last) / 1000); last = t; if (dt > 0) times.push(dt * 1000);
     roads.update(car.x, car.z); const here = city.ready(car.x, car.z); if (arriving && here && roads.ready(car.x, car.z, 400)) { arriving = false; traffic.reset(car, params.traffic); }
     radio.syncVolume();
-    const run = radio.open || gps.typing || jump.moving || !here ? 0 : dt; // Pause for modal controls, teleport and map loading.
+    const run = feedback?.open || radio.open || gps.typing || jump.moving || !here ? 0 : dt; // Pause for modal controls, teleport and map loading.
     updateLive(car, Math.min(run, 0.1));
     controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
     if (run > 0 && dt < .5 && !document.hidden && document.hasFocus()) {

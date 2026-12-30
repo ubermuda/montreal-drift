@@ -1,3 +1,4 @@
+import { openFeedback } from './feedback.js';
 import { startPreview, vehicleFacts } from './vehicle-details.js';
 import { choose } from './choose.js';
 import { dimensions, starter, statuses } from './registry-filters.js';
@@ -6,6 +7,7 @@ const repo = 'https://github.com/ubermuda/montreal-drift';
 const tracker = repo + '/blob/main/docs/landmarks/registry.md';
 const $ = id => document.getElementById(id);
 const dialog = document.querySelector('dialog');
+$('report').onclick = () => openFeedback();
 const number = n => n.toLocaleString('en-CA');
 
 for (const link of document.querySelectorAll('.game')) link.href = import.meta.env.DEV ? './city.html' : './';
@@ -451,6 +453,9 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
         actions.prepend(link(site ? 'Discuss site ↗' : 'Claim on GitHub ↗',repo+'/issues/new?'+new URLSearchParams(issue),'primary'));
       }
     }
+    actions.append(button('Feedback', () => openFeedback({
+      siteId: row.id, name: row.tenant || row.name, address: row.address,
+    })));
     actions.append(button('Copy link',e => copy(e.currentTarget,location.href)));
     body.push(actions,components(row),element('h3','Object contributors'),attribution(row.contributors,'object'),
       element('h3','Sources'),references(row.sources),element('p','Entry ID · '+row.id,'quiet'),

@@ -1,0 +1,34 @@
+<div class="heading">
+  <h2 id="feedback-heading" tabindex="-1">Feedback</h2>
+  <button type="button" data-close aria-label="Close feedback">×</button>
+</div>
+<form autocomplete="off">
+  <fieldset>
+    <legend>What would you like to send?</legend>
+    <label><input type="radio" name="type" value="bug" checked>Report a bug</label>
+    <label><input type="radio" name="type" value="model">Request a model</label>
+  </fieldset>
+  <p data-site hidden></p>
+  <label>Title<input name="title" type="text" required maxlength="120"></label>
+  <label><span data-prompt></span><textarea name="details" required maxlength="2400" rows="4"></textarea></label>
+  <label><span data-place></span><input name="location" type="text" maxlength="200" placeholder="Address, intersection or street segment"></label>
+  <label data-position hidden><input name="include" type="checkbox"><span></span></label>
+  <input name="website" type="text" hidden aria-hidden="true" tabindex="-1">
+  <p>Anonymous and private. Leave out personal information and contact details.</p>
+  <button class="send" type="submit">Review</button>
+</form>
+<div data-review hidden>
+  <strong></strong>
+  <div data-details></div>
+  <p data-context></p>
+  <p>Only this report goes to the Montréal Drift team. Check for personal information before sending.</p>
+  <p role="alert"></p>
+  <div class="buttons">
+    <button type="button" data-edit>Edit</button>
+    <button class="send" type="button" data-send>Send anonymously</button>
+  </div>
+</div>
+<div data-success hidden>
+  <p role="status"></p>
+  <button type="button" class="send" data-close>Done</button>
+</div>

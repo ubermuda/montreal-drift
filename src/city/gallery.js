@@ -1,3 +1,4 @@
+import { openFeedback } from './feedback.js';
 import { choose } from './choose.js';
 import { driveURL } from './drive.js';
 import { PREVIEWS } from './registry.js';
@@ -7,6 +8,7 @@ import { createGalleryRenderer } from './gallery-renderer.js';
 const $ = selector => document.querySelector(selector);
 for (const link of document.querySelectorAll('.game')) link.href = import.meta.env.DEV ? './city.html' : './';
 const search = $('input');
+$('#report').onclick = () => openFeedback();
 const fold = text => text.toLowerCase().normalize('NFD').replaceAll('œ','oe').replace(/[^a-z0-9]/g,'');
 const labels = { inset:'Integrated entrance', isolated:'Preview only', replace:'Station building', addition:'Surface structure' };
 
@@ -55,6 +57,9 @@ async function start() {
     const link = node.querySelector('.open');
     const picture = node.querySelector('.picture');
     link.setAttribute('aria-label', 'Open in 3D · ' + info.name);
+    const report = node.querySelector('.report');
+    report.setAttribute('aria-label', 'Feedback · ' + info.name);
+    report.onclick = () => openFeedback({ siteId: 'model:' + slug, name: info.name, address: info.address });
     const drive = node.querySelector('.drive');
     drive.setAttribute('aria-label', 'Drive there · ' + info.name);
     const views = node.querySelector('.views');

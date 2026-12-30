@@ -38,7 +38,7 @@ export function createInput({ onPress, onDevice }) {
   const key = (...codes) => (codes.some((c) => held.has(c)) ? 1 : 0);
 
   return {
-    cancelHorn,
+    clear, cancelHorn,
     read() {
       const out = {
         horn: tap || held.has('KeyH'),

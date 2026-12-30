@@ -14,7 +14,7 @@
   <a aria-current="page" href="./gallery.html">Gallery</a><a href="./compendium">Compendium</a>
   <a class="game play" href="./">Play ↗</a>
 </nav>
-<header><h1>Model gallery</h1><output>Loading…</output></header>
+<header><h1>Model gallery</h1><output>Loading…</output><button id="report" aria-haspopup="dialog" title="Report a bug or request a model">Feedback</button></header>
 <nav class="filters" aria-label="Filter models">
   <input type="search" aria-label="Search models" placeholder="Search by name or address">
   <div id="kind"></div>
@@ -25,7 +25,7 @@
 <template>
   <article>
     <a class="picture" target="_blank" rel="noopener" tabindex="-1"><img alt=""><span>Rendering…</span></a>
-    <div class="info"><small></small><h2></h2><div class="actions"><div class="views"></div><a class="open" target="_blank" rel="noopener">Open in 3D ↗</a><a class="drive" target="_blank" rel="noopener">Drive there</a></div></div>
+    <div class="info"><small></small><h2></h2><div class="actions"><div class="views"></div><a class="open" target="_blank" rel="noopener">Open in 3D ↗</a><a class="drive" target="_blank" rel="noopener">Drive there</a><button class="report" aria-haspopup="dialog">Feedback</button></div></div>
   </article>
 </template>
 <footer>Studio views use flat ground and a sample wall for integrated entrances. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
