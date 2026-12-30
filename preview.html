@@ -3,34 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Building preview · Montreal Drift</title>
+<title>Model preview · Montréal Drift</title>
 <link rel="icon" href="data:,">
-<style>
-  :root { --cream: #ffeccb; --ink: #1d1636; --hot: #ff9a5a; color-scheme: dark; }
-  body { margin: 0; overflow: hidden; background: #2b2250; color: var(--cream); font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
-  #view { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; cursor: grab; touch-action: none; }
-  #view:active { cursor: grabbing; }
-  #card { position: fixed; left: 16px; top: 16px; width: min(320px, calc(100vw - 64px)); padding: 14px 16px; background: #1d1636e6; border-radius: 10px; }
-  #card a { color: inherit; }
-  #card p { margin: 6px 0 0; } #facts { opacity: .8; }
-  button, #drive { box-sizing: border-box; font: inherit; color: inherit; background: #3a2f66; border: 1px solid #6a5ca0; border-radius: 6px; padding: 5px 9px; }
-  #drive { display: inline-block; text-decoration: none; } button[aria-pressed=true] { background: var(--cream); color: var(--ink); }
-  #row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  :focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
-  #credit { position: fixed; right: 16px; bottom: 10px; max-width: 60vw; text-align: right; font-size: 11px; opacity: .7; }
-</style>
 <link rel="stylesheet" href="/src/city/choose.css">
+<link rel="stylesheet" href="/src/city/gallery.css">
 </head>
-<body>
-<canvas id="view" aria-label="The building in its street"></canvas>
-<div id="card">
+<body class="models preview">
+<nav aria-label="Main" class="links bar">
+  <a class="brand game" href="./"><svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path fill="currentColor" d="M0 22 8 4h7l-8 18zm11 0 8-18h7l-8 18zm11 0 5-11h7l-5 11z"/></svg>Montréal Drift</a>
+  <a id="gallery" href="./gallery.html">Gallery</a>
+  <a class="game play" href="./">Play ↗</a>
+</nav>
+<div class="bar top">
   <div id="pick"></div>
-  <div id="row"><button id="plain" type="button" aria-pressed="false">Before</button><button id="street" type="button" aria-pressed="false">From the street</button><a id="drive">Drive there</a></div>
-  <p id="facts" role="status">Loading the street…</p>
-  <p>Drag to look around, scroll to come closer.</p>
-  <p><a href="./gallery.html">Browse all models</a></p>
+  <button id="details" popovertarget="about" aria-label="Model details and map credits">Info</button>
 </div>
-<div id="credit"></div>
+<canvas id="view" tabindex="0" aria-label="3D model" aria-describedby="help"></canvas>
+<div class="bar bottom">
+  <div id="entrance" hidden></div>
+  <div id="row">
+    <button id="plain" type="button" aria-pressed="false" title="Show the original map">Before</button>
+    <button id="street" type="button" aria-pressed="false" title="View from the street">Street</button>
+    <a id="drive">Drive there</a>
+  </div>
+</div>
+<section id="about" popover aria-label="Model details">
+  <button popovertarget="about" popovertargetaction="hide" aria-label="Close details">×</button>
+  <p id="facts" role="status">Loading the street…</p>
+  <p id="help">Drag or use the arrow keys to look around. In model view, pinch, scroll or use + and − to zoom.</p>
+  <a href="./compendium">Compendium ↗</a>
+  <p id="credit"></p>
+</section>
 <script type="module" src="/src/city/preview.js"></script>
 </body>
 </html>
