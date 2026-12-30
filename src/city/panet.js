@@ -3,12 +3,12 @@ import { Shape, C } from './shape.js';
 import { drape } from './elevation.js';
 import { PROP, UNIT } from './format.js';
 import { addCourt, driveway } from './panet-court.js';
-import { fixtures, beds, joins } from './panet-layout.js';
+import { fixtures, beds, joins, secondaryJoins } from './panet-layout.js';
 import { along, across, position, c, s, nearPanet } from './panet-grade.js';
 
 const owns = (i,x,z) => x>=i.x-125 && x<i.x+125 && z>i.z-125 && z<=i.z+125;
 const types = {tree:PROP.BARE_TREE,street_lamp:PROP.LAMP,fire_hydrant:PROP.HYDRANT};
-const entrances = joins.map(([,x,z,width])=>[along(x,z),across(x,z),width]);
+const entrances = [...joins,...secondaryJoins].map(([,x,z,width])=>[along(x,z),across(x,z),width]);
 const openings = (t,d) => driveway(t,d) || t<10 || t>217 || (d>0 && (Math.abs(t-109)<6 || Math.abs(t-160)<4)) ||
   (d<0 && Math.abs(t-116)<1.8) || entrances.some(([a,b,w])=>b*d>0 && Math.abs(t-a)<w/2+.3);
 

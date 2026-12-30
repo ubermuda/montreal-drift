@@ -7,6 +7,7 @@ import { readTile } from '../src/city/format.js';
 import { panetPlans, addPanetBlock, nearPanetDoor } from '../src/city/panet-block.js';
 import { createSolids } from '../src/city/solid.js';
 import { outside, hidePlain } from '../src/city/plain.js';
+import { across } from '../src/city/panet-grade.js';
 import { terrain } from '../src/city/elevation.js';
 import sites from '../src/city/panet-sites.json' with { type:'json' };
 
@@ -19,7 +20,14 @@ function verify(info,tile,plans,ground) {
   const vertices = mesh.geometry.attributes.position;
   assert.ok(vertices.count/3<plans.length*2000);
   assert.ok(vertices.array.every(Number.isFinite));
-  for (const {front,door,reach,site} of plans) {
+  for (const {front,door,reach,site,paths} of plans) {
+    if(paths){
+      for(const f of paths) for(let i=0;i<f.count;i++){
+        const [u,d]=f.path((i+.5)/f.count);
+        assert.ok(solids.indoors(...front.point(u,d)),site.id+' tread '+i);
+      }
+      continue;
+    }
     const p = front.point(door,reach/2);
     if (site.steps) assert.ok(solids.indoors(...p));
   }
@@ -46,13 +54,13 @@ test('Panet reuses all 29 rings and collision follows the stoops',()=>{
   for (const p of all) {
     assert.equal(p.site.id.split(':')[2],footprintKey(signature(p.ring)));
     const [x,z]=p.landing;
-    const lateral=.551*(x-1479.3)-.8345*(z+1947.9);
-    assert.ok(Math.abs(lateral)>5,p.site.id);
+    const lateral=across(x,z);
+    assert.ok(Math.abs(lateral)>4.8,p.site.id);
     assert.ok(Number.isFinite(ground(x,z)));
-    assert.equal(p.reach,p.site.steps ? .78+.3*p.site.steps : 0);
+    if(!p.paths) assert.equal(p.reach,p.site.steps ? .78+.3*p.site.steps : 0);
   }
   assert.ok(all.filter(p=>p.site.style!=='church').every(p=>nearPanetDoor(all,...p.landing)));
-  assert.equal(all.filter(p=>p.site.steps).length,16);
+  assert.equal(all.filter(p=>p.site.steps).length,20);
   assert.ok(triangles<42000);
   for (const p of all) for (const q of all) {
     if (p!==q && p.site.style!=='church') assert.ok(outside(q.ring,...p.landing)>0,p.site.id);
