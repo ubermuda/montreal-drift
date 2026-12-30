@@ -1,6 +1,9 @@
 // The city's car and what it leaves behind: tyre tracks, powder and lumps of snow.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { STEP } from '../physics.js';
+import { GRAVITY } from './gravity.js';
+import { advanceDebris } from './debris.js';
 import { createPatch } from './glow.js';
 
 const paint = (geo, color) => {
@@ -106,7 +109,8 @@ export function createTracks(scene, height, max = 3000) {
 const jitter = () => Math.random() - 0.5;
 
 /** Powder: soft puffs that swell and fade behind the tyres. */
-export function createSpray(scene, height, max = 420) {
+export function createSpray(scene, height, max = 420, surface = () => height) {
+  const floors = new Array(max);
   const pos = new Float32Array(max * 3); const life = new Float32Array(max); const vel = new Float32Array(max * 3); const size = new Float32Array(max);
   const geo = new THREE.BufferGeometry();
   const attrs = [['position', pos, 3], ['life', life, 1], ['size', size, 1]].map(([n, a, k]) => {
@@ -128,15 +132,24 @@ export function createSpray(scene, height, max = 420) {
     clear() { life.fill(0); next = 0; },
     emit(x, z, vx, vz, big) {
       const i = next; next = (next + 1) % max;
-      pos.set([x + jitter() * 0.4, height(x, z) + 0.2, z + jitter() * 0.4], i * 3); vel.set([vx + jitter() * 2, 0.6 + Math.random() * 1.5, vz + jitter() * 2], i * 3);
+      floors[i] = surface();
+      x += jitter()*.4; z += jitter()*.4;
+      pos.set([x, floors[i](x,z) + 0.2, z], i * 3); vel.set([vx + jitter() * 2, 0.6 + Math.random() * 1.5, vz + jitter() * 2], i * 3);
       life[i] = 1; size[i] = big * (0.7 + Math.random() * 0.6);
     },
     update(dt) {
-      const drag = Math.exp(-dt * 2.5);
+      // Analytic linear drag. Fine powder approaches a terminal settling
+      // speed near 1.4 m/s instead of rising continuously until it fades.
+      const drag = Math.exp(-dt*2.5), travel = (1-drag)/2.5;
+      const vertical = Math.exp(-dt*7), terminal = GRAVITY/7;
       for (let i = 0; i < max; i++) {
         if (life[i] <= 0) continue;
-        life[i] = Math.max(0, life[i] - dt * 1.3); vel[i * 3] *= drag; vel[i * 3 + 2] *= drag;
-        for (let k = 0; k < 3; k++) pos[i * 3 + k] += vel[i * 3 + k] * dt;
+        const k = i*3;
+        pos[k] += vel[k]*travel; pos[k+2] += vel[k+2]*travel;
+        vel[k] *= drag; vel[k+2] *= drag;
+        pos[k+1] += (vel[k+1]+terminal)*(1-vertical)/7-terminal*dt;
+        vel[k+1] = (vel[k+1]+terminal)*vertical-terminal;
+        life[i] = pos[k+1] <= floors[i](pos[k],pos[k+2]) ? 0 : Math.max(0,life[i]-dt*1.3);
       }
       for (const a of attrs) a.needsUpdate = true;
     },
@@ -144,7 +157,7 @@ export function createSpray(scene, height, max = 420) {
 }
 
 /** Lumps of snow kicked up by the tyres: they tumble, bounce once or twice and melt away. */
-export function createChunks(scene, height, max = 90) {
+export function createChunks(scene, height, max = 90, surface = () => height) {
   const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0).scale(1, 0.75, 1.2), new THREE.MeshLambertMaterial({ color: 0xf4f0ff, flatShading: true }), max);
   mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(mesh);
   const list = Array.from({ length: max }, () => ({ life: 0, size: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0 }));
@@ -157,15 +170,26 @@ export function createChunks(scene, height, max = 90) {
       mesh.instanceMatrix.needsUpdate = true; next = 0;
     },
     emit(x, z, vx, vz, y = 0.15) {
-      Object.assign(list[next], { life: 1.4, size: 0.04 + Math.random() ** 2 * 0.11, x, y, z, vx: vx + jitter() * 4, vy: 1.5 + Math.random() * 3, vz: vz + jitter() * 4, spin: jitter() * 16 }); next = (next + 1) % max;
+      const floor = surface();
+      Object.assign(list[next], { surface:floor, life:8, remaining:0, angle:0, settled:false, size: 0.04 + Math.random() ** 2 * 0.11, x, y:floor(x,z)+y, z, vx: vx + jitter() * 4, vy: 1.5 + Math.random() * 3, vz: vz + jitter() * 4, spin: jitter() * 16 }); next = (next + 1) % max;
     },
     update(dt) {
       let moved = false;
       for (let i = 0; i < max; i++) {
         const c = list[i]; if (c.life <= 0) continue;
-        c.life -= dt; c.vy -= 13 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
-        if (c.y < c.size * 0.6) { c.y = c.size * 0.6; c.vy *= -0.35; c.vx *= 0.6; c.vz *= 0.6; c.spin *= 0.5; }
-        o.position.set(c.x, height(c.x, c.z) + c.y, c.z); o.rotation.set(c.life * c.spin, i, c.life * c.spin * 0.7); o.scale.setScalar(c.size * Math.max(0, Math.min(1, c.life * 4))); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); moved = true;
+        c.remaining += dt;
+        while (c.remaining >= STEP-1e-10 && c.life > 0) {
+          c.remaining -= STEP; c.life -= STEP;
+          if (c.settled) continue;
+          c.angle += c.spin*STEP;
+          const supported = advanceDebris(c,STEP,c.size*.86,.32,.55);
+          if (supported) {
+            c.spin *= Math.exp(-12*STEP);
+            c.life = Math.min(c.life,.6);
+            c.settled = !c.vx && !c.vz && !c.vy;
+          }
+        }
+        o.position.set(c.x,c.y,c.z); o.rotation.set(c.angle,i,c.angle*.7); o.scale.setScalar(c.size * Math.max(0, Math.min(1, c.life * 4))); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); moved = true;
       }
       if (moved) mesh.instanceMatrix.needsUpdate = true;
     },

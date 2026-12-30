@@ -263,9 +263,8 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
         if (!o.stale) continue;
         const { many, i, x, z } = drawn.get(o); const still = !solids.moving(o); const a = still ? 1 : alpha; o.stale = !still;
         place.position.set((o.px + (o.x - o.px) * a) / scale - x, (o.py + (o.y - o.py) * a) / scale, (o.pz + (o.z - o.pz) * a) / scale - z);
-        place.position.y += road(x + place.position.x, z + place.position.z);
         place.quaternion.setFromAxisAngle(axis.set(o.dirZ, 0, -o.dirX), o.ptilt + (o.tilt - o.ptilt) * a).multiply(facing.setFromAxisAngle(UP, o.turn));
-        place.scale.setScalar(1); place.updateMatrix(); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
+        place.scale.setScalar(o.size / scale); place.updateMatrix(); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
       }
       place.rotation.set(0, 0, 0); // tiles still loading turn it about y only
     },

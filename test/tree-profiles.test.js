@@ -97,7 +97,7 @@ test('instanced trees survive camera culling, season changes, breakage, reset an
   assert.equal(where.matrix.determinant(),0);
   const pieces = () => root.children.filter(m => m !== mesh && m.visible);
   assert.equal(pieces().length,1);
-  Object.assign(post,{ broken:true,dirX:1,dirZ:0,fx:post.x,fz:post.z,pfx:post.x,pfz:post.z,tilt:.5 });
+  Object.assign(post,{ broken:true,rest:1.24,previousAltitude:3*scale,altitude:3*scale,dirX:1,dirZ:0,fx:post.x,fz:post.z,pfx:post.x,pfz:post.z,tilt:.5 });
   draw(post,where,1,0);
   assert.equal(pieces().length,2);
   for (const m of pieces()) assert.ok(m.instanceMatrix.array.slice(0,16).every(Number.isFinite));
