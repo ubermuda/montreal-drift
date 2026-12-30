@@ -35,7 +35,7 @@ export function createWreckage(root, material, scale, height) {
     const base = height(p.x / scale, p.z / scale);
     const put = (mesh, matrix) => { mesh.setMatrixAt(i, matrix); mesh.instanceMatrix.needsUpdate = true; };
     if (p.broken) {
-      const g = GIVES[p.type]; const mix = (a, b) => a + (b - a) * alpha; const tilt = mix(p.ptilt, p.tilt); const down = Math.min(1, tilt / g.lies);
+      const g = GIVES[p.type]; const mix = (a, b) => a + (b - a) * alpha; const tilt = mix(p.ptilt, p.tilt); const down = Math.min(1, tilt / p.rest);
       let turn = p.turn;
       if (p.type === LAMP) { // the arm rolls flat instead of digging into the road
         const flat = Math.atan2(p.dirX, p.dirZ) - p.turn; turn += (flat - Math.round(flat / Math.PI) * Math.PI) * down * down;
@@ -43,7 +43,7 @@ export function createWreckage(root, material, scale, height) {
       }
       put(many, GONE); worn?.drop(p);
       stump.set(p, pose(p.x / scale, base, p.z / scale, p.turn, 0, 1, 0, s));
-      top.set(p, pose(mix(p.pfx, p.fx) / scale, base + mix(p.pup, p.up) / scale + (g.cut + (g.rests - g.cut) * down) * s, mix(p.pfz, p.fz) / scale, turn, tilt, p.dirX, p.dirZ, s));
+      top.set(p, pose(mix(p.pfx, p.fx) / scale, mix(p.previousAltitude, p.altitude) / scale + (g.cut + (g.rests - g.cut) * down) * s, mix(p.pfz, p.fz) / scale, turn, tilt, p.dirX, p.dirZ, s));
       return;
     }
     stump.drop(p); top.drop(p);

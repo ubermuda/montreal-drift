@@ -362,6 +362,11 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
       if (left < stoppingDistance(c, hardBrake(c) * 0.275) + 9 && !(yielding > 0 && first && ask(c, next, left))) push = Math.min(push, follow(c, left + 0.8, 0, 0.8));
     }
     const block = obstacle(c); if (block) push = Math.min(push, follow(c, block[1], Math.max(-6, -block[0].vx * Math.sin(c.yaw) - block[0].vz * Math.cos(c.yaw)), 1.6));
+    // Reuse the actual brake decision. Never blame a car in front of
+    // the player, a junction queue, a signal or a stopped STM observation.
+    c.blockedByPlayer = block?.[0] === player && block[1] < 8 && gap > block[1] + c.long + (front?.long ?? 0)
+      && !p.turn && !c.asking && !c.granted && left > 14 && yielding === Infinity && limit > 1
+      && (!p.junction?.lights || left > 40 || light(p.junction, axisOf(p.junction, direction(p, true))) === 'green');
     c.push = Math.max(-hardBrake(c), push); c.braking = c.push < -0.8 || (c.speed < 0.3 && c.push < 0.4);
   }
   function roll(c, dt) {

@@ -46,9 +46,12 @@ export function createSky(scene) {
     transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, eye: { value: new THREE.Vector3() }, px: { value: 1 }, rain: { value: 0 } },
     vertexShader: `uniform float t, px, rain; uniform vec3 eye; varying float star, a;
       void main(){
-        vec3 p = position + vec3(sin(t*.7 + position.y)*.6, -t*mix(2.2,14.,rain), t*.5);
+        // Atmospheric particles arrive at terminal velocity, in metres per second.
+        float seed = fract(position.x * 7.31);
+        float fall = mix(mix(.5,1.5,seed),mix(4.,9.,seed),rain);
+        vec3 p = position + vec3(sin(t*.7 + position.y)*.6, -t*fall, t*.5);
         p = mod(p - eye + 30.0, 60.0) - 30.0 + eye;
-        vec4 mv = viewMatrix * vec4(p, 1.0); float seed = fract(position.x * 7.31);
+        vec4 mv = viewMatrix * vec4(p, 1.0);
         star = step(.875, seed); a = mix(.8, .35 + .65 * abs(sin(t * 3.0 + position.z * 9.0)), star);
         gl_PointSize = clamp(px * mix(38.0, 110.0, star) / -mv.z, mix(1.5, 5.0, star) * px, mix(4.0, 11.0, star) * px);
         if (rain > .5) gl_PointSize = clamp(px * 120. / -mv.z, 4.*px, 12.*px);

@@ -9,6 +9,7 @@ import { defaults } from '../params.js';
 import { createInput } from '../input.js';
 import { createRadio } from './radio.js';
 import { createPanel } from '../panel.js';
+import { debrisSurface } from './debris.js';
 import { createCar3D, createTracks, createSpray, createChunks } from './car.js';
 import { pixelText } from './pixeltext.js';
 import { createSeason } from './season.js';
@@ -16,6 +17,8 @@ import { createLiveSettings } from './live.js';
 import { createSky } from './sky.js';
 import { loadCity } from './city.js';
 import { streamRoads } from './stream.js';
+import { createCityAudio } from './audio.js';
+import { createHorns } from './horns.js';
 import { createSirens } from './sirens.js';
 import { createTraffic, KINDS } from './traffic.js';
 import { drawTraffic } from './npc.js';
@@ -80,11 +83,21 @@ async function drive() {
   const season = createSeason(context);
   const updateLive = createLiveSettings({ ...context, season }, panel, setConditions);
   const showTraffic = drawTraffic(scene, traffic, city, scale, params);
-  const sirens = createSirens(params);
+  const audio = createCityAudio(params);
+  const sirens = createSirens(params, audio);
+  const horns = createHorns(params, audio, KINDS);
+  const stopHorns = () => { input.cancelHorn(); horns.reset(); };
   const body = createCar3D(); scene.add(body.group);
   const car = createCar(); const prev = createCar();
   const height = (x, z) => city.bridge.height(car.deck)(x, z);
-  const tracks = createTracks(scene, height); const spray = createSpray(scene, height); const chunks = createChunks(scene, height);
+  const tracks = createTracks(scene, height);
+  const surfaces = new Map();
+  const launchSurface = () => {
+    if (!surfaces.has(car.deck)) surfaces.set(car.deck, debrisSurface(city.bridge,scale,car.deck));
+    return surfaces.get(car.deck);
+  };
+  const spray = createSpray(scene,height,undefined,launchSurface);
+  const chunks = createChunks(scene,height,undefined,launchSurface);
   const geysers = createGeysers(scene, city.street); const heat = createHeat(city.bridge); heat.always = query.has('fire'); const fire = createFire(scene, body, height); const meter = createMeter($('heat'));
   const showSpeed = pixelText($('speed'), 5); const showStreet = pixelText($('street'), 2); pixelText($('unit'), 2)('km/h');
   $('credit').append(` · Map data ${city.map.attribution}`);
@@ -95,6 +108,7 @@ async function drive() {
   const home = { x: num('x', city.spawn.x), z: num('z', city.spawn.z), heading: num('heading', city.spawn.heading) };
   const now = {}; let spin = 0; let puff = 0; let puffs = 0; let named = 0;
   function place({ x, z, heading, deck }) {
+    stopHorns();
     const fresh = { ...createCar(), x, z, heading, deck, travel: heading, camYaw: heading };
     fresh.elevation = city.bridge.height(deck)(x, z); fresh.vy = 0; fresh.airborne = false;
     copyCar(car, fresh); copyCar(prev, fresh);
@@ -201,6 +215,9 @@ async function drive() {
     const run = radio.open || gps.typing || jump.moving || !here ? 0 : dt; // the city waits while an address is typed, and for the map on a slow connection
     updateLive(car, Math.min(run, 0.1));
     controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
+    if (run > 0 && dt < .5 && !document.hidden && document.hasFocus()) {
+      horns.update(controls.horn, car, traffic, Math.min(run, .1));
+    } else stopHorns();
     const unit = traffic.responding;
     sirens(unit, unit && KINDS[unit.kind].name, car, run > 0);
     if (t - shown > 500 && times.length) {

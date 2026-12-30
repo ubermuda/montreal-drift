@@ -8,6 +8,8 @@
 //   spin          turning the wheel did not ask for, in radians/s
 // which the tyres wear off within a moment. Away from any contact they are exactly 0 and the
 // car drives exactly as physics.js says.
+import { GRAVITY } from './gravity.js';
+import { advanceDebris, debrisSurface, restingAngle } from './debris.js';
 import { vehicleStats } from './vehicle-stats.js';
 import { PARKED, parkedStyle } from './civilian.js';
 import { UNIT, PROP } from './format.js';
@@ -105,7 +107,10 @@ export function createSolids(scale = 1, bridge, params = {}) {
   /** A touched car wakes up, unless it had come to rest and was barely touched: two wedged cars would wake each other for ever. */
   function nudge(c) { if (c === me) return; if (settled(c)) { c.stale = true; put(carGrid, c); } else awake.add(c); }
 
-  const upright = { damage: 0, broken: false, lx: 0, lz: 0, plx: 0, plz: 0, toX: 0, toZ: 0, sx: 0, sz: 0, tilt: 0, ptilt: 0, turning: 0, up: 0, pup: 0, vy: 0 };
+  const street = debrisSurface(bridge, scale);
+  const ground = debrisSurface(bridge, scale, 0);
+  const surfaceAt = (x,z) => bridge?.onDeck?.(x/scale,z/scale) ? street : ground;
+  const upright = { fragment: null, damage: 0, broken: false, lx: 0, lz: 0, plx: 0, plz: 0, toX: 0, toZ: 0, sx: 0, sz: 0, tilt: 0, ptilt: 0, turning: 0, up: 0 };
 
   /** A car runs into a lamp or tree. True if it snaps. */
   function strike(p, a, into, nx, nz) {
@@ -126,8 +131,12 @@ export function createSolids(scale = 1, bridge, params = {}) {
       const s = Math.sin(turn * side); const c = Math.cos(turn * side); p.dirX = dx * c - dz * s; p.dirZ = dz * c + dx * s;
       if (![0.3, 0.65, 1].some((k) => indoors(p.x + p.dirX * g.tall * p.size * k, p.z + p.dirZ * g.tall * p.size * k))) break;
     }
-    p.vy = g.pops ?? 0;
-    Object.assign(p, { fx: p.x, fz: p.z, pfx: p.x, pfz: p.z, fvx: a.vx * (torn ? 0.6 : 0.3), fvz: a.vz * (torn ? 0.6 : 0.3) });
+    const surface = surfaceAt(p.x,p.z);
+    const push = torn ? .6 : .3;
+    p.fragment = { x:p.x, z:p.z, y:surface(p.x,p.z), surface, vx:a.vx*push, vz:a.vz*push, vy:g.pops ?? 0 };
+    p.fx = p.pfx = p.x; p.fz = p.pfz = p.z;
+    p.altitude = p.previousAltitude = p.fragment.y;
+    p.rest = g.lies;
     return true;
   }
 
@@ -140,15 +149,28 @@ export function createSolids(scale = 1, bridge, params = {}) {
         if (Math.hypot(p.sx, p.sz) < 0.01 && Math.hypot(p.toX - p.lx, p.toZ - p.lz) < 0.001) { p.lx = p.toX; p.lz = p.toZ; p.sx = p.sz = 0; swaying.delete(p); }
         continue;
       }
-      p.ptilt = p.tilt; p.pup = p.up; p.vy -= FALL * dt; p.up = Math.max(0, p.up + p.vy * dt); p.pfx = p.fx; p.pfz = p.fz;
-      const x = p.fx + p.fvx * dt; const z = p.fz + p.fvz * dt; const v = Math.hypot(p.fvx, p.fvz); const keep = v > 0 ? Math.max(0, v - 9 * dt) / v : 0;
-      if (indoors(x, z)) p.fvx = p.fvz = 0; else { p.fx = x; p.fz = z; p.fvx *= keep; p.fvz *= keep; }
-      if (p.up > 0) { p.tilt = Math.min(g.lies - 0.05, p.tilt + 1.2 * dt); continue; } // tips over in the air, and lands on its side
-      p.turning += (15 / (g.tall * p.size)) * Math.sin(p.tilt) * dt; p.tilt += p.turning * dt;
-      if (p.tilt >= g.lies && p.turning > 0) {
-        p.tilt = g.lies; if (p.turning > 0.7) { falls.push({ type: p.type, x: p.fx, z: p.fz, dirX: p.dirX, dirZ: p.dirZ, tall: g.tall * p.size, power: p.turning }); p.turning *= -0.22; } else p.turning = 0;
+      const piece = p.fragment;
+      p.ptilt = p.tilt; p.pfx = p.fx; p.pfz = p.fz; p.previousAltitude = piece.y;
+      const supported = advanceDebris(piece, dt, 0, .18, .85, indoors);
+      p.fx = piece.x; p.fz = piece.z; p.altitude = piece.y;
+      p.up = piece.y - piece.surface(piece.x,piece.z);
+      if (!supported) {
+        p.tilt = Math.min(g.lies - .05, p.tilt + 1.2 * dt);
+        continue;
       }
-      if (p.turning === 0 && keep === 0) { p.fvx = p.fvz = 0; swaying.delete(p); }
+      const length = g.tall * p.size;
+      p.rest = restingAngle(piece,p.dirX,p.dirZ,length,g.lies);
+      // A uniform rod pivoting around its foot has angular acceleration 3g sin(theta) / 2L.
+      p.turning += 1.5 * GRAVITY / length * Math.sin(p.tilt) * dt;
+      p.tilt += p.turning * dt;
+      if (p.tilt >= p.rest && p.turning > 0) {
+        p.tilt = p.rest;
+        if (p.turning > .7) {
+          falls.push({ type:p.type, x:p.fx, z:p.fz, dirX:p.dirX, dirZ:p.dirZ, tall:length, power:p.turning });
+          p.turning *= -.22;
+        } else p.turning = 0;
+      }
+      if (p.turning === 0 && !piece.vx && !piece.vz) swaying.delete(p);
     }
   }
 
@@ -286,12 +308,15 @@ export function createSolids(scale = 1, bridge, params = {}) {
   }
 
   /** Sends the cones that a car touches flying. Returns how many it really hit. */
-  function knockCones(a) {
+  function knockCones(a, vehicle = a) {
     let count = 0; const s = Math.sin(a.yaw); const c = Math.cos(a.yaw); const near = ROUND + CONE.radius;
     for (let i = cell(a.x - a.reach); i <= cell(a.x + a.reach); i++) for (let j = cell(a.z - a.reach); j <= cell(a.z + a.reach); j++) {
       for (const o of [...(coneGrid.get(key(i, j)) ?? [])]) {
         const dx = o.x - a.x; const dz = o.z - a.z; const l = -dx * s - dz * c; const w = dx * c - dz * s;
-        if (o.y > 0.9 || Math.abs(l) >= a.hl + near || Math.abs(w) >= a.hw + near) continue;
+        if (Math.abs(l) >= a.hl + near || Math.abs(w) >= a.hw + near) continue;
+        const wheels = vehicle.airborne ? vehicle.elevation : bridge?.height?.(vehicle.deck)?.(a.x,a.z);
+        const separation = o.y - (wheels ?? o.surface(a.x,a.z));
+        if (separation > .9 || separation < -1) continue;
         let nl = l - Math.min(a.hl, Math.max(-a.hl, l)); let nw = w - Math.min(a.hw, Math.max(-a.hw, w)); const d = Math.hypot(nl, nw);
         if (d >= near) continue;
         if (d > 1e-6) { nl /= d; nw /= d; } else if (a.hl - Math.abs(l) < a.hw - Math.abs(w)) { nl = Math.sign(l) || 1; nw = 0; } else { nl = 0; nw = Math.sign(w) || 1; }
@@ -317,18 +342,26 @@ export function createSolids(scale = 1, bridge, params = {}) {
   function moveCones(dt) {
     for (const o of flying) {
       Object.assign(o, { px: o.x, py: o.y, pz: o.z, ptilt: o.tilt, stale: true });
-      const x = o.x + o.vx * dt; const z = o.z + o.vz * dt;
-      if (indoors(x, z)) { o.vx *= -0.35; o.vz *= -0.35; } else { o.x = x; o.z = z; }
-      o.vy -= 13 * dt; o.y += o.vy * dt; o.tilt += o.turning * dt;
-      const floor = footing(o.tilt);
-      if (o.y <= floor) {
-        o.y = floor; o.vy = o.vy < -1.5 ? -0.35 * o.vy : 0; const v = Math.hypot(o.vx, o.vz); const keep = v > 0 ? Math.max(0, v - 9 * dt) / v : 0; o.vx *= keep; o.vz *= keep;
-        if (o.tilt !== 0) { // roll on to the nearest way of lying on its side
-          const full = Math.PI * 2; const flat = Math.floor(o.tilt / full) * full; const rest = [flat + CONE.lying, flat + full - CONE.lying].reduce((p, q) => (Math.abs(q - o.tilt) < Math.abs(p - o.tilt) ? q : p));
-          o.turning *= Math.exp(-8 * dt); o.tilt += (rest - o.tilt) * (1 - Math.exp(-10 * dt)); o.y = footing(o.tilt);
-          if (v < 0.05 && Math.abs(rest - o.tilt) < 0.01 && o.vy === 0) { o.tilt = rest; o.y = footing(rest); o.turning = 0; }
+      // Estimated quadratic air resistance on a tumbling, hollow cone.
+      // Integrate dv/dt = -k v² exactly over the horizontal step.
+      const drag = 1 / (1 + .028 * Math.hypot(o.vx,o.vz) * dt);
+      o.vx *= drag; o.vz *= drag;
+      o.tilt += o.turning * dt;
+      const grade = o.tilt ? -restingAngle(o,o.dirX,o.dirZ,CONE.tall*o.size,0) : 0;
+      const radius = footing(o.tilt+grade)*o.size;
+      if (advanceDebris(o, dt, radius, .35, .72, indoors)) {
+        if (o.tilt !== 0) {
+          const full = Math.PI*2, flat = Math.floor(o.tilt/full)*full;
+          const forward = o.tilt-flat < Math.PI;
+          const rest = flat + (forward ? CONE.lying : full-CONE.lying) - grade;
+          o.turning *= Math.exp(-8*dt);
+          o.tilt += (rest-o.tilt)*(1-Math.exp(-10*dt));
+          if (Math.abs(rest-o.tilt) < .01 && Math.abs(o.turning) < .1) {
+            o.tilt = rest; o.turning = 0;
+          }
+          o.y += footing(o.tilt+grade)*o.size - radius;
         }
-        if (o.vx === 0 && o.vz === 0 && o.vy === 0 && o.turning === 0) flying.delete(o);
+        if (!o.vx && !o.vz && !o.vy && !o.turning) flying.delete(o);
       }
       put(coneGrid, o);
     }
@@ -357,7 +390,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
     }
   }
 
-  const stand = (o) => Object.assign(o, { x: o.home.x, y: 0, z: o.home.z, vx: 0, vy: 0, vz: 0, tilt: 0, turning: 0, px: o.home.x, py: 0, pz: o.home.z, ptilt: 0 });
+  const stand = (o) => Object.assign(o, { x: o.home.x, y: o.home.y, z: o.home.z, vx: 0, vy: 0, vz: 0, tilt: 0, turning: 0, px: o.home.x, py: o.home.y, pz: o.home.z, ptilt: 0 });
 
   /** Finishes the car's move, crashing where there is something solid to hit. */
   function crash(car, from, dt, worldScale) {
@@ -416,7 +449,8 @@ export function createSolids(scale = 1, bridge, params = {}) {
           const car = Object.assign(createBody(hl * scale, hw * scale, mass, stats), { x, z, style, yaw: p.turn - Math.PI / 2 });
           car.home = { x, z, yaw: car.yaw }; Object.assign(car, { px: x, pz: z, pyaw: car.yaw, stale: false }); put(carGrid, car); cars.push(car); parked.push(car);
         } else if (p.type === PROP.CONE) {
-          const o = { home: { x, z }, dirX: 1, dirZ: 0, turn: p.turn, stale: false }; stand(o); put(coneGrid, o); cones.push(o); loose.push(o);
+          const surface = surfaceAt(x,z);
+          const o = { home: { x, y:surface(x,z), z }, surface, size:p.scale*scale, dirX: 1, dirZ: 0, turn: p.turn, stale: false }; stand(o); put(coneGrid, o); cones.push(o); loose.push(o);
         } else if (POSTS[p.type]) {
           const [kind, radius] = POSTS[p.type]; const size = p.scale * scale; const o = { x, z, kind, type: p.type, radius: radius * size }; mine('posts', o)(cellAt(cell(x), cell(z)));
           const g = GIVES[p.type]; if (g) { posts.set(p, Object.assign(o, upright, { size, turn: p.turn, at: g.at * p.scale, stale: false })); }
@@ -447,7 +481,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
       crash(car, from, dt, worldScale);
       const unit = worldScale / 3.6; const v = car.speed * unit;
       Object.assign(me, { x: car.x, z: car.z, yaw: car.heading + car.slide, vx: car.pushX - Math.sin(car.travel) * v, vz: car.pushZ - Math.cos(car.travel) * v, w: car.yawRate + car.spin });
-      const hits = knockCones(me); if (!hits) return;
+      const hits = knockCones(me,car); if (!hits) return;
       if (!burning) car.speed *= (1 - (params.coneLoss ?? 1.2) / 100) ** hits;
       worst ??= { kind: 'cone', power: 1, x: car.x + Math.sin(me.yaw) * -2, z: car.z - Math.cos(me.yaw) * 2, nx: 0, nz: 0 };
     },

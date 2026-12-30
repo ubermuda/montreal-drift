@@ -50,6 +50,7 @@ export const PARAMS = {
 
   parkedDensity: ['Traffic', 'Curb parking', 1, 0, 1, 0.05, 'Share of available curb spaces used. Reload the page to apply.'],
   trafficSpeed: ['Traffic', 'Cruising speed', 1, 0.5, 1.25, 0.05, 'Multiplier for moving traffic. Drivers still brake for obstacles and turns.'],
+  hornVolume: ['Traffic', 'Horn volume', 40, 0, 100, 5, 'Hold H or the left face button (X / Square). Zero mutes all horns. Sirens have their own volume.'],
   trafficGap: ['Traffic', 'Queue spacing', 2.2, 1.5, 6, 0.1, 'Metres between stopped vehicles in the same lane.'],
 
   civilianVariety: ['Fleet', 'Civilian variety', 1, 0, 1, 0.05, 'Mix in hatchbacks, wagons, crossovers, pickups, minivans and delivery vans. Zero keeps the original moving car types. Press R to refresh.'],
