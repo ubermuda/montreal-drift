@@ -171,3 +171,23 @@ export function drawTraffic(scene, traffic, city, scale = 1, params = {}) {
     if (time > due || time < due - 1) { due = time + 0.2; lights(x, z); }
   };
 }
+
+// One stationary instance keeps the same paint mask as moving traffic.
+// The caller owns the mesh, its lamps and their rendering resources.
+export function createTrafficModel(name) {
+  const kind = KINDS.find(k => k.name === name);
+  if (!kind) throw new RangeError(`Unknown vehicle: ${name}`);
+  const { make, paints, lamps: [up, side], front = kind.hl } = MODELS[name];
+  const body = new THREE.InstancedMesh(mergeGeometries(make()), propMaterial(), 1);
+  body.setColorAt(0, new THREE.Color(paints?.[0] ?? WHITE));
+  const lens = new THREE.BoxGeometry(.06, .16, .36);
+  for (const [x, color] of [[front, 0xffe6b0], [-kind.hl, 0xe03840]]) {
+    const material = new THREE.MeshBasicMaterial({ color });
+    for (const z of [-side, side]) {
+      const lamp = new THREE.Mesh(lens, material);
+      lamp.position.set(x, up, z);
+      body.add(lamp);
+    }
+  }
+  return body;
+}
