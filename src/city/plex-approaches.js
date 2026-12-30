@@ -5,17 +5,21 @@ import { Shape, C } from './shape.js';
 import { UNIT } from './format.js';
 import { toWorld } from './plain.js';
 import berri from '../../buildings/triplex-berri/building.json' with { type: 'json' };
+import drolet from '../../buildings/quadruplex-drolet/building.json' with { type: 'json' };
 
 const iron = 0x32293e;
 const terrace = 0x695064;
-const sites = new Map([['-1_8.tile', [berri, drawBerri]]]);
+const sites = new Map([
+  ['-1_8.tile', [berri, drawBerri]],
+  ['-1_7.tile', [drolet, drawDrolet]],
+]);
 
-function rail(s, a, b, count, height = 0.94) {
+function rail(s, a, b, count, height = 0.94, colour = iron) {
   const top = ([x,y,z]) => [x,y+height,z];
-  s.bar(top(a),top(b),0.036,iron);
+  s.bar(top(a),top(b),0.036,colour);
   for (let i=0; i<=count; i++) {
     const p = a.map((v,k) => v+(b[k]-v)*i/count);
-    s.bar(p,top(p),i === 0 || i === count ? 0.033 : 0.019,iron);
+    s.bar(p,top(p),i === 0 || i === count ? 0.033 : 0.019,colour);
   }
 }
 
@@ -73,26 +77,80 @@ function drawBerri(s, base, block) {
   block.ring([[-9.45,0.15],[-9.45,1.42],[-4.15,1.42],[-4.15,3.73],[-3.06,3.73],[-3,0.54]]);
   s.box(-5.88,-4.25,-0.12,0.15,1.42,1.74,C.wood);
   block(-5.88,-4.25,1.42,1.74);
+  s.bar([-4.15,-0.06,1.42],[-4.15,upper,1.42],0.05,iron);
+  s.bar([-9.45,base(-9.45,1.42),1.42],[-9.45,0.35,1.42],0.078,iron);
+  spiral(s,block,-9.45,1.42,0.99,[0.35,deck,upper],iron);
+}
+
+function spiral(s,block,cx,cz,radius,[low,deck,upper],colour) {
   // Each three-quarter turn connects to the same corner of the gallery.
-  const cx = -9.45, cz = 1.42, radius = 0.99;
   const point = (a,r) => [cx+r*Math.cos(a),cz+r*Math.sin(a)];
   const pole = (a,y) => { const [x,z] = point(a,radius); return [x,y,z]; };
-  s.bar([cx,base(cx,cz),cz],[cx,upper+0.98,cz],0.078,iron);
-  for (const [from,to] of [[0.35,deck],[deck,upper]]) {
+  s.bar([cx,low,cz],[cx,upper+0.98,cz],0.078,colour);
+  for (const [from,to] of [[low,deck],[deck,upper]]) {
     const count = 18;
     for (let i=0; i<count; i++) {
       const a = i*1.5*Math.PI/count, b = (i+1)*1.5*Math.PI/count;
       const y = from+(to-from)*(i+1)/count;
-      s.prism([point(a,0.065),point(a,radius),point(b,radius),point(b,0.065)],y-0.09,y,iron);
+      s.prism([point(a,0.065),point(a,radius),point(b,radius),point(b,0.065)],y-0.09,y,colour);
       const start = pole(a,y);
-      s.bar(start,pole(a,y+0.94-(to-from)/count),0.025,iron);
-      s.bar(pole(a,y+0.94-(to-from)/count),pole(b,y+0.94),0.038,iron);
+      s.bar(start,pole(a,y+0.94-(to-from)/count),0.025,colour);
+      s.bar(pole(a,y+0.94-(to-from)/count),pole(b,y+0.94),0.038,colour);
     }
-    s.bar(pole(1.5*Math.PI,to),pole(1.5*Math.PI,to+0.94),0.03,iron);
+    s.bar(pole(1.5*Math.PI,to),pole(1.5*Math.PI,to+0.94),0.03,colour);
   }
   // Octagonal collision follows the outer stringer without blocking the open corners.
   block.ring(Array.from({length:8},(_,i) => point(-i*Math.PI/4,radius)));
-  s.bar([-4.15,-0.06,1.42],[-4.15,upper,1.42],0.05,iron);
+}
+
+// The front flight runs across the narrow setback. At the back, a straight
+// flight from the parking court hands off to the white spiral on floor one.
+function drawDrolet(s, base, block) {
+  const levels = [2.13,5.42,8.98];
+  const paint = C.trim;
+  for (const y of levels) {
+    s.box(5.9,7.18,y-0.16,y,-2.45,0.26,iron);
+    rail(s,[7.18,y,-2.45],[7.18,y,0.26],7);
+    rail(s,[5.9,y,-2.45],[7.18,y,-2.45],3);
+    if (y !== levels[0]) rail(s,[5.9,y,0.26],[7.18,y,0.26],3);
+
+    s.box(-7.21,-5.87,y-0.16,y,-2.94,2.65,iron);
+    s.box(-8.16,-7.21,y-0.16,y,-0.6,0.35,paint);
+    rail(s,[-7.21,y,-2.94],[-7.21,y,y === levels[0] ? -1.77 : -0.6],5);
+    rail(s,[-7.21,y,0.35],[-7.21,y,2.65],6);
+    for (const z of [-2.94,2.65]) rail(s,[-7.21,y,z],[-5.9,y,z],3);
+  }
+  for (const z of [-2.4,0.22]) {
+    s.bar([7.12,base(7.12,z),z],[7.12,2.13,z],0.064,iron);
+    block(7.05,7.19,z-0.07,z+0.07);
+  }
+  for (const z of [-2.9,2.61]) {
+    s.bar([-7.14,base(-7.14,z),z],[-7.14,8.98,z],0.064,iron);
+    block(-7.21,-7.07,z-0.07,z+0.07);
+  }
+
+  const count = 11;
+  const frontLow = base(6.56,2.68), rearLow = base(-9.63,-1.18);
+  for (let i=0; i<count; i++) {
+    const z = 2.68-i*0.22, x = -9.63+i*0.22;
+    const a = frontLow+(2.13-frontLow)*(i+1)/count;
+    const b = rearLow+(2.13-rearLow)*(i+1)/count;
+    s.box(6.05,7.12,a-0.09,a,z-0.22,z,iron);
+    s.box(x,x+0.22,b-0.09,b,-1.76,-0.66,paint);
+  }
+  for (const x of [6.05,7.12]) {
+    const a = [x,frontLow,2.68], b = [x,2.13,0.26];
+    s.bar(a,b,0.07,iron);
+    rail(s,a,b,8);
+  }
+  for (const z of [-1.76,-0.66]) {
+    const a = [-9.63,rearLow,z], b = [-7.21,2.13,z];
+    s.bar(a,b,0.07,paint);
+    rail(s,a,b,8,0.94,paint);
+  }
+  block(6.02,7.16,0.26,2.68);
+  block(-9.66,-7.18,-1.78,-0.63);
+  spiral(s,block,-8.16,0.35,0.95,levels,paint);
 }
 
 export function addPlexApproach(group, tile, ground, solids, material) {
