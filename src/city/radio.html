@@ -1,0 +1,43 @@
+<button id="radio-open" aria-haspopup="dialog" aria-keyshortcuts="J" aria-label="Open radio">
+  <svg width="18" height="16" viewBox="0 0 18 16" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M1 6v4m4-8v12M9 4v8m4-12v16m4-10v4"/></svg>
+  <span>Radio</span><kbd>J</kbd>
+</button>
+<dialog id="radio" aria-labelledby="radio-title">
+  <header><strong id="radio-title">Local radio</strong><button id="radio-close" aria-label="Close radio" autofocus>×</button></header>
+  <section id="radio-player" hidden>
+    <div class="line">
+      <select id="radio-stations" aria-label="Station"></select>
+      <button id="radio-new">+ New</button>
+    </div>
+    <div class="display">
+      <small id="radio-state"></small>
+      <strong id="radio-title-track" aria-live="polite"></strong>
+      <progress value="0" max="1" aria-label="Track progress"></progress>
+    </div>
+    <div class="line transport">
+      <button id="radio-prev" aria-label="Previous track" title="Previous track ([)">|◀</button>
+      <button id="radio-play" class="primary" aria-keyshortcuts="K">Play</button>
+      <button id="radio-next" aria-label="Next track" title="Next track (])">▶|</button>
+    </div>
+    <div class="line">
+      <button id="radio-mute">Mute</button>
+      <input type="range" id="radio-volume" aria-label="Radio volume" min="0" max="100">
+      <output for="radio-volume"></output>
+    </div>
+    <div class="line">
+      <select id="radio-tracks" aria-label="Play track"></select>
+      <button id="radio-mix" aria-pressed="false">Shuffle</button>
+    </div>
+    <button id="radio-remove">Remove station</button>
+    <small class="shortcuts">K play / pause · [ ] skip · J close</small>
+  </section>
+  <section id="radio-add">
+    <div class="display"><small>ON THIS DEVICE</small><strong>Make a station</strong></div>
+    <label for="radio-name">Station name or genre</label>
+    <input type="text" id="radio-name" maxlength="48" autocomplete="off" spellcheck="false" placeholder="e.g. Late night jazz">
+    <input type="file" hidden multiple id="radio-files">
+    <div class="line"><button id="radio-cancel">Cancel</button><button id="radio-pick" class="primary">Choose audio files</button></div>
+    <p>Select one or more tracks per station. Files stay on this device. Reloading clears your stations.</p>
+  </section>
+  <div role="alert"></div>
+</dialog>
