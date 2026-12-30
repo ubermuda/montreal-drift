@@ -362,13 +362,13 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     }
     if (row.category === 'Railway tracks') {
       const coverage = {
-        'In game':'At least part of this track appears in the game. Gaps are possible.',
+        'In game':'The game includes this line in its surface track layer. Gaps are possible.',
         Absent:'The track is mapped but omitted from the game.',
         Unknown:'Rendering coverage has not been confirmed.',
       };
       body.push(element('p',['About '+number(Math.round(source.metres))+' m mapped',
         source.layer != null && 'Map layer '+source.layer].filter(Boolean).join(' · ')),
-        element('p',coverage[row.presence]+' The map layer describes relative order, not elevation.','quiet'));
+        element('p',coverage[row.presence]+' Map layers indicate stacking order. Layer 0 is the default.','quiet'));
     }
     if (row.category === 'Cycling segments') {
       const season = source.winter === null ? 'Four-season status unknown' :

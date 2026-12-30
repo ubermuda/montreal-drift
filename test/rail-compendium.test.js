@@ -55,3 +55,31 @@ test('broken rail data cannot remove other outdoor entries or establish coverage
   assert.ok(result.unavailable.includes('rail:'));
   assert.match(result.notes[0],/rail-inventory/);
 });
+
+test('the bundled railway supplement keeps mapped lines searchable without the renderer', async () => {
+  const { loadRailTracks } = await import('../src/city/rail-tracks.js');
+  const tracks = await loadRailTracks();
+  const loader = { './rail-inventory.js':() => import('../src/city/rail-inventory.js') };
+  const { rows,notes } = await loadOutdoorInventory({
+    ...loader, './rail-presence.js':async () => { throw Error('unavailable'); },
+  });
+  assert.deepEqual(notes,[]);
+  assert.ok(tracks.length > 0);
+  assert.equal(rows.length,tracks.length);
+  assert.ok(rows.every(r => r.sources.some(s => s.includes('ODbL')) && r.presence === 'Unknown'));
+  const data = prepare(rows);
+  for (const [q,match] of [
+    ['VIA Rail', t => t.operator.includes('VIA Rail')],
+    ['REM', t => t.name === 'REM'],
+    ['STM', t => t.operator.includes('Société de transport de Montréal')],
+  ]) {
+    assert.deepEqual(results(data,{q}).map(r=>r.provenance.trackId),tracks.filter(match).map(t=>t.id));
+  }
+  const eligible = t => !t.bridge && !t.tunnel && t.layer===0;
+  const coverage = await loadOutdoorInventory({
+    ...loader, './rail-presence.js':async () => ({railPresence:t => eligible(t) ? 'In game' : 'Unknown'}),
+  });
+  assert.deepEqual(coverage.notes,[]);
+  assert.deepEqual(coverage.rows.filter(r=>r.presence==='In game').map(r=>r.provenance.trackId),
+    tracks.filter(eligible).map(t=>t.id));
+});
