@@ -13,12 +13,14 @@ import { splitBanks, bankMaterial } from './banks.js';
 import { createHalos, haloMaterial, poolMaterial } from './glow.js';
 import { createSurface } from './surface.js';
 import { sidewalkRuns } from './sidewalks.js';
+import { applyFurniture, loadFurniture } from './furniture-tiles.js';
 import { createParking } from './parking.js';
 import parkingUrl from './parking.json?url';
 import { createSolids } from './solid.js';
 import { createStream } from './stream.js';
 import { createWreckage } from './wrecks.js';
 import { tumble } from './npc.js';
+import { addPlexApproach } from './plex-approaches.js';
 import { createStairs } from './stairs.js';
 import { createLandmarks } from './landmarks.js';
 import { createBixi } from './bixi.js';
@@ -64,16 +66,18 @@ const around = (see) => { const near = Math.max(1000, see + 300); return { fetch
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes, furniture] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
     fetch(bridgesUrl).then((r) => r.json()),
     fetch(facadeUrl).then((r) => r.arrayBuffer()).then(readFacades).catch(() => () => undefined),
+    loadFurniture(),
   ]);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
   map.attribution += ' · Bus stop clearances derived from STM (CC BY 4.0)';
   map.attribution += ' · Property roll: Ville de Montréal (CC BY 4.0)';
+  if (furniture) map.attribution += ' · Public trees: Ville de Montréal (CC BY 4.0)';
   const parking = createParking(clearances, parkedDensity);
   const ground = terrain(new Uint16Array(grid));
   const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
@@ -120,6 +124,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   function build(info, buffer) {
     const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
     const geo = new THREE.BufferGeometry();
+    applyFurniture(tile, info, furniture);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
     const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
@@ -138,6 +143,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     for (const p of heads) p.y += road(info.x + p.x, info.z + p.z);
     const shining = [...heads, ...beacons(tile.verts).map((p) => ({ ...p, y: p.y + ground(info.x + p.x, info.z + p.z) }))];
     const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
+    if (!plain) addPlexApproach(group, info, ground, solids, props);
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
     for (const r of runs) sidewalks.add(r);
