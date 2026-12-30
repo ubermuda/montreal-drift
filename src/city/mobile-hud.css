@@ -3,22 +3,103 @@
   opacity: 0;
 }
 
-/* Join the attribution to the minimap, keeping full sources one tap away. */
-.city.touch.driving #map:not(.big) {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+@media (orientation: portrait), (height > 510px) {
+  /* Join the attribution to the minimap, keeping full sources one tap away. */
+  .city.touch.driving #map:not(.big) {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .city.touch.driving #sources {
+    left: var(--left);
+    right: auto;
+    bottom: calc(var(--lift) + var(--mini) + 50px);
+    width: var(--mini);
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+    font-size: 10px;
+    padding: 4px 0;
+    min-height: 24px;
+  }
+  @media (max-width: 369px), (max-height: 434px) {
+    .city.touch.driving #sources { font-size: 0; }
+    .city.touch.driving #sources::before { content: '© OSM'; font-size: 11px; }
+  }
 }
-.city.touch.driving #sources {
-  left: var(--left);
-  right: auto;
-  bottom: calc(var(--lift) + var(--mini) + 50px);
-  width: var(--mini);
-  border-radius: var(--ui-radius) var(--ui-radius) 0 0;
-  font-size: 10px;
-  padding: 4px 0;
-  min-height: 24px;
+
+/* Landscape phones keep the same top row while stopped, moving or opening
+   the menu. Equal gutters keep the street centred even on a notched screen. */
+@media (orientation: landscape) and (max-height: 510px) {
+  .city.touch {
+    --hud-top: max(var(--edge), env(safe-area-inset-top));
+    --hud-gutter: calc(max(var(--left), var(--right)) + var(--mini) + 8px);
+  }
+  .city.touch #map:not(.big) {
+    left: var(--left);
+    top: var(--hud-top);
+    bottom: auto;
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+  }
+  .city.touch #street:not(:empty) {
+    top: var(--hud-top);
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    display: block;
+    max-width: calc(100% - 2 * var(--hud-gutter));
+    white-space: nowrap;
+  }
+  .city.touch #sources {
+    top: calc(var(--hud-top) + var(--mini));
+    left: var(--left);
+    right: auto;
+    bottom: auto;
+    width: var(--mini);
+    min-height: 26px;
+    padding: 4px 0;
+    font-size: 0;
+    border-radius: 0 0 var(--ui-radius) var(--ui-radius);
+  }
+  .city.touch #sources::before { content: '© OSM'; font-size: 11px; }
+  .city.touch #map.big {
+    --size: min(100dvh - var(--hud-top) - var(--bottom) - 100px, (100vw - var(--left) - var(--right)) / var(--shape));
+    left: var(--left);
+    top: calc(var(--hud-top) + 52px);
+    bottom: auto;
+  }
+  .city.touch #map.big ~ #sources {
+    top: var(--hud-top);
+    border-radius: var(--ui-radius);
+  }
+  .city.touch .rate { bottom: var(--lift); }
+  .city.touch:has(#drive-menu[aria-expanded=true]) :is(#gps-sign, #touch-status) {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .city.touch :is(#gps-sign, #touch-status) {
+    top: calc(var(--hud-top) + 54px);
+    max-width: min(330px, 100vw - 2 * var(--hud-gutter));
+  }
 }
-@media (max-width: 369px), (max-height: 434px) {
-  .city.touch.driving #sources { font-size: 0; }
-  .city.touch.driving #sources::before { content: '© OSM'; font-size: 11px; }
+
+/* Keep canvas layout dimensions final at the instant the minimap measures
+   itself. Animate the painted surface only, never the projection. */
+@media (prefers-reduced-motion: no-preference) {
+  .city #map.big { animation: map-open .18s ease-out; }
+  .city #map:not(.big) { animation: map-return .16s ease-out; }
+  .city #street:not(:empty) { animation: hud-enter .16s ease-out; }
+  .city.touch :is(#heat, .rate, #gps-sign, #perf) {
+    transition: opacity .16s, translate .16s ease-out, visibility .16s;
+  }
+  .city.touch.driving :is(#heat, .rate, #perf) { translate: 0 5px; }
+  .city.touch.driving #gps-sign { translate: 0 -5px; }
 }
+@media (prefers-reduced-motion: no-preference) and (orientation: portrait),
+       (prefers-reduced-motion: no-preference) and (height > 510px) {
+  .city.touch #drive-nav { transition: opacity .16s, translate .16s ease-out, visibility .16s; }
+  .city.touch.driving #drive-nav { translate: 0 -6px; }
+  .city.touch.driving #drive-nav * { pointer-events: none; }
+  .city.touch #sources { animation: hud-enter .16s ease-out; }
+  .city.touch.driving #sources { animation: map-return .16s ease-out; }
+}
+@keyframes hud-enter { from { opacity: 0; translate: 0 -4px; } }
+@keyframes map-open { from { opacity: .5; scale: .94; } }
+@keyframes map-return { from { opacity: .5; scale: .97; } }
