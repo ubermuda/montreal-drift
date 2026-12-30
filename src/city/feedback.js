@@ -45,6 +45,8 @@ function bugPresets(fields) {
 // Only draft text survives closing the dialog. Reopening freezes fresh evidence.
 const drafts = new Map();
 export function openFeedback(context) {
+  // A fast reopen can interrupt the previous dialog's exit transition.
+  document.querySelector('#feedback[inert]')?.remove();
   const key = context.siteId || context.page;
   const dialog = document.createElement('dialog');
   dialog.id = 'feedback';
@@ -162,7 +164,11 @@ function setup(dialog, context, key) {
   dialog.onkeydown = e => e.stopPropagation();
   for (const button of dialog.querySelectorAll('[data-close]')) button.onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
-    dialog.remove();
+    dialog.inert = true;
+    const fading = dialog.getAnimations().find(a => a.transitionProperty === 'opacity');
+    const remove = () => dialog.remove();
+    if (fading) fading.finished.then(remove, remove);
+    else remove();
     if (success.hidden) remember();
     if (saved.bug || saved.model) drafts.set(key, saved);
     else drafts.delete(key);
