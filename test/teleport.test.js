@@ -138,3 +138,27 @@ test('a shoreline landing avoids the edge clamp and faces into playable tiles', 
   const p = await g.resolveTeleport({ x: 98, z: -20 });
   assert.ok(p.x <= 97 && p.heading > 0);
 });
+
+test('Compendium starts on open grass, falls back from a blocked bank and avoids railway tracks', async () => {
+  const { startDrive } = await import('../src/city/drive-arrival.js');
+  const g = game(2);
+  const messages = [];
+  const gps = { notice:(...args)=>messages.push(args) };
+  const drive = (name, approach='') => startDrive(new URLSearchParams({drive:'10,3',place:name,approach}),g,gps);
+  const trip = drive('Park');
+  assert.equal(g.moving,true);
+  await trip;
+  assert.equal(g.moving,false);
+  assert.deepEqual(g.placed[0], {x:20,z:6,heading:-Math.PI/2,deck:0});
+  await drive('Railway','road');
+  assert.equal(g.placed[1].z,-40);
+  g.city.solids.canLand = ({z}) => z < 0;
+  await drive('Bank');
+  assert.deepEqual(g.placed[2],g.placed[1]);
+  assert.match(messages.at(-1)[1],/23 m/);
+  g.roads.prepare = async () => { throw Error('offline'); };
+  await drive('Offline');
+  assert.equal(g.placed.length,3);
+  assert.equal(messages.at(-1)[0],'Trip cancelled');
+  assert.equal(g.moving,false);
+});
