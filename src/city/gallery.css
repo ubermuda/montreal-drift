@@ -48,11 +48,13 @@
 .models .brand { color: var(--cream); font-size: 16px; letter-spacing: -.03em; gap: 5px }
 .models .links .play { background: #ffffff0d; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px }
 .models .links a:hover { color: var(--accent) }
-.gallery header { gap: 12px; margin-top: 22px }
+.gallery header { gap: 12px; margin-top: 22px; padding-bottom: 5px }
+.gallery header .repo { margin-left: auto; padding-block: 8px; color: var(--accent); }
+.gallery header .repo:hover { text-decoration: underline; }
 .gallery h1 { margin: 0; font-size: clamp(21px, 2vw, 28px); letter-spacing: -.03em; font-weight: 620 }
 .gallery input::placeholder, .gallery :is(output, small, footer, .picture span) { color: var(--muted) }
 .gallery .filters {
-  position: sticky; top: 0; z-index: 1; padding: 14px 0 18px; background: var(--ink);
+  position: sticky; top: 0; z-index: 1; padding: 9px 0 18px; background: var(--ink);
   display: grid; grid-template-columns: minmax(0, 1fr) 180px 160px; gap: 10px;
 }
 .gallery .filters label { position: relative; min-width: 0 }
@@ -84,7 +86,7 @@
 @media (max-width: 720px) {
   .models .links { font-size: 13px; column-gap: 12px }
   .models .links { min-height: 54px }
-  .gallery .filters { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; padding: 10px 0 14px }
+  .gallery .filters { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; padding: 5px 0 14px }
   .gallery .filters label { grid-column: 1/-1 }
   .gallery header { margin-top: 12px }
   .gallery article { scroll-margin-top: 125px }
@@ -127,6 +129,7 @@
   .preview .bottom { bottom: max(74px, calc(env(safe-area-inset-bottom) + 64px)) }
 }
 @media (max-width: 365px) {
+  .gallery header { gap: 6px; font-size: 12px }
   .models .links { column-gap: 8px }
   .preview #row > * { padding-inline: 7px }
   .preview #row button svg { display: none }
