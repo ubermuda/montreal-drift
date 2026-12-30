@@ -2,6 +2,7 @@
 // A refresh requires an explicit full map directory with matching manifest.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { applyFurniture } from '../src/city/furniture-tiles.js';
 import { readTile } from '../src/city/format.js';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { Group } from 'three';
@@ -23,6 +24,7 @@ const read = file => JSON.parse(readFileSync('src/city/'+file));
 const rows = await loadCycleNetwork();
 const ground = terrain(new Uint16Array(readFileSync('src/city/montreal.bin').buffer));
 const bridge = createCrossings(ground,1,read('bridges.json'));
+const furniture = read('pilot-furniture-tiles.json');
 const parking = createParking(read('parking.json'));
 const candidates = indexCycles(rows);
 const central = new Set(), present = new Set();
@@ -35,6 +37,7 @@ for (const info of map.tiles) {
   if (!edges) continue;
   const data = readFileSync(join(outer ? root : 'public/city',info.file));
   const tile = readTile(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));
+  applyFurniture(tile,info,furniture);
   parking(tile,info.x,info.z);
   reserveCycleLanes(edges,tile,info);
   const solids = createSolids();
