@@ -1,0 +1,24 @@
+.city.touch.driving :is(#drive-nav, #heat, .rate, #gps-sign, #perf) {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* Join the attribution to the minimap, keeping full sources one tap away. */
+.city.touch.driving #map:not(.big) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.city.touch.driving #sources {
+  left: var(--left);
+  right: auto;
+  bottom: calc(var(--lift) + var(--mini) + 50px);
+  width: var(--mini);
+  border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+  font-size: 10px;
+  padding: 4px 0;
+  min-height: 24px;
+}
+@media (max-width: 369px), (max-height: 434px) {
+  .city.touch.driving #sources { font-size: 0; }
+  .city.touch.driving #sources::before { content: '© OSM'; font-size: 11px; }
+}

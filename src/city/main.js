@@ -1,5 +1,7 @@
 import { createTouchControls } from './touch.js';
 import './touch.css';
+import { createMobileHud } from './mobile-hud.js';
+import './mobile-hud.css';
 import { t as tr, onLanguageChange } from '../i18n.js';
 // The city page. The car, its controls and its numbers come straight from the handling prototype.
 // Drawn at one dot per CSS pixel and enlarged without smoothing: the chunky pixels are part of the look (?dots=2 for sharp).
@@ -186,12 +188,11 @@ async function drive() {
   city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
   const gps = createGps({ resolveTeleport, teleport, cancelTeleport: jump.cancel, scene, scale, height: city.street, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
 
+  const overlayOpen = () => feedback?.open || radio.open || gps.typing || jump.moving || minimap.open ||
+    !$('panel').hidden || $('guide').matches(':popover-open') || $('attribution').matches(':popover-open');
   const touch = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches
-    ? createTouchControls({
-      dismiss: welcome.dismiss,
-      blocked: () => feedback?.open || radio.open || gps.typing || jump.moving || minimap.open ||
-        !$('panel').hidden || $('guide').matches(':popover-open') || $('attribution').matches(':popover-open'),
-    }) : null;
+    ? createTouchControls({ dismiss: welcome.dismiss, blocked: overlayOpen }) : null;
+  const mobileHud = touch && createMobileHud($('view'), overlayOpen);
   startDrive(query, jump, gps);
   let controls = input.read();
   const tick = () => {
@@ -266,6 +267,7 @@ async function drive() {
     setView(params.view, camera); city.update(camera.position.x, camera.position.z, params.view, car.x, car.z); updateSky(time, camera, now, renderer.getPixelRatio()); render();
     gps.update(now.x, now.z, yaw, dt, time);
     minimap.update(now.x, now.z, yaw);
+    mobileHud?.update(kmh, time);
     const rounded = Math.round(kmh);
     if (rounded !== shownSpeed) { shownSpeed = rounded; speed.textContent = rounded; }
     if (time - named > 0.25) {
