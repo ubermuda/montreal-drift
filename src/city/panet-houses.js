@@ -305,16 +305,23 @@ function ivy(s,t,p,h) {
     face([edge(a,-1),edge(a,1),edge(b,1),edge(b,-1)],0x48313b);
   }
   function leaves(u,y,d,i,j){
-    const r=.21+.32*chance(seed,i,j);
-    const shrink=.52+.43*chance(u,y,seed);
     const origin=at(x(u),y,d);
-    const tip=at(x(u+.09),y-.11,d+.15);
-    const points=[[-1,.21],[-.45,.41],[.05,.94],[.36,.45],[.98,.23],[-.08,-1.21]]
-      .map(([a,b],k)=>at(x(u+r*a),y+r*b,d+.06*chance(i,k,j)));
+    const angle=chance(u,y,seed)*Math.PI*2;
+    const palette=[0x547542,0x39543d,0x456a43,0x334839,0x728647,0x566739];
+    // Fold six blades around each stem. The common base keeps the shrinking
+    // leaves attached in snow without a second seasonal mesh or texture.
     for(let k=0;k<6;k++){
-      const colour=[0x547542,0x39543d,0x456a43,0x334839][(k+j+i)%4];
-      s.face([points[k],points[(k+1)%6],tip],[p.front.nx,0,p.front.nz],colour,0,
-        ([a,b,c])=>[a-origin[0],b-origin[1],-1-shrink,c-origin[2]]);
+      const a=angle+1.047*k+.54*chance(i,j,k);
+      const length=.18+.24*chance(u+k,seed,y), width=.072+.062*chance(k,y,u);
+      const depth=.04+.12*chance(seed,k,i);
+      const point=(f,b,r)=>at(x(u+f*length*Math.cos(a)-b*width*Math.sin(a)),
+        y+f*(length*Math.sin(a)-.09)+b*width*Math.cos(a),d+r*depth);
+      const tip=point(1,.04,1),shrink=.55+.43*chance(u,k,y);
+      for(const side of [-1,1]){
+        const colour=palette[(k+j+i+side)%palette.length];
+        s.face([origin,point(.43,side,side<0?.08:.67),tip],[p.front.nx,0,p.front.nz],colour,0,
+          ([a,b,c])=>[a-origin[0],b-origin[1],-1-shrink,c-origin[2]]);
+      }
     }
   }
   for(const [j,root] of [.32,2.4,4.9,6.97].entries()){
