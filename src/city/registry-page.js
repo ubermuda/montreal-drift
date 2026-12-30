@@ -107,7 +107,8 @@ function init({summary:{counts,categories,models,areas},notes}) {
     const filters = {};
     for (const [key,[,...values]] of Object.entries(dimensions)) filters[key] = valid(key,new Set(values));
     return { ...filters, q:params.get('q') || '', status:valid('status',statusButtons), area:valid('area',new Set(areas)),
-      category:valid('category',categories), page:Math.max(1,parseInt(params.get('page'),10)||1), id:params.get('id') || '' };
+      category:valid('category',categories), page:Math.max(1,parseInt(params.get('page'),10)||1), id:params.get('id') || '',
+      component:params.get('id') ? params.get('component') || '' : '' };
   }
   function save(method) {
     const params = new URLSearchParams();
@@ -200,7 +201,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
     h.id = 'title';
     $('details').replaceChildren(h,...children);
     dialog.showModal();
-    dialog.scrollTop = 0;
+    $('details').scrollTop = 0;
   }
   function attribution(people, scope) {
     const list = element('dl','','credits');
@@ -243,15 +244,36 @@ function init({summary:{counts,categories,models,areas},notes}) {
     if (!row.components?.length) parts.append(element('p','No components assessed yet.','quiet'));
     for (const part of row.components || []) {
       const article = element('article');
+      article.dataset.component = part.id;
+      const share = button('Copy component link',e => {
+        const url = new URL(location.href);
+        url.searchParams.set('component',part.id);
+        copy(e.currentTarget,url.href);
+      });
+      const footer = element('div','','part-links');
+      footer.append(element('small','Component ID · '+part.id),share);
       const tag = element('span',part.confidence,'confidence');
       tag.dataset.confidence = part.confidence;
       const title = element('div','','line');
       title.append(element('h4',part.name),tag);
       article.append(title,element('p','Fidelity · '+part.fidelity,'quiet'),references(part.evidence),
-        attribution(part.contributors,'component'),element('small','Component ID · '+part.id));
+        attribution(part.contributors,'component'),footer);
       parts.append(article);
     }
     return parts;
+  }
+  function dateText(value) {
+    const date = new Date(value);
+    return isNaN(date) ? String(value) : date.toLocaleDateString('en-CA',{dateStyle:'medium',timeZone:'UTC'});
+  }
+  function stationInfo(row) {
+    const source = row.provenance;
+    const station = element('section','','station');
+    const season = Array.isArray(source.season) ? source.season.map(dateText).join(' – ') : source.season;
+    station.append(element('h3','BIXI · Station '+source.short_name),
+      element('p',[season,source.capacity+' docks reported'].filter(Boolean).join(' · ')),
+      element('p','Snapshot · '+dateText(source.observed)+' · '+source.bikes+' bikes reported. Availability and service may have changed.','quiet'));
+    return station;
   }
   function details(row) {
     const body = [element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')),assessment(row)];
@@ -259,12 +281,11 @@ function init({summary:{counts,categories,models,areas},notes}) {
     if (row.tenant) {
       if (row.tenant!==row.name) body.push(element('p','In-game sign · '+row.name));
       body.push(element('p',[row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
-        source?.snapshot && 'Map record · '+source.snapshot].filter(Boolean).join(' · ')));
+        source?.snapshot && 'Map snapshot · '+dateText(source.snapshot)].filter(Boolean).join(' · ')));
       body.push(element('p','Mapped business. Current occupancy and entrance location need verification.','quiet'));
     }
     if (source?.station_id != null) {
-      body.push(element('p','Station '+source.short_name+' · '+source.capacity+' docks reported · '+source.season),
-        element('p','BIXI snapshot · '+source.observed+'. Availability and service may have changed.','quiet'));
+      body.push(stationInfo(row));
     }
     if (row.status!=='In game' && row.status!=='Preview only') body.push(element('p',statuses[row.status][1]));
     if (row.x !== null && row.z !== null && !row.address.startsWith('x ')) {
@@ -302,6 +323,13 @@ function init({summary:{counts,categories,models,areas},notes}) {
       link('Contribution guide ↗',document.querySelector('.guide').href));
     dialog.dataset.entry = row.id;
     modal(row.tenant || row.name,...body);
+    if (state.component) {
+      const target = [...dialog.querySelectorAll('[data-component]')].find(node => node.dataset.component===state.component);
+      if (target) {
+        target.classList.add('selected');
+        target.scrollIntoView({block:'nearest'});
+      } else $('details').prepend(element('p','The linked component is unavailable. Showing its object.','notice'));
+    }
   }
   $('about').onclick = () => {
     delete dialog.dataset.entry;
@@ -313,7 +341,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
   };
   function dismiss() {
     // Clear the ID before a new search can issue a request with the old selection.
-    if (state.id) { state.id = ''; save('replaceState'); }
+    if (state.id) { state.id = state.component = ''; save('replaceState'); }
     dialog.close();
   }
   dialog.querySelector('.close').onclick = dismiss;

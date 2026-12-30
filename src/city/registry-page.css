@@ -177,3 +177,8 @@ dialog dd { margin:0 }
   .facts dd,.facts .badge { margin:0 }
   .parts .line { flex-wrap:wrap; gap:6px }
 }
+.parts .selected { border-color:var(--accent) }
+.part-links { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:4px }
+.part-links button { color:var(--accent); font-size:13px; padding:6px 0 }
+.station { padding:14px; background:var(--base); border-radius:10px }
+.station h3,.station p { margin:4px 0 }
