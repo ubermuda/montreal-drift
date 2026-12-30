@@ -4,6 +4,7 @@ import { align } from './elevation.js';
 import * as THREE from 'three';
 import { createFollower, spot } from './route.js';
 import { pixelText } from './pixeltext.js';
+import { createPicker } from './gps-picker.js';
 import './gps.css';
 
 const MINT = 0x4dff9e;
@@ -56,7 +57,7 @@ function createMarks(scene, scale, height) {
 }
 
 /** after: a promise to wait for before loading, so that the city comes first. credit: where to name the source of the addresses. more: places that are not in gps.json, [name, kind, x, z]. */
-export function createGps({ scene, scale = 1, height, minimap, after, credit, more = [] }) {
+export function createGps({ scene, scale = 1, height, minimap, after, credit, more = [], resolveTeleport, teleport, cancelTeleport }) {
   const ask = createWorker(); const marks = createMarks(scene, scale, height); const car = { x: 0, z: 0, fx: 0, fz: -1 };
   let names = []; let loading = null; let to = null; let way = null; let follow = null; let busy = false; let asked = -9; let clock = 0; let trip = 0; let doneAt = Infinity;
   const load = () => (loading ??= ask({ load: new URL(`${import.meta.env.BASE_URL}city/gps.json`, location.href).href, more }).then((r) => { names = r.names; credit?.append(` · ${r.attribution}`); return true; }));
@@ -65,8 +66,22 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   // --- The search box
   const input = el('input', { type: 'text', autocomplete: 'off', spellcheck: false, placeholder: 'Address, street or place' }); const list = el('ul', { id: 'gps-list' }); const note = el('p');
   for (const [k, v] of Object.entries({ role: 'combobox', 'aria-label': 'Where to?', 'aria-controls': 'gps-list', 'aria-autocomplete': 'list', 'aria-expanded': 'false', autocorrect: 'off', autocapitalize: 'off' })) input.setAttribute(k, v);
-  list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Places found'); note.setAttribute('role', 'status');
-  const stop = el('button', { id: 'gps-stop', type: 'button', textContent: 'Stop guiding me' }); const box = el('div', { id: 'gps-find', hidden: true }, input, list, note, stop);
+  input.setAttribute('aria-haspopup','grid');
+  list.setAttribute('role','grid'); list.setAttribute('aria-label','Places found'); note.setAttribute('role','status');
+  const action = (text, onclick) => el('button',{type:'button',textContent:text,onclick});
+  const stop = action('Stop guiding me', () => { finish(); close(); }); stop.id = 'gps-stop';
+  const map = action('Pick on map', () => picker.open());
+  const header = el('div',{className:'gps-bar'},el('strong',{},'Where to?'),map,action('Close',()=>close()));
+  const search = el('section',{},header,input,list,note,stop);
+  const box = el('dialog',{id:'gps-find',hidden:true},search);
+  box.setAttribute('aria-label','GPS');
+  const picker = resolveTeleport && teleport && createPicker({
+    box, search, input, minimap, car, resolveTeleport, teleport, cancelTeleport, go, close,
+    roads: async roads => { await load(); return ask({ roads }); },
+    arrived: () => { finish(); close(); },
+  });
+  map.hidden = !picker;
+  box.oncancel = e => { e.preventDefault(); close(); };
   const button = el('button', { id: 'gps-open', type: 'button' }, el('kbd', { textContent: 'G' }), 'GPS'); const hint = el('span', {}, button);
   document.getElementById('keys').append(hint);
   let items = []; let chosen = 0; let turn = 0; let enter = false; // enter: pressed before the answers to the last letters came
@@ -74,20 +89,42 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   function pick(i) { chosen = i; [...list.children].forEach((li, n) => { li.setAttribute('aria-selected', String(n === i)); if (n === i) li.scrollIntoView({ block: 'nearest' }); }); if (items.length) input.setAttribute('aria-activedescendant', `gps-${i}`); else input.removeAttribute('aria-activedescendant'); }
   function fill(found) {
     items = found; input.setAttribute('aria-expanded', String(!!found.length));
-    list.replaceChildren(...found.map((r, i) => { const li = el('li', { id: `gps-${i}` }, el('b', { textContent: r.label }), el('small', { textContent: r.note }), el('span', { textContent: metres(r.away) })); li.setAttribute('role', 'option'); li.onpointermove = () => { if (chosen !== i) pick(i); }; li.onclick = () => go(r); return li; }));
+    list.replaceChildren(...found.map((r, i) => {
+      const route = action('', () => go(r));
+      route.append(el('b',{},r.label), el('small',{},r.note+' · '+metres(r.away)), el('span',{},'Navigate'));
+      const cell = button => {
+        const node = el('div',{},button); node.setAttribute('role','gridcell'); return node;
+      };
+      const li = el('li',{id:'gps-'+i},cell(route));
+      li.setAttribute('role','row');
+      if (picker) {
+        const jump = action('Teleport', () => picker.open(r));
+        jump.setAttribute('aria-label','Teleport to '+r.label);
+        li.append(cell(jump));
+      }
+      li.onpointermove = e => { if (e.pointerType === 'mouse' && chosen !== i) pick(i); };
+      li.addEventListener('focusin', () => pick(i));
+      return li;
+    }));
     pick(0);
   }
   async function look() {
-    const mine = ++turn; const query = input.value; enter = false; if (!query.trim()) { fill([]); note.textContent = 'For example: 1455 Peel, or Place Ville Marie'; return; }
+    const mine = ++turn; const query = input.value; enter = false; fill([]); if (!query.trim()) { note.textContent = 'For example: 1455 Peel, or Place Ville Marie'; return; }
     try {
       if (!names.length) { note.textContent = 'Loading addresses…'; await load(); }
       const found = await ask({ search: { query, x: car.x, z: car.z } }); if (mine !== turn || box.hidden) return;
       fill(found); note.textContent = found.length ? '' : /^\s*\d+\s*$/.test(query) ? 'Now the street name' : 'Nothing by that name on this map';
-      if (enter && found.length) go(found[0]);
+      if (!search.hidden && enter && found.length) go(found[0]);
     } catch { if (mine === turn) { fill([]); note.textContent = 'The address list could not be loaded'; loading = null; } }
   }
-  const open = () => { minimap.close(); box.hidden = false; stop.hidden = !to; input.value = ''; input.focus(); look(); };
-  const close = () => { if (box.hidden) return; box.hidden = true; turn++; input.blur(); stop.blur(); };
+  function open() {
+    minimap.close(); box.hidden = false; stop.hidden = !to;
+    input.value = ''; box.showModal(); input.focus(); look();
+  }
+  function close() {
+    if (box.hidden || (picker?.moving && !cancelTeleport)) return;
+    turn++; picker?.leave(); box.close(); box.hidden = true;
+  }
   let opening = false; // G is still down from opening the box
   addEventListener('keydown', (e) => {
     if (e.code !== 'KeyG' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || !box.hidden || e.target.matches?.('input[type=text], textarea')) return;
@@ -98,7 +135,7 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   box.addEventListener('keydown', (e) => {
     e.stopPropagation(); if (e.isComposing) return;
     if (opening && e.repeat && e.code === 'KeyG') { e.preventDefault(); return; }
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     if (e.target !== input) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (items.length) pick((chosen + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length); }
     if (e.key === 'Enter') { e.preventDefault(); if (fresh() && items[chosen]) go(items[chosen]); else enter = true; }
@@ -106,8 +143,11 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   let answered = ''; const fresh = () => answered === input.value;
   input.oninput = () => { const v = input.value; look().then(() => { if (v === input.value) answered = v; }); };
   button.onclick = () => { button.blur(); if (box.hidden) open(); else close(); };
-  addEventListener('pointerdown', (e) => { if (!box.hidden && !box.contains(e.target) && !button.contains(e.target)) close(); });
-  stop.onclick = () => { finish(); close(); };
+  box.addEventListener('pointerdown', e => {
+    if (e.target !== box) return;
+    const rect = box.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) close();
+  });
 
   // --- The sign
   const icon = el('div', { className: 'turn' }); const lines = [el('div', { className: 'line' }), el('div', { className: 'line' })]; const foot = el('small'); const sign = el('div', { id: 'gps-sign', hidden: true }, icon, el('div', {}, ...lines), foot);
