@@ -3,7 +3,7 @@
 Drift a small car through the whole island of Montreal, at dusk, in the snow. It runs in the browser:
 **[play it](https://montreal-drift.pages.dev)** (touchscreen, keyboard or gamepad).
 
-On a phone or tablet, hold **Gas** or **Brake** and add **Drift** in a turn. Tap **Tilt** with the phone held steady, allow orientation access if prompted, then tilt left or right. Switch tilt off and back on to centre it again. You can always drag sideways on the road to steer. The game processes orientation on your device.
+On a phone or tablet, steer with the arrows and hold **Gas** or **Brake**. Slide your thumb from Gas onto **Drift** to keep accelerating through a drift. Slide back for gas alone. Tap the road to show menus. For optional tilt steering, open **Controls** and tap **Enable tilt steering** with the phone held steady. Allow motion access if prompted. Arrows override tilt while held. Toggle tilt off and back on to centre it again. The game processes orientation on your device.
 
 Montreal Drift is heavily inspired by **[Toronto Drift](https://torontodrift.gg)**: the idea, the snowy dusk and the way the car drives.
 Go and play it. Our code, models and art are our own, and the people behind Toronto Drift are not involved in this project.

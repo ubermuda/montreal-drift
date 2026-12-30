@@ -1,5 +1,5 @@
 import { t, onLanguageChange } from '../i18n.js';
-import { ChevronDown, ChevronUp, Smartphone, Wind } from 'lucide';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Smartphone, Wind } from 'lucide';
 import { icon } from '../icons.js';
 
 // Project gravity onto the screen's horizontal axis. The game's positive
@@ -19,46 +19,57 @@ export function steering(delta) {
 
 export function createTouchControls({ dismiss, blocked }) {
   const root = document.getElementById('touch-drive');
-  const view = document.getElementById('view');
+  const guide = document.getElementById('guide');
   const status = document.getElementById('touch-status');
   const toggle = document.getElementById('tilt');
   document.body.classList.add('touch');
   root.hidden = false;
   const held = new Map();
+  const pads = Object.fromEntries([...root.querySelectorAll('[data-drive]')].map(el => [el.dataset.drive, el]));
   const pedals = [
+    ['left', 'Steer left', 'Tourner à gauche', ArrowLeft],
+    ['right', 'Steer right', 'Tourner à droite', ArrowRight],
     ['drift', 'Drift', 'Déraper', Wind],
     ['brake', 'Brake', 'Freiner', ChevronDown],
     ['throttle', 'Gas', 'Accélérer', ChevronUp],
   ];
-  let mode = 'drag', neutral = null, target = 0, turn = 0;
-  let drag = null, dragStart = 0, distance = 0, timeout;
+  let mode = 'buttons', neutral = null, target = 0, turn = 0;
+  let timeout, notice;
   function render() {
     for (const [action, en, fr, glyph] of pedals) {
-      root.querySelector('[data-drive=' + action + ']').replaceChildren(icon(glyph, 22), t(en,fr));
+      const arrow = action === 'left' || action === 'right';
+      pads[action].setAttribute('aria-label', t(en,fr));
+      pads[action].replaceChildren(icon(glyph, arrow ? 27 : 22), arrow ? '' : t(en,fr));
     }
     const active = mode === 'tilt';
-    const label = active ? t('Tilt on', 'Incliné') : t('Tilt', 'Incliner');
+    const label = active ? t('Disable tilt steering', 'Désactiver l’inclinaison') : t('Enable tilt steering', 'Activer l’inclinaison');
     toggle.replaceChildren(icon(Smartphone, 17), label);
     toggle.setAttribute('aria-pressed',String(active));
     toggle.disabled = mode === 'pending';
-    status.textContent = mode === 'pending' ? t('Hold still…','Ne bouge pas…')
-      : mode === 'denied' ? t('Drag instead.','Glisse plutôt.')
-      : active ? '' : t('Drag to steer','Glisse pour tourner');
+    status.textContent = mode === 'pending' ? t('Hold still…','Garde l’appareil immobile…')
+      : mode === 'denied' ? t('Tilt unavailable. Use the arrows.', 'Inclinaison indisponible. Utilise les flèches.')
+      : active ? t('Tilt steering on', 'Inclinaison activée') : '';
+    clearTimeout(notice);
+    if (mode !== 'pending') notice = setTimeout(() => { status.textContent = ''; }, 3000);
   }
   onLanguageChange(render);
   render();
 
+  // Each finger owns its action until released. Gas can also hold Drift
+  // so turning and drifting together only take two thumbs.
   function sync() {
-    for (const control of root.querySelectorAll('[data-drive]')) {
-      const pressed = [...held.values()].includes(control.dataset.drive);
-      control.classList.toggle('held', pressed);
+    const pressed = new Set(held.values());
+    if (pressed.has('gasDrift')) {
+      pressed.add('throttle');
+      pressed.add('drift');
     }
+    for (const [action, pad] of Object.entries(pads)) pad.classList.toggle('held', pressed.has(action));
   }
   function clear() {
-    held.clear(); drag = null; distance = target = turn = 0;
+    held.clear(); target = turn = 0;
     sync();
   }
-  function stop(next = 'drag') {
+  function stop(next = 'buttons') {
     window.removeEventListener('deviceorientation', sample);
     clearTimeout(timeout);
     mode = next;
@@ -72,9 +83,6 @@ export function createTouchControls({ dismiss, blocked }) {
     if (neutral === null) {
       neutral = angle;
       clearTimeout(timeout);
-      // A pedal pressed before permission was granted may still own the
-      // drag gesture. Keep accelerating or braking, but let tilt steer.
-      if (held.has(drag)) { drag = null; distance = 0; }
       mode = 'tilt';
       render();
     }
@@ -86,6 +94,7 @@ export function createTouchControls({ dismiss, blocked }) {
   }
   toggle.onclick = async () => {
     dismiss();
+    guide.hidePopover();
     if (blocked()) return;
     if (mode === 'tilt') return stop();
     const sensor = window.DeviceOrientationEvent;
@@ -128,45 +137,50 @@ export function createTouchControls({ dismiss, blocked }) {
   if (screen.orientation?.addEventListener) screen.orientation.addEventListener('change', rotate);
   else window.addEventListener('orientationchange', rotate);
 
-  for (const pad of [view, ...root.querySelectorAll('[data-drive]')]) {
+  for (const [action, pad] of Object.entries(pads)) {
     pad.addEventListener('contextmenu', e => e.preventDefault());
     pad.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' || blocked()) return;
       dismiss();
       pad.setPointerCapture(e.pointerId);
-      if (pad !== view) { held.set(e.pointerId, pad.dataset.drive); sync(); }
-      if (pad === view || (drag === null && mode !== 'tilt')) {
-        drag = e.pointerId; dragStart = e.clientX; distance = 0;
-      }
+      held.set(e.pointerId, action);
+      sync();
     });
-    pad.addEventListener('pointermove', e => {
-      if (drag === e.pointerId) distance = steering((dragStart - e.clientX) / 2.5);
-    });
-    const release = e => {
-      if (drag === e.pointerId) { drag = null; distance = turn = 0; }
-      if (held.delete(e.pointerId)) sync();
-    };
+    const release = e => { if (held.delete(e.pointerId)) sync(); };
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, release);
   }
+  pads.throttle.addEventListener('pointermove', e => {
+    const action = held.get(e.pointerId);
+    if (!action) return;
+    // Pointer capture keeps the gas pedal as the event target. Check
+    // which pedal is actually under the thumb, ignoring gaps between them.
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drive]');
+    if (over === pads.drift && action === 'throttle') held.set(e.pointerId, 'gasDrift');
+    else if (over === pads.throttle && action === 'gasDrift') held.set(e.pointerId, 'throttle');
+    else return;
+    sync();
+  });
 
   return {
     clear,
     apply(out, dt) {
       if (blocked()) {
-        if (held.size || drag !== null || turn || target) clear();
+        if (held.size || turn || target) clear();
         return out;
       }
+      let left = false, right = false;
       for (const action of held.values()) {
-        if (action === 'drift') out.drift = true;
-        else out[action] = 1;
+        if (action === 'left') left = true;
+        if (action === 'right') right = true;
+        if (action === 'brake') out.brake = 1;
+        if (action === 'throttle' || action === 'gasDrift') out.throttle = 1;
+        if (action === 'drift' || action === 'gasDrift') out.drift = true;
       }
-      // Device orientation may only fire on change. Keep a steady turn
-      // until another reading, a neutral reset, or an explicit cancellation.
-      // Only a deliberate swipe overrides tilt, never a resting finger.
-      const aim = distance || target;
-      turn += (aim - turn) * (1 - Math.exp(-dt / .055));
+      // Keep filtering the last sensor reading under a manual override.
+      turn += (target - turn) * (1 - Math.exp(-dt / .055));
       if (Math.abs(turn) < .001) turn = 0;
-      if (turn) out.steer = Math.max(-1, Math.min(1, out.steer + turn));
+      const steer = left || right ? Number(left) - Number(right) : turn;
+      if (steer) out.steer = Math.max(-1, Math.min(1, out.steer + steer));
       return out;
     },
   };
