@@ -469,6 +469,23 @@ export function createSolids(scale = 1, bridge, params = {}) {
       for (const p of hurt) Object.assign(p, upright, { stale: true });
       awake.clear(); flying.clear(); shoved.clear(); swaying.clear(); falls = []; worst = null; // hurt empties once redrawn
     },
+    // A reset restores broken posts and puts every parked car and cone back
+    // at home. Moving traffic is re-seeded around the new player afterwards.
+    canLand({ x, z, deck }) {
+      const above = bridge?.raised({ x, z, deck });
+      if (!above && indoors(x, z)) return false;
+      const r = REACH + 0.2;
+      const near = (p, radius) => Math.hypot(p.x - x, p.z - z) < r + radius;
+      const range = r + 3 * scale;
+      for (let i = cell(x - range); i <= cell(x + range); i++) for (let j = cell(z - range); j <= cell(z + range); j++) {
+        const c = grid.get(key(i, j)); if (!c) continue;
+        for (const p of c.posts) if (near(p, p.radius) && above === bridge?.raised(p)) return false;
+        if (!above) for (const w of c.walls) if (distance(x, z, w.x, w.z, w.bx, w.bz) < r) return false;
+      }
+      for (const c of cars) if (near(c.home, c.reach) && above === bridge?.raised(c.home)) return false;
+      for (const o of cones) if (near(o.home, scale)) return false;
+      return true;
+    },
     indoors,
     /** Moving traffic (traffic.js) steers its own cars. join() adds one, or tells where it is now; from the first touch until it lies still, moving() is true and it slides like a parked car. */
     join(c) { longest = Math.max(longest, c.reach); put(carGrid, c); knockCones(c); },
