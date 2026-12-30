@@ -1,5 +1,6 @@
 import { applyVolume, createPlayer, formats } from './radio-player.js';
 import template from './radio.html?raw';
+import './city-dialog.css';
 import './radio.css';
 
 export function createRadio(params, panel) {
@@ -102,7 +103,6 @@ export function createRadio(params, panel) {
   };
   el('close').onclick = () => dialog.close();
   dialog.onclose = () => {
-    trigger.blur();
     addStation(!player.station);
   };
   dialog.onclick = event => {
