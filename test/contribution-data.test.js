@@ -88,7 +88,7 @@ test('a footprint query selects exactly its ring or fails closed', async () => {
 
 test('claims survive row reordering and new models retire their own exact footprints', () => {
   const id = 'fp:0_0:test';
-  const mini = { ...input, entries:[],stores:[],buildings:'header',outdoors:'header',
+  const mini = { ...input, records:[], entries:[],stores:[],buildings:'header',outdoors:'header',
     index:{header:{links:{},coverage:{},labels:[],roads:[],counts:{sites:1,tiles:1}},tiles:['["0_0",["test",5,3,-1,0]]']},
     claims:'ID\tOwner\n'+id+'\tme\n', bridges:{groups:[]} };
   const [row] = assembleRegistry(mini).rows;

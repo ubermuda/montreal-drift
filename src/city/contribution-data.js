@@ -3,6 +3,7 @@ import { PREVIEWS } from './registry.js';
 import { catalog } from './catalog.js';
 import { STOREFRONTS } from './brands.js';
 import { assembleRegistry, decodeIndex } from './contribution-rows.js';
+import { optionalInventory } from './compendium.js';
 import buildings from '../../docs/landmarks/buildings.tsv?raw';
 import outdoors from '../../docs/landmarks/outdoors.tsv?raw';
 import claims from '../../docs/landmarks/claims.tsv?raw';
@@ -21,10 +22,13 @@ async function footprints() {
 
 export async function loadRegistry() {
   const city = import.meta.env.BASE_URL+'city/';
-  const [map,bridges,index] = await Promise.all([
+  const [map,bridges,index,extra] = await Promise.all([
     get(city+'map.json').then(r=>r.json()),
     get(new URL('./bridges.json',import.meta.url)).then(r=>r.json()),
-    footprints()
+    footprints(),
+    optionalInventory(import.meta.glob('./*-inventory.js'))
   ]);
-  return assembleRegistry({ entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index });
+  const data = assembleRegistry({ entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index, inventory:extra.inventory });
+  data.notes.push(...extra.notes);
+  return data;
 }

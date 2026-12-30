@@ -1,6 +1,9 @@
 // Registry only. This module also runs in Node without Vite, WebGL or the network.
 import { outside, worldOutlines } from './plain.js';
 
+import { footprint, leadDetails, linkSources, mapDetails, modelDetails, applyContributions, mergeInventory } from './compendium.js';
+import contributions from '../../docs/landmarks/components.json' with { type: 'json' };
+
 function nearest(labels, x, z) {
   if (x == null || z == null) return '';
   let name = '', best = Infinity;
@@ -28,7 +31,7 @@ function lead(fields, category) {
   const gps = source.split(';').find(id=>/^G-?\d+,-?\d+$/.test(id));
   const coord = /^x (-?\d+), z (-?\d+)$/.exec(address);
   const [x,z] = gps ? gps.slice(1).split(',').map(Number) : coord ? [+coord[1],+coord[2]] : [null,null];
-  return { id:'lead:'+source.split(';')[0], name, category, status, area, address, query, slug, owner, x,z };
+  return { id:'lead:'+source.split(';')[0], name, category, status, area, address, query, slug, owner, x,z, ...leadDetails(source) };
 }
 
 // Replacement footprints in the frozen map were matched by actual triangles.
@@ -52,17 +55,18 @@ function replacements(entries, coverage) {
   return { covered, centres };
 }
 
-export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index }) {
+export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index, inventory = [], records = contributions }) {
   const { header, tiles } = index;
   const { covered, centres } = replacements(entries,header.coverage);
   const models = new Map();
   const rows = [], leads = new Map(), byAddress = new Map(), byFootprint = new Map();
   const areaFor = (x,z) => nearest(map.labels,x,z);
-  for (const {info,slug,kind} of entries) {
+  for (const entry of entries) {
+    const {info,slug,kind} = entry;
     const {name,x,z} = info;
     const status = info.mode==='isolated' ? 'Preview only' : 'In game';
     models.set(slug,{id:'model:'+slug,name,category:kind,status,area:areaFor(x,z),
-      address:info.address || '',query:'',slug,owner:info.author || '',x,z});
+      address:info.address || '',query:'',slug,owner:info.author || '',x,z,...modelDetails(entry)});
   }
   const landmarks = entries.filter(e=>e.landmark?.ring.length)
     .map(e=>({model:models.get(e.slug),ring:worldOutlines(e.info)[0]}));
@@ -71,6 +75,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
       const row = lead(fields,category);
       const model = models.get(row.slug);
       if (model) {
+        linkSources(model, row);
         if (!model.address) model.address = row.address;
         if (row.area) model.area = row.area;
         continue;
@@ -84,6 +89,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
         const host = landmarks.find(l=>outside(l.ring,row.x,row.z)<0);
         if (host) {
           leads.delete(row.id);
+          linkSources(host.model, row);
           if (!host.model.name.includes(row.name)) host.model.name += ' · '+row.name;
           continue;
         }
@@ -114,6 +120,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
         for (const item of linked || []) {
           leads.delete(item.id);
           const model = models.get(slug);
+          linkSources(model, item);
           if (!model.name.includes(item.name)) model.name += ' · '+item.name;
         }
         continue;
@@ -123,9 +130,9 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
       const address = street ? values[i+4]+' '+street : '';
       const area = areaFor(x,z);
       const row = {id,name:address || 'Building · '+id,category:'Footprints',status:'Ready',area,
-        address:address || 'x '+x+', z '+z,query:id,slug:'',owner:'',x,z};
+        address:address || 'x '+x+', z '+z,query:id,slug:'',owner:'',x,z,...footprint};
       if (linked) {
-        for (const item of linked) leads.delete(item.id);
+        for (const item of linked) { leads.delete(item.id); linkSources(row, item); }
         const main = linked.find(l=>l.status==='Claimed') || linked.find(l=>l.status==='Ready') || linked[0];
         row.name = linked.map(l=>l.name).join(' · ');
         row.address = address || main.address;
@@ -146,6 +153,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     if (!row) continue;
     // Preserve the lead's historical name. An address alone does not verify it.
     leads.delete(item.id);
+    linkSources(row, item);
     if (row.name === row.address) row.name = item.name;
     else row.name += ' · '+item.name;
     if (item.status==='Claimed') { row.status = 'Claimed'; row.owner = item.owner; }
@@ -155,9 +163,11 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   for (const row of ordinary) rows.push(row);
 
   function add(id,name,category,status,x,z,address='') {
-    rows.push({id,name,category,status,area:areaFor(x,z),address,query:'',slug:'',owner:'',x,z});
+    rows.push({id,name,category,status,area:areaFor(x,z),address,query:'',slug:'',owner:'',x,z,...mapDetails(id)});
+    return rows.at(-1);
   }
-  for (const store of stores) add('store:'+store.id,store.name,'Storefronts','In game',store.x,store.z,store.address);
+  const shops = stores.map(store => add('store:'+store.id,store.name,'Storefronts','In game',store.x,store.z,store.address));
+  mergeInventory(rows, shops, inventory, areaFor);
   for (const [name,x,z] of header.roads) {
     if (name==='Pont Jacques-Cartier') continue;
     add('street:'+name,name,'Streets','Site',x,z);
@@ -171,6 +181,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     add('crossing:'+id,name || 'Crossing · '+id,'Crossings','Site',x,z);
   }
 
+  applyContributions(rows, records);
   const pending = new Map();
   for (const [id,owner] of lines(claims)) {
     if (!owner?.trim() || pending.has(id)) throw Error('Invalid claim '+id);
@@ -186,6 +197,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   if (pending.size) throw Error('Unknown claim '+pending.keys().next().value);
   const notes = [
     available.toLocaleString('en-CA')+' exterior footprints on '+header.counts.tiles.toLocaleString('en-CA')+' tiles. Excludes courtyards, duplicates, built-ins, missing blocks and '+coveredCount+' covered or partly covered outlines. A building may span several footprints.',
+    'Presence describes what appears on the driving map. A procedural building can be ready for a model. Evidence and estimates apply to individual components. Claims do not establish authorship.',
     'Footprint queries select map geometry. Verify doors, site boundaries and terrain. Addresses are sample points. Map areas use the nearest label, not legal boundaries.',
     'Historical leads can share a building. GPS matches and unique address hints are combined where possible. Unmatched leads need research.',
     'Gallery entries count individual transit entrances and separate off-map previews. Storefronts count shops, not walls or all possible tenants.',
