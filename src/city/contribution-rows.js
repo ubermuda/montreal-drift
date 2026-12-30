@@ -1,4 +1,5 @@
 // Registry only. This module also runs in Node without Vite, WebGL or the network.
+import { mergeCulture } from './culture-rows.js';
 import { mergeOutdoorRows } from './outdoor-rows.js';
 import { cycleRows } from './cycle-rows.js';
 import { outside, worldOutlines } from './plain.js';
@@ -166,8 +167,10 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   }
   const { added, aliases } = mergeOutdoorRows(leads.values(), models, outdoorRows, areaFor);
   rows.push(...named,...leads.values(),...models.values());
+  const culturalSites = mergeCulture(rows, aliases, areaFor);
   for (const row of ordinary) rows.push(row);
   for (const row of added) rows.push(row);
+  rows.push(...culturalSites);
 
   function add(id,name,category,status,x,z,address='') {
     rows.push({id,name,category,status,area:areaFor(x,z),address,query:'',slug:'',owner:'',x,z,...mapDetails(id)});

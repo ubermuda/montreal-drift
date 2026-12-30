@@ -1,5 +1,7 @@
 // Forgiving search over addresses, streets and places. Plain code, no drawing: it runs in the GPS worker and in tests.
 // Each word typed must match a word of the name: whole, its beginning, in the other language, or with a slip of the finger.
+import { culture, culturePlaces } from './culture.js';
+
 const SAME = Object.fromEntries(Object.entries({
   saint: 'st ste sainte saints saintes', rue: 'street str', avenue: 'av ave', boulevard: 'boul blvd bd boulevards', chemin: 'ch road rd', place: 'pl square sq', autoroute: 'aut highway hwy',
   est: 'e east', ouest: 'o w west', nord: 'n north', sud: 's south',
@@ -91,7 +93,17 @@ export function createSearch(data) {
   const streets = data.streets.map(([label, name, numbers]) => ({ label, name, numbers, tokens: words(label) }));
   const covered = new Set(streets.map((s) => s.name));
   data.names.forEach((label, name) => { if (!covered.has(name) && lines.has(name)) streets.push({ label, name, numbers: [], tokens: words(label) }); });
-  const places = data.places.map(([label, kind, x, z]) => ({ label, kind, x, z, tokens: words(label) }));
+  const places = culturePlaces(data.places).map(([label, kind, x, z]) => ({ label, kind, x, z, tokens: words(label) }));
+  const sites = culture.filter(site => !site.closed && !site.offMap).map(site => {
+    const library = site.id.startsWith('library:');
+    const kind = library ? 'Public library' : 'Museum';
+    const names = [...site.names, kind, ...(library ? ['Bibliothèque publique', 'Libraries', 'Bibliothèques'] : ['Musée','Musées','Museums'])];
+    for (const name of site.names) {
+      names.push(kind + ' ' + name, (library ? 'Bibliothèque ' : 'Musée ') + name);
+    }
+    const location = site.entrance ? 'mapped entrance' : 'estimated site';
+    return { site, names:names.map(words), note:kind + ' · ' + location };
+  });
   const nearestOn = (s, x, z) => {
     let best = null; let d = Infinity;
     const look = (px, pz) => { const q = Math.hypot(px - x, pz - z); if (q < d) { d = q; best = { x: px, z: pz }; } };
@@ -111,6 +123,11 @@ export function createSearch(data) {
         else add(p + (number === null ? 1 : -1), { label: s.label, note: number === null ? 'Street, nearest point' : 'Street, no numbers known', ...nearestOn(s, x, z), street: s.name });
       }
       for (const s of places) { const p = score(all, s.tokens, loose); if (p >= 0) add(p + (s.kind === 'landmark' ? 1.3 : s.kind === 'metro' ? 0.5 : 0), { label: s.label, note: kindOf(s.kind), x: s.x, z: s.z, street: -1 }); }
+      for (const { site, names, note } of sites) {
+        let best = -1;
+        for (const tokens of names) best = Math.max(best, score(all, tokens, loose));
+        if (best >= 0) add(best + 1.3, { id:site.id, label:site.name, note, x:site.x, z:site.z, street:-1 });
+      }
       return found;
     };
     let found = look(false); if (!found.length || (number !== null && !found.some((f) => f.note === 'Address'))) found = look(true); // "1455 pel" fits Peel better than a street without that number

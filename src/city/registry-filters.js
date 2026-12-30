@@ -64,7 +64,7 @@ export function prepare(rows) {
     const query = row.query === row.id ? '' : row.query;
     const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement,row.provenance?.reason].join(' ');
     return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
-      row.groceryTerms,row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms].join(' '));
+      row.cultureTerms,row.groceryTerms,row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms].join(' '));
   });
   const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
   return { entries, index, parts, byId, summary };
@@ -89,7 +89,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const segment = id.startsWith('cycle:') && byId.get(id.split(':',2).join(':'));
   const exact = segment && (id === segment.id || segment.provenance.partIds.includes(id));
   const direct = byId.get(id);
-  const target = exact ? segment : direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') ? direct : null;
+  const target = exact ? segment : direct?.pilot || direct?.cultureTerms || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') ? direct : null;
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
   const grocery = groceryQueries.get(words.join(' '));
   // Short rail names must not match Westmount (STM), Outremont (REM) or ferroviaire (VIA).
@@ -106,6 +106,11 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
     && (!rev || row.provenance.rev)
     && (!railCodes.length || row.category !== 'Railway tracks' || railCodes.every(code => (' '+index[i]+' ').includes(' '+code+' ')))
     && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
+  if (words.some(w => /^(library|libraries|bibliotheques?|museums?|musees?|banq|mbam|mmfa|mumaq)$/.test(w))) {
+    const sites = matches.filter(row => row.cultureTerms);
+    if (words.includes('banq')) sites.sort((a,b) => Number(/\bbanq\b/i.test(b.cultureTerms))-Number(/\bbanq\b/i.test(a.cultureTerms)));
+    return sites.concat(matches.filter(row => !row.cultureTerms));
+  }
   if (grocery) {
     const branch = row => grocery === 'groceries' ? !!row.groceryKind :
       row.groceryKind === grocery || row.groceryBrand === grocery;
