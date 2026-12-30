@@ -11,8 +11,8 @@ export const nearPanet = (x,z,r=0) => Math.abs(along(x,z)-115)<151+r && Math.abs
 // mid-block datum, preserving the measured relative grade.
 const profile = [11.99,11.48,11.19,10.95,10.79,10.69,10.71,10.72,10.64,10.58,10.52,10.47,10.59];
 const clamp = v => Math.max(0,Math.min(1,v));
-const cuts = [-36,-18,0,9,12,20,40,60,80,100,102,104,114,116,120,140,155,157,163,165,180,200,217,220,240,258,266];
-const sides = [-40,-26,-14,-8,-4,-3.55,0,3.55,4,8,14,26,40];
+const cuts = [-36,-18,0,9,12,20,40,60,75.8,76.14,77.25,77.51,80,89.75,90.02,91.23,91.47,100,102,104,114,116,120,140,155,157,163,165,180,200,217,220,240,258,266];
+const sides = [-40,-26,-14,-10,-9,-8.39,-7.15,-8,-4,-3.55,0,3.55,4,8,14,26,40];
 export const panetCuts = [
   ...cuts.map(t=>p=>along(p.x,p.z)-t),
   ...sides.map(d=>p=>across(p.x,p.z)-d),
@@ -31,7 +31,11 @@ export function panetGround(base) {
     const kerb=clamp((w-3.55)/.45)*.135*opening;
     const crown=.045*clamp(1-w/3.55);
     const blend=clamp((40-w)/26)*clamp((t+36)/36)*clamp((266-t)/26);
-    return y+(road+street*(kerb+crown)*clamp((14-w)/6)-y)*blend;
+    // Basement entries beside the two rising flights. Keep the driving
+    // strip and the central parking passage at the continuous street grade.
+    const well=clamp((d+11)*2)*clamp((-d-7.15)/1.27)*
+      clamp((.86-Math.min(Math.abs(t-76.7),Math.abs(t-90.61)))/.25);
+    return y-.68*well+(road+street*(kerb+crown)*clamp((14-w)/6)-y)*blend;
   }
   height.spacing=base.spacing;
   height.panet=true;

@@ -9,6 +9,7 @@ import { terrain } from '../src/city/elevation.js';
 import { driveCar, seatCar, contact } from '../src/city/contact.js';
 import { createSolids } from '../src/city/solid.js';
 import { applyFurniture } from '../src/city/furniture-tiles.js';
+import { panetCollision,panetPortals } from '../src/city/panet-portals.js';
 import { panetPlans, addPanetBlock } from '../src/city/panet-block.js';
 import { reservePanet, addPanet } from '../src/city/panet.js';
 import { fixtures, joins } from '../src/city/panet-layout.js';
@@ -45,7 +46,7 @@ test('Panet fixtures stream once, with open approaches and a clear drive in both
     addPanetBlock(group,info,plans,ground,solids,material);
     const geo=addPanet(group,info,tile,ground,material);
     assert.ok(geo.attributes.position.array.every(Number.isFinite));
-    solids.addTile(tile,info.x,info.z);
+    solids.addTile(panetCollision(tile,info,plans),info.x,info.z);
     for(const p of tile.props) props.push([info.x+p.x,info.z+p.z,p.type]);
     geo.dispose();
   }
@@ -66,6 +67,11 @@ test('Panet fixtures stream once, with open approaches and a clear drive in both
       assert.ok(!solids.indoors(...p),id);
       assert.ok(props.every(([u,v])=>Math.hypot(u-p[0],v-p[1])>.55),id);
     }
+  }
+  for(const {t,front,rear,width} of panetPortals){
+    for(let d=rear-.8;d<front+.9;d+=.2)for(const offset of [-1.25,0,1.25])
+      assert.ok(!solids.indoors(...position(t+offset,d)),[t,d,offset].join());
+    for(const sign of [-1,1])assert.ok(solids.indoors(...position(t+sign*(width/2+.2),-14)));
   }
   const input={throttle:1,brake:0,steer:0,drift:false},params=defaults();
   for(const sign of [1,-1]){

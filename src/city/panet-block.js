@@ -1,3 +1,4 @@
+import { planHouse, house, masonry } from './panet-houses.js';
 import { C } from './shape.js';
 import { blockIndex, blockPlans, drawShell, mountBlock } from './viau-block.js';
 import sites from './panet-sites.json' with { type:'json' };
@@ -5,7 +6,7 @@ import sites from './panet-sites.json' with { type:'json' };
 const panet = blockIndex(sites.map(s=>({...s,minDoor:.98,heritage:['church','school','tower'].includes(s.style)})),{
   west:[-.551,.8345], east:[.551,-.8345], visitation:[-.551,.8345], catherine:[-.8345,-.551],
 });
-export function panetPlans(info,tile) { return blockPlans(info,tile,panet); }
+export function panetPlans(info,tile) { return blockPlans(info,tile,panet).map(planHouse); }
 
 
 // Bank samples are centre points of short strips. Clear the apron too.
@@ -125,6 +126,7 @@ function school(s,{walls,front},roof) {
 }
 
 function draw(s,plan,plans,ground,block) {
+  if(plan.paths) return house(s,plan,ground,block);
   drawShell(s,plan,plans,ground,block);
   const grade=ground(...plan.landing), roof=grade+plan.top;
   if(plan.site.style==='tower') tower(s,plan,roof);
@@ -146,5 +148,8 @@ function draw(s,plan,plans,ground,block) {
 }
 
 export function addPanetBlock(group,info,plans,ground,solids,material) {
-  return mountBlock(group,info,plans,ground,solids,material,draw,'Rue Panet');
+  if(!plans.length) return;
+  const bricks=masonry(material);
+  group.addEventListener('removed',()=>bricks.dispose());
+  return mountBlock(group,info,plans,ground,solids,bricks,draw,'Rue Panet');
 }
