@@ -47,6 +47,11 @@ try {
     await city.fill(car.x,car.z,500);
     draw(1);
   });
+  // SVGs are decorative. Each icon-only control must still have its own accessible name.
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('button:has(svg.ui-icon)')]
+    .filter(b => !b.textContent.trim() && !b.getAttribute('aria-label')).map(b => b.outerHTML)), []);
+  assert.equal(await page.locator('#drive-nav button > svg.ui-icon[aria-hidden="true"]').count(), 4);
+  assert.equal(await page.locator('#radio-uk svg.ui-icon').count(), 1);
   for (const [width,height] of [...sizes,[740,360]]) {
     await page.setViewportSize({width,height});
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{ __city.draw(1); done(); })));
@@ -75,6 +80,7 @@ try {
       await page.waitForFunction(()=>__gps.state().way);
       await page.evaluate(()=>__city.draw(3));
       await check('guidance','#gps-sign');
+      assert.ok(await at('#gps-sign .turn svg.ui-icon').isVisible());
       await key('g');
       await at('#gps-stop').tap();
       assert.ok(await at('#gps-sign').isHidden());
@@ -95,8 +101,17 @@ try {
     await key('k');
     await page.evaluate(() => { window.tuner.error = {}; window.tuner.onerror(); });
     assert.equal(await at('#radio-play').textContent(),'Retry');
-    await at('#radio-dub').tap();
-    assert.equal(await page.evaluate(() => window.externalPlayer),'https://radio.oldforge.tech/player/?station=dub');
+    await at('#radio-stations').selectOption({label:'Old Forge Sound System'});
+    assert.equal(await page.evaluate(() => window.tuner.src),'');
+    await at('#radio-play').tap();
+    assert.match(await page.evaluate(() => window.tuner.src), /dub\/radio.mp3$/);
+    await key(']');
+    assert.match(await page.evaluate(() => window.tuner.src), /minimal\/radio.mp3$/);
+    assert.equal(await page.evaluate(() => window.externalPlayer),undefined);
+    await at('#radio-uk').tap();
+    assert.equal(await page.evaluate(() => window.externalPlayer),'https://radio.oldforge.tech/uk');
+    assert.equal(await page.evaluate(() => window.tuner.src),'');
+    await page.evaluate(() => { delete window.externalPlayer; });
     await at('#radio-new').tap();
     // Empty local file fixtures exercise selection without playing audio.
     await page.fill('#radio-name','Morning');
