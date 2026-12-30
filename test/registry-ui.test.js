@@ -17,7 +17,7 @@ test('linked models count once and distinct research leads at the same address r
   assert.equal(entries.length,5);
   assert.equal(entries[0].status,'Ready');
   assert.deepEqual(summary.models,{game:1,preview:1});
-  assert.deepEqual(summary.categories.get('Buildings'),{total:5,game:1});
+  assert.deepEqual(summary.categories.get('Buildings'),{total:5,game:1,ready:1});
   assert.equal(byId.get('b').slug,'edifice');
   assert.equal(summary.counts.Site,0);
 });
@@ -32,4 +32,12 @@ test('registry search combines area, category, status, accents, owner and addres
 
 test('starter command quotes apostrophes and shell substitutions', () => {
   assert.equal(starter("L'Anneau $(example)"),"npm run new -- 'L'\\''Anneau $(example)' --dry");
+});
+
+test('storefronts and crossings appear in the in-game filter without inflating gallery totals', () => {
+  const shops = [{...base,id:'store:a',category:'Storefronts',status:'In game'}];
+  const {summary} = prepare([...rows,...shops]);
+  assert.equal(summary.counts['In game'],2);
+  assert.equal(summary.models.game,1);
+  assert.equal(summary.categories.get('Storefronts').game,1);
 });

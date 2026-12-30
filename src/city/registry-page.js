@@ -46,10 +46,12 @@ async function copy(trigger,text) {
 
 const worker = new Worker(new URL('./registry-worker.js',import.meta.url), { type:'module' });
 function init({summary:{counts,categories,models,areas},notes}) {
-  const groups = [...categories].sort((a,b) => b[1].total-a[1].total);
+  const section = stats => stats.game ? 'In game / tracked' : stats.ready ? 'Ready / tracked' : 'For review';
+  const groups = [...categories].sort((a,b) => Number(!!b[1].game)-Number(!!a[1].game)
+    || b[1].ready-a[1].ready || b[1].total-a[1].total);
   const statusButtons = new Map(), categoryButtons = new Map();
   let state, request = 0, timer, focusResults = false;
-  const groupLabel = ({game,total}) => number(game) + ' / ' + number(total);
+  const groupLabel = ({game,ready,total}) => (game || ready ? number(game || ready) + ' / ' : '') + number(total);
   $('totals').textContent = 'Gallery · ' + number(models.game) + ' in game · ' + number(models.preview) + ' preview only';
   $('bar').title = 'Gallery models in game and preview only';
   for (const [status,n] of [['In game',models.game],['Preview only',models.preview]]) {
@@ -67,17 +69,25 @@ function init({summary:{counts,categories,models,areas},notes}) {
     statusButtons.set(status,b);
     $('statuses').append(b);
   }
+  let heading;
   for (const [category,stats] of [['',null],...groups]) {
     const b = button('',() => change({category}));
     categoryButtons.set(category,b);
+    if (stats && heading !== section(stats)) {
+      heading = section(stats);
+      $('categories').append(element('h3',heading));
+    }
     $('categories').append(b);
     if (!stats) { b.textContent = 'All categories'; continue; }
     const line = element('span','','line');
     line.append(element('span',category || 'All categories'),element('small',groupLabel(stats)));
-    const bar = element('i'), fill = element('span');
-    fill.style.width = (100*stats.game / (stats.total || 1)) + '%';
+    b.append(line);
+    b.setAttribute('aria-label',category + ' · ' + section(stats) + ' · ' + groupLabel(stats));
+    if (!stats.game && !stats.ready) continue;
+    const bar = element('i','',stats.game ? '' : 'ready'), fill = element('span');
+    fill.style.width = (100*(stats.game || stats.ready) / stats.total) + '%';
     bar.append(fill);
-    b.append(line,bar);
+    b.append(bar);
   }
   const categorySelect = choose($('category'),'Category',[['','All categories'],...groups.map(([k]) => [k,k])],'',category => change({category}));
   const areaSelect = choose($('area'),'Area',[['','All areas'],...areas.map(k => [k,k])],'',area => change({area}));
@@ -102,6 +112,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
     const item = element('article','','row');
     const place = element('div');
     const open = () => {
+      if ($('list').getAttribute('aria-busy') === 'true') return;
       state.id = row.id;
       save('pushState');
       details(row);
@@ -137,8 +148,16 @@ function init({summary:{counts,categories,models,areas},notes}) {
     if (!detail) state.id = '';
     save('replaceState');
     const label = state.category || 'All categories';
-    $('count').textContent = label + ' · ' + number(count);
-    $('hint').textContent = state.status ? statuses[state.status][1] : 'Start with Ready for a verified building query. Research entries still need a location check.';
+    $('count').textContent = label + ' · ' + number(count) + (count===1 ? ' result' : ' results');
+    const hints = {
+      Footprints:'Each outline is a candidate. Verify the map geometry and check adjoining parts before claiming.',
+      Streets:'Records group streets by name. Describe the exact segment and both approaches in your issue.',
+      'Building leads':'These leads may refer to a tenant, a shared footprint or a former building.',
+      Crossings:'Check the bridge, approaches and separate road levels. A crossing can already carry traffic.',
+      Storefronts:'Each entry represents one modeled shop, which may have several façades.',
+    };
+    $('hint').textContent = state.status ? statuses[state.status][1] : hints[state.category]
+      || 'Choose Ready for a starter query. Research entries need a location check.';
     $('clear').hidden = !state.q && !state.status && !state.category && !state.area;
     $('list').replaceChildren(...rows.map(rowView));
     $('empty').hidden = count > 0;
@@ -148,8 +167,8 @@ function init({summary:{counts,categories,models,areas},notes}) {
     document.querySelector('.pager').hidden = pages===1;
     if (focusResults) $('list').querySelector('button')?.focus({preventScroll:true});
     focusResults = false;
-    if (detail && !dialog.open) details(detail);
-    else if (dialog.open) dialog.close();
+    if (detail) details(detail);
+    else if (dialog.open && dialog.dataset.entry) dialog.close();
   }
   function modal(title,...children) {
     const h = element('h2',title);
@@ -161,13 +180,16 @@ function init({summary:{counts,categories,models,areas},notes}) {
   function details(row) {
     const body = [element('p',[row.category,row.area,row.address].filter(Boolean).join(' · ')),badge(row.status),
       element('p',statuses[row.status][1])];
-    if (row.x !== null && row.z !== null) {
+    if (row.x !== null && row.z !== null && !row.address.startsWith('x ')) {
       body.push(element('p','Game coordinates · x ' + row.x + ', z ' + row.z));
     }
     if (row.owner) body.push(element('p','Contributor · '+row.owner));
     const actions = element('div','','actions');
     if (row.slug) {
       actions.append(link('Open in 3D ↗','./preview.html?building='+encodeURIComponent(row.slug),'primary'));
+    } else if (row.status==='In game') {
+      body.push(element('p','This feature is part of the city scene. Look for it in the game near the listed area.'));
+      actions.append(link('Open game ↗',document.querySelector('.game').href,'primary'));
     } else {
       const site = row.status==='Site';
       const query = new URLSearchParams({ q:'is:open "' + row.name + '"' });
@@ -179,21 +201,24 @@ function init({summary:{counts,categories,models,areas},notes}) {
       }
       if (row.status!=='Claimed') {
         const address = [...new Set([row.name,row.address].filter(Boolean))].join(' — ');
-        const reference = 'Registry entry ' + row.id + '\n' + location.href;
+        const reference = 'Registry entry ' + row.id + '\nhttps://montreal-drift.pages.dev/registry.html?id=' + encodeURIComponent(row.id);
         const issue = site ? { title:'Site: '+row.name, body:address+'\n\n'+reference+'\n\nProposed scope and site references:\n' }
           : { template:'building.yml', title:'Building: '+row.name, address, why:reference+'\n\nSite details and references:\n' };
-        body.push(element('p',site ? 'Describe the proposed work in a GitHub issue.' : 'Submit the issue to announce your claim. For entries in the source tables, update the tracker with your username. Changes appear after a project update.'));
+        body.push(element('p',site ? 'Describe the proposed work in a GitHub issue.' : 'Submit the issue to announce your claim. Submit the registry ID and your username in the claims table. Changes appear after a project update.'));
+        body.push(link('Claims table ↗',repo+'/blob/main/docs/landmarks/claims.tsv'));
         actions.prepend(link(site ? 'Discuss site ↗' : 'Claim on GitHub ↗',repo+'/issues/new?'+new URLSearchParams(issue),'primary'));
       }
     }
     actions.append(button('Copy link',e => copy(e.currentTarget,location.href)));
     body.push(actions,element('p','Entry · '+row.id),link('Contribution guide ↗',document.querySelector('.guide').href));
+    dialog.dataset.entry = row.id;
     modal(row.name,...body);
   }
   $('about').onclick = () => {
-    const items = groups.map(([k,v]) => element('p',k+' · '+groupLabel(v)));
+    delete dialog.dataset.entry;
+    const items = groups.map(([k,v]) => element('p',k+' · '+section(v)+' · '+groupLabel(v)));
     modal('How we count',element('p','This is a working inventory. Counts describe tracked entries, including separate entrances and unverified leads. They cannot measure how much of Montréal is complete.'),
-      ...notes.map(note=>element('p',note)),link('Data sources and credits ↗',tracker),element('h3','In game / tracked entries'),...items);
+      ...notes.map(note=>element('p',note)),link('Data sources and credits ↗',tracker),element('h3','Coverage by category'),...items);
   };
   dialog.querySelector('.close').onclick = () => dialog.close();
   dialog.onclose = () => { if (state.id) { state.id = ''; save('replaceState'); } };

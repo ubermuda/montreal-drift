@@ -1,5 +1,5 @@
 export const statuses = {
-  'Ready': ['#ffba73', 'The starter query found a replaceable footprint. Check the address and look for an existing claim before starting.'],
+  'Ready': ['#ffba73', 'A starter query is available. Confirm the footprint, address and access routes before claiming.'],
   'Research': ['#bda2ff', 'Unverified lead. Check current maps and photos for renamed, shared or demolished sites before claiming.'],
   'Site': ['#73c8ef', 'Check the site boundaries and discuss the scope first. An outdoor feature may need scenery or game code.'],
   'Claimed': ['#ffc5d9', 'Someone has claimed this work. Check the issue before starting another model.'],
@@ -24,8 +24,9 @@ export function prepare(rows) {
       if (row.status === 'Preview only') models.preview++;
     }
     if (row.area) areas.add(row.area);
-    const category = categories.get(row.category) ?? { total:0, game:0 };
+    const category = categories.get(row.category) ?? { total:0, game:0, ready:0 };
     category.total++;
+    if (row.status === 'Ready') category.ready++;
     if (row.status === 'In game') category.game++;
     categories.set(row.category,category);
     buckets.get(row.status).push(row);
