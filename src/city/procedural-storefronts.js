@@ -3,6 +3,7 @@
 // Display types, lettering, widths and architectural details are interpretations.
 // Exclude OSM nodes 12065389165 and 13092918034 (level=1) and 8749658363
 // (airport duty-free). A wall match alone cannot establish a street entrance.
+import { GROCERY_STOREFRONTS } from './grocery-frontages.js';
 import frontages from './store-frontages.json' with { type: 'json' };
 
 const signs = [
@@ -15,8 +16,8 @@ const signs = [
   ['store:osm:way:544416187', 'outer/-8_-22.tile', 'pharmacy', 'Jean Tousse'],
   ['store:osm:node:12181016102', 'outer/2_-18.tile', 'sushi', 'Sushi Chop'],
   ['store:osm:node:5585549213', 'outer/-1_-24.tile', 'pharmacy', 'PharmaPire'],
-  ['store:osm:node:11973008735', 'outer/2_-18.tile', 'market', 'Sept Nuits'],
-  ['store:osm:way:361155463', 'outer/-50_-27.tile', 'market', 'Provi Tard'],
+  ['store:osm:node:11973008735', 'outer/2_-18.tile', 'corner', 'Sept Nuits'],
+  ['store:osm:way:361155463', 'outer/-50_-27.tile', 'corner', 'Provi Tard'],
   ['store:osm:node:1764213416', 'outer/-8_-21.tile', 'cycle', 'VélEddy'],
   ['store:osm:node:2328318135', 'outer/-4_-17.tile', 'pub', 'Côte Sans Mousse'],
   ['store:osm:node:3746837929', '2_5.tile', 'sushi', 'Sushi Sa Va'],
@@ -57,7 +58,7 @@ const signs = [
   ['store:osm:way:47330578', 'outer/-43_-7.tile', 'parcel', 'Fait Exprès'],
   ['store:osm:way:129584971', '2_5.tile', 'cinema', 'Ciné Perplexe'],
   ['store:osm:way:165384453', 'outer/-14_22.tile', 'diner', 'Déli Pluche'],
-  ['store:osm:way:314358086', 'outer/-20_0.tile', 'market', 'Super Relâche'],
+  ['store:osm:way:314358086', 'outer/-20_0.tile', 'corner', 'Super Relâche'],
   ['store:osm:way:371060889', '2_5.tile', 'cinema', 'Cinémathé Glacé'],
   ['store:osm:way:1018942095', 'outer/-13_19.tile', 'tyre', 'Pneu Très Bien'],
   ['store:osm:way:1346029357', 'outer/-31_0.tile', 'pet', 'Avenue du Wouf'],
@@ -67,6 +68,6 @@ export const PROCEDURAL_STOREFRONTS = signs.flatMap(([id, file, style, name]) =>
   const source = frontages[id];
   if (source?.faces.length !== 1) return [];
   return [{ id, file, style, name, ...source.faces[0] }];
-});
+}).concat(GROCERY_STOREFRONTS);
 
 export const PROCEDURAL_STOREFRONT_IDS = PROCEDURAL_STOREFRONTS.map(shop => shop.id);

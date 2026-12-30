@@ -207,7 +207,19 @@ export async function optionalInventory(modules, { liveBixi = false } = {}) {
   const frontages = modules['./procedural-storefronts.js'];
   let frontageIds = [];
   if (frontages) {
-    try { frontageIds = (await frontages()).PROCEDURAL_STOREFRONT_IDS; }
+    try {
+      const { PROCEDURAL_STOREFRONT_IDS, PROCEDURAL_STOREFRONTS = [] } = await frontages();
+      frontageIds = PROCEDURAL_STOREFRONT_IDS;
+      // Entrance surveys supplement the published business records by stable ID.
+      const surveyed = new Map(PROCEDURAL_STOREFRONTS.filter(f => f.evidence).map(f => [f.id,f]));
+      for (const row of batches[0]) {
+        const face = surveyed.get(row.id);
+        if (!face) continue;
+        extend(row, { sources:face.sources, contributors:[], components:[
+          component('entrance', 'Mapped shop entrance', 'Procedural', 'Estimated', [face.evidence,...face.sources]),
+        ] });
+      }
+    }
     catch { notes.push('Generated storefront IDs unavailable. Some store presence records may be incomplete.'); }
   }
   return { inventory:batches.flat(), notes, frontageIds, unavailable };

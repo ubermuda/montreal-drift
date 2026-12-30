@@ -52,7 +52,7 @@ export function fitsStorefront(verts, index, f) {
   const depth = i => (verts[i]/UNIT-f.x)*c - (verts[i+2]/UNIT-f.z)*s;
   for (let i = 0; i < index.length; i += 3) {
     const a = index[i+2]*4, b = index[i+1]*4;
-    if (verts[a+3] < 16*256 || verts[a+1] || verts[index[i]*4+1] || verts[b+1] < 4.02*UNIT) continue;
+    if (verts[a+3] < 16*256 || verts[a+1] || verts[index[i]*4+1] || verts[b+1] < (f.lintel ?? 4.02)*UNIT) continue;
     if (Math.abs(depth(a)) < 0.005 && Math.abs(depth(b)) < 0.005 &&
         along(a) <= -f.width/2 && along(b) >= f.width/2) return true;
   }
