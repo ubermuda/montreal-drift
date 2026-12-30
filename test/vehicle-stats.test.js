@@ -30,7 +30,7 @@ test('player stats follow the handling panel and convert km/h per second', () =>
 });
 
 // A single driver on a clear road, then a stationary obstacle just ahead.
-function trial(name) {
+function trial(name, surface) {
   const player = { ...createCar(), z: 80 };
   const road = { name: 'Test', kind: 'primary', from: -1, to: -1, line: [-500, 0, 500, 0], lanes: [[1, 0]] };
   const traffic = createTraffic({ junctions: [], roads: [road] }, createSolids());
@@ -38,7 +38,7 @@ function trial(name) {
     traffic.reset(player, 1);
     const [c] = traffic.cars;
     if (!c || KINDS[c.kind].name !== name) continue;
-    const run = n => { while (n--) traffic.step(player, STEP, 1); };
+    const run = n => { while (n--) traffic.step(player, STEP, 1, 1, undefined, surface); };
     c.speed = 0;
     run(120);
     const launch = c.speed;
@@ -50,7 +50,7 @@ function trial(name) {
     player.x = c.x + c.long + 4;
     player.z = c.z;
     run(6);
-    assert.equal(c.push, -c.stats.brake);
+    assert.equal(c.push, -c.stats.brake * (surface ?? 1));
     return { launch, braking: -c.push };
   }
   assert.fail('No ' + name);
@@ -101,4 +101,12 @@ test('parked variants share moving stats and higher grip slows a shove sooner', 
   const [sedan, hatch, , crossover] = solids.cars;
   assert.ok(Math.abs(hatch.vz) < Math.abs(sedan.vz));
   assert.ok(Math.abs(sedan.vz) < Math.abs(crossover.vz));
+});
+
+test('surface grip scales fleet traction once and leaves the winter default intact', () => {
+  const normal = trial('car');
+  assert.deepEqual(normal, trial('car', 1));
+  const ice = trial('car', 0.46);
+  assert.ok(ice.launch < normal.launch / 2);
+  assert.equal(ice.braking, normal.braking * 0.46);
 });

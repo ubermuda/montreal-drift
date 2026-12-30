@@ -71,6 +71,7 @@ function distance(x, z, ax, az, bx, bz) {
 }
 
 export function createSolids(scale = 1, bridge, params = {}) {
+  let surface = 1;
   let longest = 3; // search neighbouring cells out to the longest vehicle seen
   const grid = new Map(); const streets = new Map(); /* by tile */ let cars = []; const awake = new Set(); const carGrid = new Map();
   const shoved = new Set(); let cones = []; const flying = new Set(); const coneGrid = new Map();
@@ -347,8 +348,8 @@ export function createSolids(scale = 1, bridge, params = {}) {
         c.vy -= FALL * dt; c.y += c.vy * dt; c.roll += c.rolling * dt; c.still = c.jam = 0; put(carGrid, c);
         if (c.y > 0) continue; Object.assign(c, { proll: c.proll - Math.sign(c.rolling) * Math.PI * 2, y: 0, vy: 0, roll: 0, rolling: 0 }); // the next step it slides
       }
-      const now = Math.hypot(c.vx, c.vz); const keep = now > 0 ? Math.max(0, now - 7 * c.stats.grip * dt) / now : 0; c.vx *= keep; c.vz *= keep;
-      c.w = Math.sign(c.w) * Math.max(0, Math.abs(c.w) - 7 * c.stats.grip * dt); put(carGrid, c); knockCones(c);
+      const now = Math.hypot(c.vx, c.vz); const keep = now > 0 ? Math.max(0, now - 7 * c.stats.grip * surface * dt) / now : 0; c.vx *= keep; c.vz *= keep;
+      c.w = Math.sign(c.w) * Math.max(0, Math.abs(c.w) - 7 * c.stats.grip * surface * dt); put(carGrid, c); knockCones(c);
       c.still = Math.hypot(c.x - c.px, c.z - c.pz) + Math.abs(c.yaw - c.pyaw) < 0.003 ? c.still + 1 : 0;
       // Wedged cars can shake against each other without getting anywhere: that counts as resting too.
       if (Math.hypot(c.x - c.jamX, c.z - c.jamZ) > 0.4) { c.jamX = c.x; c.jamZ = c.z; c.jam = 0; } else c.jam++;
@@ -389,6 +390,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
   }
 
   return {
+    setSurfaceGrip(value) { surface = value; },
     get cars() { return cars; }, get cones() { return cones; },
     /** Returns the tile's parked cars and cones, each in the order of its props, and its lamps and trees by prop. Give the same thing to removeTile(). */
     addTile(tile, cx, cz) {

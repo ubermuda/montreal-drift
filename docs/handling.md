@@ -82,3 +82,8 @@ inertia. Sturdiness changes rebound and scales the ordinary 7 m/s change in
 velocity that ends a simulated trip. Live buses retain their recovery logic.
 The player's sturdiness reduces crash spin. Press T and search for “Player”
 to adjust mass or sturdiness while driving.
+
+The optional sixth argument to `traffic.step` is the seasonal surface grip
+multiplier (default 1). It scales lateral grip, braking and locked-wheel
+sliding. Low traction also limits launch. Player grip comes separately from
+`drivingParams()`, so traffic never adjusts the player's sliders.
