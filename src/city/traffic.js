@@ -178,7 +178,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
   const placed = new Map(); // Do not replay a fix when a bus drives out of range.
   const sweepers = createTractors(sidewalks, solids, KINDS.indexOf(tractor), seen);
   const dispatch = createDispatch(seed);
-  let responding = null, tuning = params;
+  let responding = null, tuning = params, roadConditions = null;
   const network = createNetwork(scale); let junctions = []; let lanes = []; let spots = []; const cars = []; let near = []; let nearX = Infinity; let nearZ = 0;
   const changed = () => { ({ junctions, lanes, spots } = network.all()); nearX = Infinity; };
   if (map) { network.add('all', map); changed(); }
@@ -340,6 +340,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
   }
   function think(c) {
     const { path: p } = c; const left = p.length - c.s - c.long; let limit = p.limit * c.eager * (tuning.trafficSpeed ?? 1); const next = c.route[0];
+    if (roadConditions && !p.turn) limit *= roadConditions(c.x / scale, c.z / scale);
     const yielding = yieldSpeed(c, responding, bridge);
     if (yielding > 0) limit = Math.min(limit, yielding);
     else c.ready = false;
@@ -427,6 +428,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
     cars, tractors: sweepers.cars, get lanes() { return lanes; }, get junctions() { return junctions; },
     add(name, part) { network.add(name, part); changed(); },
     drop(name) { const gone = network.drop(name); for (const c of [...cars]) if (gone.has(c.path) || c.route.some((p) => gone.has(p)) || gone.has(c.last)) remove(c); changed(); },
+    setRoadConditions(factor) { roadConditions = factor; },
     /** Call after step() and before solids.move(). count: how many cars to keep around the player. */
     step(car, dt, count, worldScale = 1, settings = params) {
       tuning = settings ?? params;
