@@ -118,7 +118,7 @@ test('live timeout, disconnect and retry never auto-reconnect or start a stream 
   const { player, audio, active } = setup();
   player.toggle();
   t.mock.timers.tick(15000);
-  assert.ok(player.error);
+  assert.match(player.error, /15 seconds/);
   assert.equal(audio.src, '');
   player.toggle();
   audio.readyState = 4;
@@ -128,7 +128,7 @@ test('live timeout, disconnect and retry never auto-reconnect or start a stream 
   audio.ended = true;
   audio.onended();
   assert.equal(player.playing, false);
-  assert.ok(player.error);
+  assert.match(player.error, /stream ended/);
   player.add('Mix', [file('local')]);
   player.toggle();
   assert.equal(active.size, 1);
@@ -136,4 +136,41 @@ test('live timeout, disconnect and retry never auto-reconnect or start a stream 
   assert.equal(active.size, 0);
   assert.equal(audio.src, '');
   assert.equal(player.playing, false);
+});
+
+test('browser media failures give specific recovery steps without guessing region or HTTP status', () => {
+  const { player, audio } = setup();
+  for (const [code, message] of [[1, /interrupted/], [2, /Network error/], [3, /decode/], [4, /source/], [0, /Couldn’t play this stream/]]) {
+    player.toggle();
+    assert.equal(player.error, '');
+    audio.error = { code, message: 'HTTP 451' };
+    audio.paused = true;
+    audio.onpause();
+    audio.onerror();
+    assert.match(player.error, message);
+    assert.doesNotMatch(player.error, /451|UK|region|legal|CORS/);
+    assert.equal(player.playing, false);
+    assert.equal(player.connecting, false);
+    assert.equal(audio.src, '');
+    assert.equal(audio.crossOrigin, undefined);
+  }
+});
+
+test('play rejections identify blocked playback, and successful retries clear local errors', async () => {
+  const { player, audio } = setup();
+  const play = audio.play;
+  audio.play = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+  player.toggle();
+  await Promise.resolve();
+  assert.match(player.error, /Allow audio/);
+  player.add('Mix', [file('local')]);
+  audio.play = () => Promise.reject(new DOMException('', 'NotSupportedError'));
+  player.toggle();
+  await Promise.resolve();
+  assert.match(player.error, /track or format/);
+  audio.play = play;
+  player.toggle();
+  assert.equal(player.error, '');
+  assert.equal(player.playing, true);
+  player.dispose();
 });

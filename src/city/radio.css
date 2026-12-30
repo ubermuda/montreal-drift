@@ -25,6 +25,12 @@
   #radio .shortcuts { display: none; }
 }
 #radio .line[hidden] { display: none; }
-#radio-external:not([hidden]) { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-#radio-external small { color: var(--muted); margin-right: auto; }
-#radio-external button { background: none; border-color: transparent; padding-inline: 6px; }
+#radio-external { border-top: 1px solid var(--dialog-line); }
+#radio-external summary { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+#radio-external summary::-webkit-details-marker { display: none; }
+#radio-external summary span { margin-left: auto; color: var(--accent); font-size: 12px; font-weight: 600; }
+#radio-external summary .ui-icon { color: var(--muted); }
+#radio-external[open] summary .ui-icon:last-child { transform: rotate(90deg); }
+#radio #radio-uk-note { margin: 6px 0 12px; }
+#radio-uk { width: 100%; }
+#radio-uk .ui-icon { margin-left: 5px; }

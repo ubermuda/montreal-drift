@@ -17,6 +17,18 @@ export function applyVolume(audio, level, muted) {
   audio.muted = muted || level === 0;
 }
 
+// Plain media playback exposes MediaError codes and play() rejections, not
+// HTTP status or the listener's location. Never infer a regional block here.
+function playbackError(live, mediaError, rejection) {
+  const retry = live ? 'Retry or choose another station.' : 'Try another track or format.';
+  if (rejection?.name === 'NotAllowedError') return 'Your browser blocked playback. Allow audio for this site and try again.';
+  if (rejection?.name === 'AbortError' || mediaError?.code === 1) return 'Playback was interrupted. Try again.';
+  if (live && mediaError?.code === 2) return 'Network error. Check your connection and retry.';
+  if (mediaError?.code === 3) return 'Your browser couldn’t decode the audio. ' + retry;
+  if (mediaError?.code === 4 || rejection?.name === 'NotSupportedError') return 'Your browser couldn’t play this source. ' + retry;
+  return (live ? 'Couldn’t play this stream. ' : 'Playback failed. ') + retry;
+}
+
 export function createPlayer(audio, render, urls = URL) {
   const stations = [...live];
   let station = stations[0], order = [], index = 0, shuffle = false, serial = 0;
@@ -41,15 +53,15 @@ export function createPlayer(audio, render, urls = URL) {
     url = null;
   }
 
-  function failed() {
+  function failed(message) {
     release();
-    error = station.stream ? 'Couldn’t play this stream. Retry, change stations or choose local files.' :
-      'Playback failed. Try another track or format.';
+    error = message;
     render();
   }
 
   function play() {
     if (!station) return;
+    error = '';
     const request = ++attempt;
     if (!url) {
       url = station.stream || urls.createObjectURL(station.files[order[index]]);
@@ -57,13 +69,15 @@ export function createPlayer(audio, render, urls = URL) {
     }
     playing = true;
     if (station.stream) buffering();
-    audio.play().catch(() => { if (request === attempt) failed(); });
+    audio.play().catch(reason => {
+      if (request === attempt) failed(playbackError(!!station.stream, audio.error, reason));
+    });
     render();
   }
 
   function buffering() {
     if (!playing || !station.stream || timeout != null) return;
-    timeout = setTimeout(failed, 15000);
+    timeout = setTimeout(() => failed('No audio after 15 seconds. Retry or choose another station.'), 15000);
     render();
   }
 
@@ -122,11 +136,11 @@ export function createPlayer(audio, render, urls = URL) {
   };
   audio.onended = () => {
     if (!audio.ended || !playing) return;
-    if (station.stream) failed();
+    if (station.stream) failed('The stream ended. Retry or choose another station.');
     else step(1);
   };
-  audio.onerror = () => { if (url && audio.error) failed(); };
-  audio.onpause = () => { if (playing && audio.paused && !audio.ended) pause(); };
+  audio.onerror = () => { if (url && audio.error) failed(playbackError(!!station.stream, audio.error)); };
+  audio.onpause = () => { if (playing && audio.paused && !audio.ended && !audio.error) pause(); };
 
   return {
     stations,

@@ -21,7 +21,7 @@ Use **[** and **]** to cycle through four worldwide [Old Forge Radio](https://ol
 - [Sound System](https://oldforge.tech/radio/old-forge-radio-dub.m3u) plays instrumental dub and drum and bass.
 - [Minimal](https://oldforge.tech/radio/old-forge-radio-minimal.m3u) plays microhouse and minimal techno.
 
-Old Forge generates the music on Sound System and Minimal using AI. For UK listeners, **Old Forge UK** stops in-game playback and opens the [UK station page](https://radio.oldforge.tech/uk) in a new tab.
+Old Forge generates the music on Sound System and Minimal using AI. **Old Forge UK** is for UK listeners only. Expand it to review the restriction. Choosing **Open UK player in a new tab** stops in-game playback and opens the [UK station page](https://radio.oldforge.tech/uk). Outside the UK, that page may return HTTP 451 (unavailable for legal reasons). The four worldwide stations above play in the game.
 Close with **Esc** or **×** to resume driving. Restarting or teleporting keeps playback going.
 
 The game connects your browser directly to the station after Play or **K**. Switching between live stations while listening retunes immediately.
