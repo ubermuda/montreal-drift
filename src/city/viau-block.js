@@ -1,3 +1,4 @@
+import { drawViau } from './viau-shells.js';
 // MTL-80. Reuse the collision rings verbatim, once per owning tile.
 import { Mesh } from 'three';
 import { UNIT } from './format.js';
@@ -38,11 +39,22 @@ export function blockPlans(info,tile,{byId,files,directions}) {
     if (!top) continue;
     const [x,z] = directions[site.front];
     const walls = ring.map((a,j)=>wall(a,ring[(j+1)%n]));
-    const front = walls.filter(w=>w.nx*x+w.nz*z>.84).sort((a,b)=>b.length-a.length)[0];
+    const front = walls[site.wall] ?? walls.filter(w=>w.nx*x+w.nz*z>.84).sort((a,b)=>b.length-a.length)[0];
     if (!front || front.length<2) continue;
-    const door = site.style==='plex' ? Math.max(site.minDoor || 0,front.length/6) : front.length/2;
-    const reach = site.steps ? .78 + .3*site.steps : 0;
-    plans.push({site,ring,top,walls,front,door,reach,landing:front.point(door,reach)});
+    const door = site.entry ? front.length*site.entry : site.style==='plex' ? Math.max(site.minDoor || 0,front.length/6) : front.length/2;
+    const reach = site.steps ? (site.style==='bo' ? 2.2 : .78) + .3*site.steps : 0;
+    const plan = {site,ring,top,walls,front,door,reach,landing:front.point(door,reach)};
+    if (site.flight && site.flight!=='none') {
+      const side = site.flight==='left' ? -1 : 1;
+      plan.upper = front.point(door+side*(site.flight==='switch' ? .1 : 2.6),4.7);
+    }
+    if (site.garage) plan.garage = front.point(site.garage,0);
+    if (site.secondWall!=null || site.second) {
+      const wall = walls[site.secondWall] ?? front;
+      const u = wall.length*(site.second ?? .5);
+      plan.second = {wall,u,landing:wall.point(u,reach)};
+    }
+    plans.push(plan);
   }
   return plans;
 }
@@ -170,7 +182,7 @@ export function drawShell(s,plan,plans,ground,block) {
 }
 
 export function addViauBlock(group,info,plans,ground,solids,material) {
-  return mountBlock(group,info,plans,ground,solids,material,drawShell,'MTL-80 · Viau');
+  return mountBlock(group,info,plans,ground,solids,material,drawViau,'MTL-80 · Viau');
 }
 
 export function mountBlock(group,info,plans,ground,solids,material,draw,name) {
