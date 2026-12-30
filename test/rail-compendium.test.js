@@ -83,3 +83,11 @@ test('the bundled railway supplement keeps mapped lines searchable without the r
   assert.deepEqual(coverage.rows.filter(r=>r.presence==='In game').map(r=>r.provenance.trackId),
     tracks.filter(eligible).map(t=>t.id));
 });
+
+test('Metro storefronts and métro tracks respect the selected category', () => {
+  const shop = { ...rows[0], id:'shop:1', category:'Storefronts', name:'Metro', groceryBrand:'Metro' };
+  const data = prepare([...rows,shop]);
+  assert.deepEqual(results(data,{q:'Metro', category:'Storefronts'}).map(r=>r.id),[shop.id]);
+  assert.deepEqual(results(data,{q:'métro', category:'Railway tracks'}).map(r=>r.id),[rows[1].id]);
+  assert.deepEqual(results(data,{q:'Metro'}).map(r=>r.id),[shop.id,rows[1].id]);
+});
