@@ -36,6 +36,7 @@ export async function loadHospitals() {
       !site.missions.includes('CHSGS') && site.missions.includes('CHSLD') ? 'long-term care' : 'facility';
     const entrances = (access[code] || []).map(([id,label,street,source])=>({id,label,street,source}));
     const sources = ['Installations, Fichier des établissements (M02), Ministère de la Santé et des Services sociaux · CC BY 4.0 · 2026-12-07 · '+code, directory];
+    if (code === '51235703') sources.push('https://www.shrinerschildrens.org/en/locations/canada/patients-and-families/getting-here');
     if (code === '51235406' || code === '51223295') sources.push(glen);
     return { ...site, id:'hospital:'+code, campusId:campus[code] ? 'hospital:'+campus[code] : null,
       kind, access:entrances, estimated:true, sources:[...new Set([...sources,...entrances.map(a=>a.source)])] };
