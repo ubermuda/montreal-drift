@@ -74,6 +74,19 @@ export function tumble(o, c, alpha, unit = 1) {
 
 export function drawTraffic(scene, traffic, city, scale = 1, params = {}) {
   const material = propMaterial(); const bodies = KINDS.map(({ name }) => { const m = copies(scene, mergeGeometries(MODELS[name].make()), material, MOST); m.castShadow = true; return m; });
+  // Only nearby live headsigns need unique geometry. Release them on
+  // vehicle / trip changes and return to the shared fleet mesh offline.
+  const buses = new Map();
+  function liveBody({ id, route, destination }) {
+    let entry = buses.get(id);
+    if (!entry) {
+      const mesh = copies(scene, mergeGeometries(bus({ route, destination })), material, 1);
+      mesh.castShadow = true;
+      entry = { mesh, route, destination };
+      buses.set(id, entry);
+    }
+    return entry.mesh;
+  }
   const lamp = new THREE.BoxGeometry(0.06, 0.16, 0.36); const lamps = copies(scene, lamp, new THREE.MeshBasicMaterial(), MOST * 4 + 4);
   const halos = copies(scene, new THREE.PlaneGeometry(2, 2), haloMaterial(), MOST * 5 + 4); halos.renderOrder = 2;
   const beacons = createBeacons(lamps, halos);
@@ -109,13 +122,22 @@ export function drawTraffic(scene, traffic, city, scale = 1, params = {}) {
   /** alpha blends between the last two physics steps. */
   return (alpha, time, x, z) => {
     for (const m of [...bodies, lamps, halos, ground]) m.count = 0;
+    for (const [id, { mesh, route, destination }] of buses) {
+      if (traffic.cars.some(({ stm }) => stm?.id === id && stm.route === route && stm.destination === destination)) mesh.count = 0;
+      else {
+        scene.remove(mesh);
+        mesh.geometry.dispose();
+        mesh.dispose();
+        buses.delete(id);
+      }
+    }
     let drawn = 0;
     for (const c of [...(traffic.tractors ?? []), ...traffic.cars]) {
       if (drawn++ >= MOST) break;
       const height = city.bridge.height(c.deck);
       const cx = c.px + (c.x - c.px) * alpha; const cz = c.pz + (c.z - c.pz) * alpha; const yaw = c.pyaw + (c.yaw - c.pyaw) * alpha; const turn = yaw + Math.PI / 2;
       const fx = -Math.sin(yaw); const fz = -Math.cos(yaw); const long = KINDS[c.kind].hl; const { lamps: [up, side], paints, front = long, beacon } = MODELS[KINDS[c.kind].name];
-      o.scale.setScalar(1); align(o, height, cx, cz, turn); o.position.set(cx, height(cx, cz), cz); const flying = c.y > 0 || c.py > 0; if (flying) tumble(o, c, alpha); o.updateMatrix(); add(bodies[c.kind], colour.setHex(paints ? paints[c.paint % paints.length] : WHITE));
+      o.scale.setScalar(1); align(o, height, cx, cz, turn); o.position.set(cx, height(cx, cz), cz); const flying = c.y > 0 || c.py > 0; if (flying) tumble(o, c, alpha); o.updateMatrix(); add(c.stm ? liveBody(c.stm) : bodies[c.kind], colour.setHex(paints ? paints[c.paint % paints.length] : WHITE));
       if (beacon && !flying && c.state === 'drive' && (time * 1.7 + (c.id ?? 0) * 0.37) % 1 < 0.36) {
         spot.makeTranslation(beacon[0], beacon[1], 0).premultiply(o.matrix);
         const e = spot.elements;
@@ -137,6 +159,7 @@ export function drawTraffic(scene, traffic, city, scale = 1, params = {}) {
       o.position.set(cx - fx * (long + 1.3), 0.05, cz - fz * (long + 1.3)); o.position.y += height(o.position.x, o.position.z); align(o, height, o.position.x, o.position.z, turn); o.scale.set(2.4, 1, 1.9); o.updateMatrix(); add(ground, raw(0x8c1430, c.braking ? 0.95 : 0.5));
     }
     for (const m of [...bodies, lamps, halos, ground]) done(m);
+    for (const { mesh } of buses.values()) done(mesh);
     if (time > due || time < due - 1) { due = time + 0.2; lights(x, z); }
   };
 }
