@@ -7,6 +7,7 @@ import { surfaceRows, surfaceNote } from './road-surface-rows.js';
 import { outside, worldOutlines } from './plain.js';
 
 import { footprint, leadDetails, linkSources, mapDetails, modelDetails, applyContributions, mergeInventory, mergePilot } from './compendium.js';
+import viau from './viau-sites.json' with { type:'json' };
 import contributions from '../../docs/landmarks/components.json' with { type: 'json' };
 
 function nearest(labels, x, z) {
@@ -114,6 +115,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     }
   }
 
+  const viauSites = new Map(viau.map(site=>[site.id,site]));
   const ordinary = [], named = [], addressHits = new Map();
   let available = 0, coveredCount = 0;
   for (const tile of tiles) {
@@ -140,6 +142,21 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
       const area = areaFor(x,z);
       const row = {id,name:address || 'Building · '+id,category:'Footprints',status:'Ready',area,
         address:address || 'x '+x+', z '+z,query:id,slug:'',owner:'',x,z,...footprint};
+      const site = viauSites.get(id);
+      if (site) {
+        const guide = 'docs/viau/README.md';
+        row.status = 'In game';
+        row.query = '';
+        row.sources = [...row.sources,guide];
+        if (site.style === 'bo') row.name = 'Bō · '+row.name;
+        row.components = [footprint.components[0], {
+          id:'facade',name:'MTL-80 · Îlot Viau · façade et toiture',fidelity:'Procedural',confidence:'Estimated',
+          evidence:[guide,site.style+' · '+site.floors+' estimated levels. Materials and openings are illustrative.'],contributors:[],
+        },{
+          id:'threshold',name:'Seuil et accès',fidelity:'Procedural',confidence:'Estimated',
+          evidence:[guide,site.steps+' estimated steps from local terrain.'],contributors:[],
+        }];
+      }
       if (linked) {
         for (const item of linked) { leads.delete(item.id); linkSources(row, item); }
         const main = linked.find(l=>l.status==='Claimed') || linked.find(l=>l.status==='Ready') || linked[0];

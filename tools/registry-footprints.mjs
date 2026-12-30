@@ -1,14 +1,12 @@
 // Read-only geometry helpers shared by the indexer and the exact starter.
 import { footprints } from './buildings.mjs';
 import { findPlain, outside, worldOutlines } from '../src/city/plain.js';
-import { UNIT } from '../src/city/format.js';
+import { signature, footprintKey } from '../src/city/footprint-key.js';
+export { signature, footprintKey };
 
 export function tileKey(info) {
   return info.file.split('/').pop().split('.')[0];
 }
-
-import { signature, footprintKey } from '../src/city/footprint-key.js';
-export { signature, footprintKey };
 
 export function exterior(ring) {
   return ring.reduce((area, [x,z], i) => {
