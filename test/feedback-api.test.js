@@ -6,6 +6,7 @@ import { origin as production, seal, sessionName } from '../src/feedback/github-
 import { onRequest } from '../functions/api/feedback.js';
 
 import { issuePreview, CONSENT_VERSION } from '../src/feedback/issue.js';
+import { onRequest as imageRequest } from '../functions/api/feedback/image/[id]/[file].js';
 import { onRequest as publisher } from '../functions/api/feedback/outbox.js';
 
 const schema = readFileSync('migrations/0001_feedback.sql','utf8');
@@ -55,7 +56,7 @@ function inbox(t) {
 
 test('feedback preserves existing Pages routes and exposes no read method', async () => {
   const { include } = JSON.parse(readFileSync('public/_routes.json'));
-  for (const path of ['/live/weather','/live/traffic','/api/feedback','/api/feedback/outbox']) assert.ok(include.includes(path));
+  for (const path of ['/live/weather','/live/traffic','/api/feedback','/api/feedback/outbox','/api/feedback/image/*']) assert.ok(include.includes(path));
   for (const method of ['GET','HEAD','OPTIONS','PUT','DELETE']) {
     const response = await submit(null,undefined,{},method);
     assert.equal(response.status,405);
@@ -130,6 +131,8 @@ test('missing or failed D1 never produces a receipt or leaks diagnostics', async
 function jpeg(width=960,height=540) {
   const bytes = Buffer.from([
     0xff,0xd8, 0xff,0xe1,0,5,1,2,3, 0xff,0xfe,0,3,4,
+    0xff,0xdb,0,67,0,...Array(64).fill(1),
+    0xff,0xc4,0,38,0,1,...Array(16).fill(0),16,1,...Array(16).fill(0),
     0xff,0xc0,0,11,8,height>>8,height&255,width>>8,width&255,1,1,17,0,
     0xff,0xda,0,8,1,1,0,0,63,0, 127,0xff,0xd9,
   ]);
@@ -349,4 +352,57 @@ test('signed reports without evidence and definite refusals never reach either w
   assert.doesNotMatch(await failed.text(),/private/);
   assert.equal(sql.prepare('SELECT count(*) n FROM feedback_outbox WHERE screenshot IS NOT NULL').get().n,0);
   for (const action of ['claim','claimImage']) assert.equal((await outbox(db,{action})).status,204);
+});
+
+test('signed screenshot is served without metadata only after publication, then redirects to the archive', async t => {
+  const {db,sql} = inbox(t);
+  const report = await consent({...city,githubLogin});
+  const url = report.preview.body.match(/!\[Game screenshot\]\(([^)]+)\)/)[1];
+  assert.match(url,new RegExp('^https://montreal-drift\\.pages\\.dev/api/feedback/image/'+report.id+'/[0-9a-f]{64}\\.jpg$'));
+  const file = url.split('/').at(-1);
+  const get = (method='GET',name=file) => imageRequest({
+    request:new Request(url,{method}),params:{id:report.id,file:name},env:{FEEDBACK_DB:db},
+  });
+  assert.equal((await get('POST')).status,405);
+  assert.equal((await get('GET','../other.jpg')).status,404);
+  let early;
+  t.mock.method(globalThis,'fetch',async ()=>{
+    early = get();
+    return Response.json({number:144,user:{login:githubLogin},...report.preview},{status:201});
+  });
+  assert.equal((await signed(db,report)).status,201);
+  const first = await early;
+  assert.equal(first.status,200);
+  assert.equal(first.headers.get('Content-Type'),'image/jpeg');
+  assert.equal(first.headers.get('X-Content-Type-Options'),'nosniff');
+  assert.match(first.headers.get('Content-Security-Policy'),/sandbox/);
+  const clean = Buffer.from(await first.arrayBuffer());
+  const original = Buffer.from(report.screenshot.split(',')[1],'base64');
+  // Both the seven-byte APP1 and five-byte COM segment are dropped.
+  assert.deepEqual(clean,Buffer.concat([original.subarray(0,2),original.subarray(14)]));
+  const head = await get('HEAD');
+  assert.equal(head.status,200);
+  assert.equal(head.headers.get('Content-Length'),String(clean.length));
+  assert.equal(await head.text(),'');
+  sql.exec('UPDATE feedback_outbox SET rejected=1');
+  assert.equal((await get()).status,302);
+  sql.exec('UPDATE feedback_outbox SET rejected=0');
+  const {id,lease} = await (await outbox(db,{action:'claimImage'})).json();
+  assert.equal((await outbox(db,{action:'ack',id,lease,issue:144})).status,204);
+  for (const phase of ['archived','expired']) {
+    if (phase==='expired') sql.exec('DELETE FROM feedback_outbox');
+    const redirect = await get();
+    assert.equal(redirect.status,302);
+    assert.equal(redirect.headers.get('Location'),'https://raw.githubusercontent.com/ubermuda/montreal-drift/feedback-images/'+file);
+  }
+});
+
+test('unsupported temporary image framing is rejected before a signed report reaches GitHub', async t => {
+  const {db} = inbox(t);
+  const bytes = Buffer.from(city.screenshot.split(',')[1],'base64');
+  bytes[bytes.indexOf(Buffer.from([255,192]))+1] = 0xc2;
+  const report = await consent({...city,githubLogin,screenshot:'data:image/jpeg;base64,'+bytes.toString('base64')});
+  const fetch = t.mock.method(globalThis,'fetch',()=>{throw Error('unexpected');});
+  assert.equal((await signed(db,report)).status,400);
+  assert.equal(fetch.mock.callCount(),0);
 });

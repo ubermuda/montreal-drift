@@ -48,16 +48,20 @@ try {
     await at('form .send').tap();
     await at('[data-send]:enabled').waitFor();
     const markdown = await at('[data-source] pre').textContent();
-    assert.ok(await at('[data-delay]').isVisible());
+    assert.ok(markdown.includes('https://raw.githubusercontent.com/'));
     const signin = page.getByRole('button',{name:'Sign in with GitHub'});
     const signout = page.getByRole('button',{name:'Sign out'});
     await signin.tap();
     await signout.waitFor();
     assert.match(await account.textContent(),/@example-driver/);
-    assert.equal(await at('[data-source] pre').textContent(),markdown);
+    await at('[data-send]:enabled').waitFor();
+    const instant = await at('[data-source] pre').textContent();
+    assert.ok(instant.includes('https://montreal-drift.pages.dev/api/feedback/image/'));
     await signout.tap();
     await signin.waitFor();
     assert.doesNotMatch(await account.textContent(),/@example-driver/);
+    await at('[data-send]:enabled').waitFor();
+    assert.equal(await at('[data-source] pre').textContent(),markdown);
     await signin.tap();
     await signout.waitFor();
     assert.equal(reports.length,before);
@@ -84,7 +88,7 @@ try {
     for (const report of reports.slice(before)) {
       assert.equal(report.githubLogin,'example-driver');
       assert.ok(report.screenshot.startsWith('data:image/jpeg;base64,'));
-      assert.equal(report.preview.body,markdown);
+      assert.equal(report.preview.body,instant);
     }
     console.log('Signed report checks passed at width',width);
   }

@@ -59,3 +59,9 @@ Set three production Pages secrets. Never supply them to preview builds, Vite, b
 - POST `/api/github/logout` from the game clears both cookies and attempts [GitHub token revocation](https://docs.github.com/en/rest/apps/oauth-applications#delete-an-app-token). Sign-out is local if revocation fails. Players can also revoke app access in GitHub settings.
 
 Run `node --test test/github-auth.test.js` for mocked sign-in, session expiry, origin checks and sign-out. Use synthetic credentials only.
+
+### Immediate screenshot links
+
+The signed preview links to `/api/feedback/image/<report UUID>/<SHA-256>.jpg`. On a confirmed public issue, the route reads the matching D1 row by primary key and verifies the reviewed link and byte digest. It serves a single-scan baseline JPEG with all application and comment segments removed, a fixed content type, MIME sniffing disabled and a sandbox policy. This structural check does not decode pixels. The archival publisher still decodes and re-encodes each screenshot and verifies the saved bytes.
+
+A request racing issue confirmation waits briefly and receives no upload if publication is still pending. After the worker acknowledges the archived image and clears the original, the same link redirects to the fixed digest on the public image branch. The redirect continues to work when the queue record expires. Anonymous reports retain the direct archive link because the worker uploads those images before creating the issue. Sign-in changes regenerate the preview before publishing.

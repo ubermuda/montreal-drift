@@ -30,25 +30,45 @@ export function gameTrace(value) {
   return trace;
 }
 
-// Inspect JPEG framing without decompressing untrusted image data. The publisher
-// must re-encode pixels without metadata before making the image public.
-// This is a size and structure check, not a guarantee that all pixels decode.
-export function screenshotBlob(data) {
+// Validate JPEG framing without decoding pixels. The archival publisher also
+// decodes and re-encodes the pixels before committing them to GitHub.
+export function screenshotBlob(data, instant = false) {
   const prefix = 'data:image/jpeg;base64,';
   if (typeof data !== 'string' || !data.startsWith(prefix)) throw Error();
   const encoded = data.slice(prefix.length);
   if (encoded.length > 128 * 1024 || encoded.length % 4 || /[^A-Za-z0-9+/=]/.test(encoded)) throw Error();
   const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
-  const view = new DataView(bytes.buffer);
+  inspect(bytes, instant ? new Uint8Array(bytes.length) : null);
+  return bytes.buffer;
+}
+
+// Temporary signed link: allow only baseline single-scan canvas JPEGs. Never
+// serve the original upload. Copy only the permitted image segments and scan,
+// excluding every APP block (EXIF, ICC, XMP, thumbnails) and comment.
+export function publicJpeg(bytes) {
+  if (bytes.byteLength > 96 * 1024) throw Error();
+  return inspect(bytes, new Uint8Array(bytes.length));
+}
+
+function inspect(bytes, clean) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (view.getUint16(0) !== 0xffd8) throw Error();
-  let i = 2, frame = false, scan = false;
+  let i = 2, frame = false, scan = false, written = 2;
+  let channels, quant = false, huffman = false;
+  clean?.set([0xff,0xd8]);
   while (i < bytes.length) {
+    const start = i;
     if (bytes[i++] !== 0xff) throw Error();
     while (bytes[i] === 0xff) i++;
     const marker = bytes[i++];
     if (marker === 0xd9 && scan && i === bytes.length) {
-      return bytes.buffer;
+      if (clean) {
+        clean.set([0xff,0xd9], written);
+        return clean.subarray(0,written+2);
+      }
+      return;
     }
+    if (clean && scan) throw Error();
     const size = view.getUint16(i);
     if (size < 2 || i + size > bytes.length) throw Error();
     if (marker === 0xfe || (marker >= 0xe0 && marker <= 0xef)) {
@@ -59,11 +79,32 @@ export function screenshotBlob(data) {
       const height = view.getUint16(i+3), width = view.getUint16(i+5);
       if (frame || size < 11 || size !== 8 + 3*bytes[i+7] || bytes[i+2] !== 8 ||
           !height || !width || Math.max(height,width) > 960 || Math.min(height,width) > 540) throw Error();
+      channels = bytes[i+7];
+      if (clean && (marker !== 0xc0 || ![1,3].includes(channels))) throw Error();
       frame = true;
     } else if (marker === 0xda) {
       if (!frame || size < 8 || size !== 6 + 2*bytes[i+2]) throw Error();
+      if (clean && (!quant || !huffman || bytes[i+2] !== channels ||
+          bytes[i+size-3] !== 0 || bytes[i+size-2] !== 63 || bytes[i+size-1] !== 0)) throw Error();
       scan = true;
     } else if (![0xdb,0xc4,0xdd].includes(marker)) throw Error();
+    if (clean && marker === 0xdb) {
+      for (let j = i+2; j < i+size; j += 65) {
+        if (bytes[j] > 3 || j+65 > i+size) throw Error();
+        quant = true;
+      }
+    }
+    if (clean && marker === 0xc4) {
+      for (let j = i+2; j < i+size;) {
+        if (j+17 > i+size || (bytes[j++] & 0xec)) throw Error();
+        let count = 0;
+        for (let k = 0; k < 16; k++) count += bytes[j++];
+        if (!count || count > 256 || j+count > i+size) throw Error();
+        j += count;
+        huffman = true;
+      }
+    }
+    if (clean && marker === 0xdd && size !== 4) throw Error();
     i += size;
     if (marker === 0xda) {
       const pixels = i;
@@ -73,6 +114,10 @@ export function screenshotBlob(data) {
         else break;
       }
       if (i === pixels) throw Error();
+    }
+    if (clean) {
+      clean.set(bytes.subarray(start,i),written);
+      written += i-start;
     }
   }
   throw Error();

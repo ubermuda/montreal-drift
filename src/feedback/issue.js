@@ -36,13 +36,22 @@ export function driveLink({position}) {
   return 'https://montreal-drift.pages.dev/?' + new URLSearchParams({x,z,heading});
 }
 
+export function archiveImage(hash) {
+  return 'https://raw.githubusercontent.com/ubermuda/montreal-drift/feedback-images/'+hash+'.jpg';
+}
+
+export function instantImage(id,hash) {
+  return 'https://montreal-drift.pages.dev/api/feedback/image/'+id+'/'+hash+'.jpg';
+}
+
 export async function issuePreview(report) {
   const parts = issueSections(report).map(([label,text]) => '### ' + label + '\n\n' + literal(text));
   if (report.position) parts.push('[Drive there]('+driveLink(report)+')');
   if (report.type === 'bug' && report.page === 'city') {
     const jpeg = Uint8Array.from(atob(report.screenshot.split(',')[1]),c => c.charCodeAt(0));
     const hash = await imageDigest(jpeg);
-    parts.push('### Game screenshot\n\n![Game screenshot](https://raw.githubusercontent.com/ubermuda/montreal-drift/feedback-images/'+hash+'.jpg)');
+    const href = report.githubLogin ? instantImage(report.id,hash) : archiveImage(hash);
+    parts.push('### Game screenshot\n\n![Game screenshot]('+href+')');
     parts.push('<details><summary>Driving trace</summary>\n\n'+literal(JSON.stringify(report.trace))+'\n\n</details>');
   }
   parts.push('<!-- mtl-feedback: '+report.id+' -->');

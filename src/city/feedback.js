@@ -171,8 +171,11 @@ function setup(dialog, context, key) {
     heading.textContent = title;
     if (dialog.open) { heading.focus(); dialog.scrollTop = 0; }
   }
-  let data, preview;
-  const account = feedbackAccount(dialog, () => { send.disabled = !preview || !account.ready; });
+  let data, preview, signed, revision = 0;
+  const account = feedbackAccount(dialog, () => {
+    if (account.ready && !review.hidden && data?.screenshot && signed !== !!account.login) updatePreview();
+    send.disabled = !preview || !account.ready;
+  });
   account.start();
   function prepareReport() {
     const report = feedbackData(Object.fromEntries(new FormData(form)), context);
@@ -183,10 +186,12 @@ function setup(dialog, context, key) {
     }
   }
   async function updatePreview() {
+    const current = ++revision;
+    signed = !!account.login;
     preview = null;
     send.disabled = true;
     error.textContent = '';
-    retake.hidden = find('[data-delay]').hidden = data.page !== 'city';
+    retake.hidden = data.page !== 'city';
     find('[data-source]').open = false;
     find('[data-source]').hidden = true;
     find('[data-body]').replaceChildren();
@@ -199,7 +204,8 @@ function setup(dialog, context, key) {
     }
     edit.disabled = retake.disabled = true;
     try {
-      const issue = await issuePreview(data);
+      const issue = await issuePreview({ ...data, githubLogin:account.login });
+      if (current !== revision) return;
       renderIssue(find('[data-body]'), data);
       find('h3').textContent = issue.title;
       find('[data-source] pre').textContent = issue.body;
@@ -207,9 +213,10 @@ function setup(dialog, context, key) {
       preview = issue;
       send.disabled = !account.ready;
     } catch {
+      if (current !== revision) return;
       error.textContent = 'Could not prepare the issue. Edit the report and try again.';
     } finally {
-      edit.disabled = retake.disabled = false;
+      if (current === revision) edit.disabled = retake.disabled = false;
     }
   }
   retake.onclick = async () => {
@@ -251,8 +258,7 @@ function setup(dialog, context, key) {
           link.hidden = false;
           link.href = 'https://github.com/ubermuda/montreal-drift/issues/' + result.issue;
           link.replaceChildren('View issue #' + result.issue + ' ',icon(ExternalLink,14));
-          find('[data-receipt]').textContent = 'Published as @' + githubLogin + '.' +
-            (data.screenshot ? ' Your screenshot may take a few minutes to appear.' : '');
+          find('[data-receipt]').textContent = 'Published as @' + githubLogin + '.';
           show(success, 'Issue published');
         } else {
           find('[data-receipt]').textContent = 'Queued for public GitHub posting. Your reference is ' + result.id + '.';
