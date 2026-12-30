@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { UNIT } from './format.js';
 import { drape } from './elevation.js';
-import { cycleStrips, indexCycles, reserveCycleLanes } from './cycle-layout.js';
+import { cycleStrips, indexCycles, innerLimit, reserveCycleLanes } from './cycle-layout.js';
 import { cycleMaterial } from './cycle-paint.js';
 
 // Clip to the tile before cutting along the elevation grid. Reconstruct
@@ -19,11 +19,11 @@ function clip(poly,axis,sign) {
   return out;
 }
 
-function taper(e,a,side,width) {
+function taper(e,a,side,width,row) {
   if (!side) return 0;
   const t = e.distance+a;
   const d = Math.max(e.narrowStart*(1-t/10), e.narrowEnd*(1-(e.total-t)/10),0);
-  return Math.sign(side)*Math.min(d,Math.max(0,Math.abs(side)-width/2-3));
+  return Math.sign(side)*Math.min(d,Math.max(0,Math.abs(side)-width/2-innerLimit(row)));
 }
 
 export function cycleGeometry(strips,info,ground) {
@@ -33,7 +33,7 @@ export function cycleGeometry(strips,info,ground) {
     const {e,s,t,side,width} = strip;
     const point = (a,b) => {
       const bend = a===0 ? e.start : a===e.length ? e.end : 0;
-      b -= taper(e,a,side,width);
+      b -= taper(e,a,side,width,strip.row);
       const along = a+(side+b)*(bend ?? 0);
       return [e.x-info.x+along*e.dx-(side+b)*e.dz, e.z-info.z+along*e.dz+(side+b)*e.dx];
     };
@@ -50,13 +50,13 @@ export function cycleGeometry(strips,info,ground) {
   const { data,faces } = drape(verts,index,info.x,info.z,ground);
   const pos=[], uv=[], winter=[], seasonal=[];
   for (let i=0; i<data.length; i+=5) {
-    const {e,style,side,width} = sources[data[i+3]];
+    const {e,style,side,width,row} = sources[data[i+3]];
     const x=data[i]/UNIT, z=data[i+2]/UNIT;
     pos.push(x,data[i+1]/UNIT+.012,z);
     const a=x+info.x-e.x, b=z+info.z-e.z;
     const sign = side<0 ? -1 : 1;
     const along = a*e.dx+b*e.dz;
-    const across = sign*(b*e.dx-a*e.dz-side+taper(e,along,side,width))/width;
+    const across = sign*(b*e.dx-a*e.dz-side+taper(e,along,side,width,row))/width;
     uv.push((style*128+64+96*Math.max(-.5,Math.min(.5,across)))/1024,sign*(e.distance+along)/24);
   }
   for (let i=0; i<faces.length; i+=3) {
