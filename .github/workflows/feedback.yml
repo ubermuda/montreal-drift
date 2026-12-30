@@ -1,0 +1,31 @@
+name: Publish approved feedback
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: publish-approved-feedback
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'ubermuda/montreal-drift' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/feedback
+      - name: Install JPEG decoder
+        run: sudo apt-get update -qq && sudo apt-get install -y python3-pil
+      - name: Publish explicitly approved reports
+        run: /usr/bin/python3 tools/feedback/publish.py
+        env:
+          FEEDBACK_OUTBOX_SECRET: ${{ secrets.FEEDBACK_OUTBOX_SECRET }}
+          GITHUB_TOKEN: ${{ github.token }}

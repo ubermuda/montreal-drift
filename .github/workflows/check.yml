@@ -21,3 +21,14 @@ jobs:
       - run: npm test
       - run: tools/site.sh
         env: { VITE_TILES: "https://montreal-drift.pages.dev/city/" } # the rest of the map is not in git
+
+  feedback-publisher:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/feedback
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-pil
+      - run: /usr/bin/python3 -B tools/feedback/test_publish.py
