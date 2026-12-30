@@ -79,3 +79,21 @@ test('ground triangles match tyre height across the cutting, ramps and tile seam
     }
   }
 });
+
+for (const [x,z,heading] of [[-1990,-3200.4,-.88],[-1953,-3231,2.26]]) {
+  test(`des Carrières keeps tyre contact across the deck crown from x=${x}`, () => {
+    const params = defaults();
+    const car = { ...createCar(),x,z,heading,travel:heading,deck:crossing.spawn(x,z,heading) };
+    seatCar(car,crossing.height(car.deck));
+    let crossed = false;
+    for (let i=0; i<3/STEP; i++) {
+      const old = { ...car };
+      driveCar(car,{throttle:1,brake:0,steer:0,drift:false},params,crossing.height(car.deck),STEP);
+      crossing.follow(car,old);
+      contact(car,old,crossing.height(car.deck),STEP);
+      crossed ||= car.deck===deck;
+      assert.equal(car.airborne,0);
+    }
+    assert.ok(crossed && car.deck===0 && Math.hypot(car.x-x,car.z-z)>42);
+  });
+}

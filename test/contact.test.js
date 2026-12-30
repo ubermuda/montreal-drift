@@ -190,3 +190,40 @@ test('the clear Mount Royal line gives one small hop after the main flight', () 
   assert.equal(rebound.at(-1).compressionRate,0);
   assert.equal(rebound.at(-1).compression,0);
 });
+
+test('small humps, sharp lips and short dips keep the tyres engaged at speed', () => {
+  for (const height of [
+    (x,z)=>.18*Math.max(0,1-Math.abs(z)/3),
+    (x,z)=>z>0 ? .18 : 0,
+    (x,z)=>Math.abs(z)<.35 ? -.32 : 0,
+  ]) {
+    for (const speed of [60,120,160]) {
+      const log = drive(height,{speed,z:7},130,go);
+      assert.ok(log.at(-1).z < -4);
+      assert.ok(log.every(c=>!c.airborne && !c.compression && c.elevation===height(c.x,c.z)));
+    }
+  }
+});
+
+test('Voie Camillien-Houde stays steerable through the shallow crest in both directions', () => {
+  for (const [x,z,heading] of [[-1642,-632.2,2.562400394763002],[-1678.9,-569.4,-.5796883582457106]]) {
+    const start = {x,z,heading,travel:heading,speed:120};
+    const log = drive(ground,start,230);
+    assert.ok(log.every(c=>!c.airborne && !c.compression));
+    assert.ok((x+1650)*(log.at(-1).x+1650)<0);
+    const car = { ...log.find(c=>(x+1650)*(c.x+1650)<0) };
+    const before = car.speed;
+    driveCar(car,{...idle,steer:1,brake:1},p,ground,STEP);
+    assert.ok(car.steer>0 && car.speed<before);
+  }
+});
+
+test('a sustained ramp still launches from the approach tangent at road speed', () => {
+  const ramp = (x,z)=>Math.max(-2,Math.min(0,-z*.16));
+  const log = drive(ramp,{speed:80,z:10},210,go);
+  const air = log.filter(c=>c.airborne);
+  assert.ok(air.length>70);
+  assert.ok(air[0].vy>3);
+  assert.ok(Math.max(...air.map(c=>c.elevation))>.5);
+  assert.equal(log.at(-1).airborne,0);
+});
