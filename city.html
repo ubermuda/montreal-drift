@@ -13,6 +13,11 @@
   #credit a { color: inherit; }
   @media (max-width: 1050px) { #credit { right: auto; left: 16px; top: 96px; bottom: auto; max-width: calc(100% - 340px); text-align: left; } }
   body:has(#panel:not([hidden])) #credit { right: auto; left: 16px; top: 96px; bottom: auto; max-width: calc(100% - 340px); text-align: left; }
+  @media (max-width: 620px) {
+    #credit { top: 54px; left: auto; right: 12px; max-width: min(220px, 55vw); text-align: right; }
+    #credit a { white-space: nowrap; line-height: 2; }
+    body:has(#panel:not([hidden])) #credit { display: none; }
+  }
   #map { --size: clamp(150px, 26vw, 250px); position: fixed; left: 16px; bottom: 122px; width: var(--size); height: var(--size); padding: 0; overflow: hidden;
     border: 2px solid var(--cream); border-radius: 12px; background: #1d1740; cursor: pointer; box-shadow: 0 2px 10px #0006; }
   #map.big { --size: min(100vh - 180px, (100vw - 32px) / var(--shape)); width: calc(var(--size) * var(--shape)); z-index: 1; box-shadow: 0 8px 40px #000a; }
@@ -39,7 +44,7 @@
 <div id="hud"><div id="street"></div><div class="rate"><b id="speed"></b><span id="unit"></span></div></div>
 <div id="heat"></div>
 <div id="perf"></div>
-<div id="credit"><a href="./gallery.html" target="_blank" rel="noopener">Model gallery</a> · Heavily inspired by <a href="https://torontodrift.gg" target="_blank" rel="noopener">Toronto Drift</a></div>
+<div id="credit"><a href="./gallery.html" target="_blank" rel="noopener">Model gallery</a> · <a href="./registry.html" target="_blank" rel="noopener">Contributor registry</a> · Heavily inspired by <a href="https://torontodrift.gg" target="_blank" rel="noopener">Toronto Drift</a></div>
 <button id="toggle" type="button" aria-expanded="false" aria-controls="panel">Show sliders (T)</button>
 <aside id="panel" aria-label="Tuning" hidden></aside>
 <script type="module" src="/src/city/main.js"></script>
