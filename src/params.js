@@ -53,6 +53,8 @@ export const PARAMS = {
 
   rebound: ['Collisions', 'Bounce', 1, 0, 2, 0.05, 'Multiplier for rebound from walls, cars and posts.'],
   scrape: ['Collisions', 'Scrape friction', 1, 0, 2, 0.05, 'Drag along walls and other surfaces. Zero lets you slide freely.'],
+  playerMass: ['Collisions', 'Player mass', 1, 0.7, 3, 0.05, 'Tonnes. A heavier car pushes other vehicles further.'],
+  sturdiness: ['Collisions', 'Player sturdiness', 1, 0.5, 2, 0.05, 'A stronger body rebounds more and spins less on impact.'],
   spinTime: ['Collisions', 'Spin recovery', 0.28, 0.05, 0.7, 0.01, 'Seconds for crash spin to fade by about two thirds.'],
 
   postStrength: ['Breakables', 'Break strength', 1, 0.5, 2, 0.05, 'Scales how hard you must hit lamps, trees and hydrants to bend or break them.'],
