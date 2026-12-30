@@ -87,7 +87,8 @@ function fallback(places, source) {
       kind = 'station';
     } else if (source === 'bank') {
       if (type !== 'bank' && type !== 'atm') continue;
-      kind = type === 'bank' && /^(caisse|desjardins)/i.test(name) ? 'caisse' : type;
+      if (/hsbc|western union/i.test(name)) continue;
+      kind = type === 'bank' && /caisse|desjardins|^uni$/i.test(name) ? 'caisse' : type;
     } else if (source === 'fuel') {
       if (type !== 'fuel') continue;
     } else if (source === 'cafe') {

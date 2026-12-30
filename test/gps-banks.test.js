@@ -21,7 +21,7 @@ test('bank searches load once, preserve addresses and rerank distinct locations 
   for (const q of ['bank','banques','branches','succursales']) assert.deepEqual(await ids(q),['c','d','e','b']);
   for (const q of ['guichets automatiques','ATMs','RBC guichet','GAB']) assert.deepEqual(await ids(q),['a']);
   for (const q of ['caisses populaires','credit unions','Desjardins']) assert.deepEqual(await ids(q),['c']);
-  for (const q of ['Royal Bank','R.B.C.','Banque Royale du Canada']) assert.deepEqual(await ids(q),['a','b']);
+  for (const q of ['Royal Bank','RBC Banque Royale','R.B.C.','Banque Royale du Canada']) assert.deepEqual(await ids(q),['a','b']);
   assert.deepEqual(await ids('RBC',8),['b','a']);
   assert.deepEqual(await ids('RBC branch'),['b']);
   assert.deepEqual(await ids('Banque de Montréal'),['d']);
@@ -35,7 +35,7 @@ test('bank searches load once, preserve addresses and rerank distinct locations 
 
 test('a failed supplement uses the local graph then retries without duplicating branches', async () => {
   let attempts = 0;
-  const search = businessSearch(()=>[],[['RBC','bank',2,3]],{
+  const search = businessSearch(()=>[],[['RBC','bank',2,3],['HSBC','bank',0,1],['Western Union','bank',0,2]],{
     bank:async()=>{ if (!attempts++) throw Error('offline'); return rows; },
   });
   assert.deepEqual((await search('banks',0,0)).map(r=>r.id),['gps:bank:2:3']);
