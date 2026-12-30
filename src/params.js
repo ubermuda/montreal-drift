@@ -8,6 +8,7 @@ export const PARAMS = {
   // key: [group, label, default, min, max, step, hint]
   liveTime: [LIVE_GROUP, 'Montréal time', 0, 0, 1, 1, 'Use the device clock for local daylight and night. Off keeps dusk.'],
   liveWeather: [LIVE_GROUP, 'Station weather', 0, 0, 1, 1, 'Clouds, fog and precipitation only. Roads stay wintry.'],
+  liveAircraft: [LIVE_GROUP, 'YUL aircraft', 0, 0, 1, 1, 'Simulated approaches and departures on estimated routes.'],
 
   grip: ['Grip', 'Grip', 12, 2, 30, 0.5, 'How fast the car stops sliding sideways. Lower feels icier.'],
   driftGrip: ['Grip', 'Grip in a drift', 20, 1, 40, 0.5, 'Same, while Space is held in a turn. Lower runs wider.'],

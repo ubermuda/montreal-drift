@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { defaults, clean } from '../src/params.js';
 import { createSky } from '../src/city/sky.js';
-import { atmosphere, createConditions, montrealTime, observation, solarPosition } from '../src/city/conditions.js';
-import { statusText } from '../src/city/live.js';
+import { atmosphere, createConditions, montrealTime, solarPosition } from '../src/city/conditions.js';
+import { observation, onRequestGet } from '../functions/live/weather.js';
+import { optionalLayer, statusText } from '../src/city/live.js';
 
 const now = Date.parse('2026-12-30T03:00:00Z');
 const minute = 60000;
@@ -85,7 +86,7 @@ test('defaults and local time need no network, unavailable weather leaves time i
 
 test('fresh cache survives reload, failed refresh is labelled, expired cache gives way to default snow', async t => {
   const { start, state, fetch, advance } = harness(t, async () => new Response(null, { status: 503 }));
-  fetch.mock.mockImplementationOnce(async () => Response.json(fixture()));
+  fetch.mock.mockImplementationOnce(async () => Response.json(observation(fixture(), now)));
   start()(weather); await settle(); assert.match(state.liveWeather.message, /Observed/);
   const update = start(); advance(8); update(weather);
   assert.match(state.liveWeather.message, /Cached/); assert.equal(fetch.mock.callCount(), 1);
@@ -101,12 +102,11 @@ test('turning weather off aborts requests and ignores late observations', async 
   const update = start();
   update(weather); update(defaults());
   assert.ok(fetch.mock.calls[0].arguments[1].signal.aborted);
-  late.resolve(Response.json(fixture())); await settle();
+  late.resolve(Response.json(observation(fixture(), now))); await settle();
   assert.equal(state.sky, null); assert.equal(state.liveWeather, null);
 });
 
 test('optional feeds stay lazy, handle rapid toggles, and clear their status on disable', async () => {
-  const { optionalLayer } = await import('../src/city/live.js');
   const params = { liveBuses: 0 }, events = [], messages = [];
   const module = Promise.withResolvers();
   const update = optionalLayer('liveBuses', () => { events.push('load'); return module.promise; },
@@ -124,4 +124,22 @@ test('optional feeds stay lazy, handle rapid toggles, and clear their status on 
   params.liveBuses = 0; update(); update();
   assert.deepEqual(events, ['load', 'load', true, 'frame', false]);
   assert.equal(messages.at(-1), undefined);
+});
+
+test('weather edge cache shares one fixed station request and omits unrelated upstream fields', async t => {
+  const { fetch } = harness(t, async () => Response.json(fixture()));
+  const stored = new Map();
+  globalThis.caches = { default: {
+    match: key => stored.get(key.url)?.clone(),
+    put: async (key, value) => stored.set(key.url, value),
+  } };
+  t.after(() => delete globalThis.caches);
+  for (const query of ['?city=other', '?refresh=1']) {
+    const request = new Request('https://example.org/live/weather' + query);
+    const response = await onRequestGet({ request, waitUntil: () => {} });
+    assert.deepEqual(await response.json(), { at: now, temp: -0.7, condition: 'Light Snow' });
+    assert.match(response.headers.get('Cache-Control'), /s-maxage=600/);
+  }
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.match(fetch.mock.calls[0].arguments[0], /weather.gc.ca.*qc-147\?f=json$/);
 });

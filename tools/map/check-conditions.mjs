@@ -4,15 +4,16 @@ const { chromium } = await import(`${process.env.PLAYWRIGHT ?? 'playwright-core'
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({ timezoneId: 'Asia/Tokyo', viewport: { width: 960, height: 720 } });
+  page.setDefaultTimeout(60000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   let requests = 0;
   const station = process.argv.includes('--station');
-  await page.route('https://api.weather.gc.ca/**', route => {
+  await page.route('**/live/weather', route => {
     requests++;
     return station && requests === 1 ? route.continue() : route.abort('internetdisconnected');
   });
-  await page.goto(`${process.env.BASE ?? 'http://localhost:5174'}/city.html?measure`);
+  await page.goto(`${process.env.BASE ?? 'http://localhost:5174'}/city.html?measure&dots=0.5`);
   await page.waitForFunction(() => window.__city);
   await page.keyboard.press('t');
   await page.locator('#panel summary', { hasText: 'Montréal conditions' }).click();

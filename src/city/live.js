@@ -10,36 +10,39 @@ export function statusText({ message, updatedAt }, now) {
 // Keep optional feeds and their assets out of the startup path. A disabled layer can be re-used on its next opt-in.
 export function optionalLayer(key, load, context, report) {
   let enabled = false, layer, loading = false, failed = false;
-  const status = value => { if (enabled) report(key, value); };
+  const status = value => { if (enabled && !failed) report(key, value); };
   function unavailable() {
+    if (!enabled || failed) return;
     failed = true;
-    status({ message: 'Unavailable · Using default simulation' });
+    try { layer?.setEnabled(false); } catch { /* an optional layer must not stop the game */ }
+    report(key, { message: 'Unavailable · Using default simulation' });
   }
   async function start() {
-    loading = true;
-    status({ message: 'Loading…' });
-    try {
-      const create = await load();
-      if (!enabled) return;
-      layer = create({ ...context, report: status });
-      await layer.setEnabled(true);
-    } catch { unavailable(); }
-    finally { loading = false; }
+    if (loading) return;
+    if (!layer) {
+      loading = true;
+      status({ message: 'Loading…' });
+      try {
+        const create = await load();
+        if (!enabled) return;
+        layer = create({ ...context, report: status });
+      } finally { loading = false; }
+    }
+    await layer.setEnabled(true);
   }
   return (car, dt) => {
     const on = !!context.params[key];
     if (!on && !enabled) return;
-    try {
-      if (on !== enabled) {
-        enabled = on; failed = false;
-        if (!on) report(key, null);
-        if (layer) layer.setEnabled(on);
-        else if (on && !loading) start();
+    if (on !== enabled) {
+      enabled = on; failed = false;
+      if (on) start().catch(unavailable);
+      else {
+        report(key, null);
+        layer?.setEnabled(false);
       }
-      if (on && !failed) layer?.update(car, dt);
-    } catch {
-      try { layer?.setEnabled(false); } catch { /* keep the game running */ }
-      unavailable();
+    }
+    if (on && !failed) {
+      try { layer?.update(car, dt); } catch { unavailable(); }
     }
   };
 }
@@ -53,9 +56,13 @@ export function createLiveSettings(context, panel, setConditions) {
     panel.status(key, status ? statusText(status, Date.now()) : '');
   }
   const conditions = createConditions(setConditions, report);
+  const layers = [
+    optionalLayer('liveAircraft', async () => (await import('./live-aircraft.js')).createLiveAircraft, context, report),
+  ];
   let next = 0;
   return (car, dt) => {
     conditions(params);
+    for (const update of layers) update(car, dt);
     if (statuses.size && Date.now() >= next) {
       const now = Date.now(); next = now + 15000;
       for (const [key, status] of statuses) panel.status(key, statusText(status, now));

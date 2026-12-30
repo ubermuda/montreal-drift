@@ -1,5 +1,4 @@
 // Montréal city page, observed at Montréal-Trudeau. No location or time zone is read from the player.
-const SOURCE = 'https://api.weather.gc.ca/collections/citypageweather-realtime/items/qc-147?f=json';
 const CACHE = 'drift-weather-qc-147-v1';
 const MINUTE = 60000, POLL = 15 * MINUTE, MAX_AGE = 120 * MINUTE;
 const clock = new Intl.DateTimeFormat('en-CA', {
@@ -26,20 +25,13 @@ export function solarPosition(time) {
   };
 }
 
-function usable(sample, now) {
+export function usable(sample, now) {
   return sample && Number.isFinite(sample.at) && sample.at <= now && now - sample.at < MAX_AGE
     && typeof sample.condition === 'string' && sample.condition.trim().length > 0 && sample.condition.length < 100
     && Number.isFinite(sample.temp) && Math.abs(sample.temp) <= 65;
 }
 
-export function observation(data, now) {
-  const c = data?.properties?.currentConditions;
-  const sample = { at: Date.parse(c?.timestamp?.en), condition: c?.condition?.en, temp: c?.temperature?.value?.en };
-  if (data?.id !== 'qc-147' || c?.station?.code?.en !== 'yul' || !usable(sample, now)) return null;
-  return sample;
-}
-
-// Visual estimates from the station's text description. Snow on the ground is part of the map.
+// Visual estimates from the station's text description.
 export function atmosphere(condition) {
   const snow = /snow|flurr|blizzard|ice pellet/i.test(condition);
   const rain = !snow && /rain|drizzle|shower|thunder/i.test(condition);
@@ -72,11 +64,11 @@ export function createConditions(setSky, report) {
     pending = request;
     const timeout = setTimeout(() => request.abort(), 10000);
     try {
-      const r = await fetch(SOURCE, { signal: request.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const r = await fetch('/live/weather', { signal: request.signal, mode: 'same-origin', credentials: 'omit', redirect: 'error' });
       if (!r.ok) throw Error();
-      const fresh = observation(await r.json(), Date.now());
+      const fresh = await r.json();
       if (pending !== request) return;
-      if (!fresh || (usable(sample, Date.now()) && fresh.at < sample.at)) throw Error();
+      if (!usable(fresh, Date.now()) || (usable(sample, Date.now()) && fresh.at < sample.at)) throw Error();
       sample = fresh; cached = failed = false;
       next = Date.now() + POLL;
       try { localStorage.setItem(CACHE, JSON.stringify({ sample, next })); } catch { /* memory only */ }
