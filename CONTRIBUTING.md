@@ -33,7 +33,9 @@ npm run check cathedrale-christ-church
 npm run dev
 ```
 
-Leave the server running and open `/preview.html?building=cathedrale-christ-church` at the local URL it prints. Try **Before** to see the original block, **Street** for ground level and **Drive there** to enter the game. Try a lookup in a second terminal from the same folder.
+Leave the server running and open `/preview.html?building=cathedrale-christ-church` at the local URL it prints. Try **Before** to see the original block, **Street** for ground level and **Drive there** to enter the game. The preview shows the cathedral’s measured map height (46.2 m). The checker reports the top of the model including its spire (70 m).
+
+Try a lookup in a second terminal from the same folder.
 
 ```sh
 npm run new -- "Bain Schubert" --dry
@@ -83,7 +85,7 @@ npm run new -- "3950 Boulevard Saint-Laurent" --name "Bain Schubert" --author YO
 1. Agree on endpoints and split long streets into blocks in the issue. Survey both sides, corner returns, junctions and alley mouths. Use the [Rue Panet survey](docs/panet/survey.md) as a format for dated views and comparisons.
 2. Match each building to its footprint. A street name alone cannot start a model. Try `npm run new -- "fp:0_0:1z0fouy" --dry` with each actual Compendium ID. Check adjoining parts before starting another folder. Several addresses can share one building.
 3. Follow [the building steps](#a-building) once per distinct building. Keep each PR to one building or agreed site with its terrain. Coordinate shared block features in a linked change so adjoining models meet at the same level.
-4. Trace alleys through to their exits. Check surfaces, gradients, access, steps and walls. Drive the full block and accessible alleys both ways, checking transitions at each end.
+4. Trace alleys through to their exits, as in the [Viau survey](docs/viau/survey.md). Check surfaces, gradients, access, steps and walls. Drive the full block and accessible alleys both ways, checking transitions at each end.
 
 ## Include the topography of every site
 
