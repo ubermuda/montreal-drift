@@ -50,13 +50,15 @@ test('inventory merges by shop ID, keeps co-located stores and distinguishes abs
 });
 
 test('offline or absent inventory modules leave the core and other supplement available', async () => {
-  assert.deepEqual(await optionalInventory({}), {inventory:[],notes:[]});
+  assert.deepEqual(await optionalInventory({}), {inventory:[],notes:[],frontageIds:[]});
   const result = await optionalInventory({
+    './procedural-storefronts.js': async () => ({ PROCEDURAL_STOREFRONT_IDS:['store:a'] }),
     './store-inventory.js': async () => ({loadStores:async () => [{ id:'store:a' }]}),
     './bixi-inventory.js': async () => { throw Error('Offline'); },
   });
   assert.deepEqual(result.inventory,[{id:'store:a'}]);
   assert.match(result.notes[0],/bixi/);
+  assert.deepEqual(result.frontageIds,['store:a']);
 });
 
 test('supplemental location evidence survives a join to an existing sign', () => {

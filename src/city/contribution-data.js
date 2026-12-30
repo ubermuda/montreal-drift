@@ -20,7 +20,7 @@ async function footprints() {
   return decodeIndex(await new Response(decoded).text());
 }
 
-const modules = import.meta.glob('./*-inventory.js');
+const modules = import.meta.glob(['./*-inventory.js', './procedural-storefronts.js']);
 
 // Refresh availability by station ID without rebuilding the footprint index.
 export async function loadBixiRows({ live = false } = {}) {
@@ -31,7 +31,7 @@ export async function loadBixiRows({ live = false } = {}) {
   return rows;
 }
 
-export async function loadRegistry({ liveBixi = false, frontageIds = [] } = {}) {
+export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
   const city = import.meta.env.BASE_URL+'city/';
   const [map,bridges,index,extra] = await Promise.all([
     get(city+'map.json').then(r=>r.json()),
@@ -39,7 +39,7 @@ export async function loadRegistry({ liveBixi = false, frontageIds = [] } = {}) 
     footprints(),
     optionalInventory(modules, { liveBixi })
   ]);
-  const data = assembleRegistry({ entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index, inventory:extra.inventory, frontageIds });
+  const data = assembleRegistry({ entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index, inventory:extra.inventory, frontageIds:frontageIds ?? extra.frontageIds });
   data.notes.push(...extra.notes);
   return data;
 }

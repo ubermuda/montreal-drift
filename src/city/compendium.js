@@ -192,5 +192,11 @@ export async function optionalInventory(modules, { liveBixi = false } = {}) {
       return [];
     }
   }));
-  return { inventory:batches.flat(), notes };
+  const frontages = modules['./procedural-storefronts.js'];
+  let frontageIds = [];
+  if (frontages) {
+    try { frontageIds = (await frontages()).PROCEDURAL_STOREFRONT_IDS; }
+    catch { notes.push('Generated storefront IDs unavailable. Some store presence records may be incomplete.'); }
+  }
+  return { inventory:batches.flat(), notes, frontageIds };
 }
