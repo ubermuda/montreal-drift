@@ -24,7 +24,7 @@ These captures compare the initial game with the panels integrated into the new 
 
 ## Old Forge stations
 
-Press **J** and cycle through Global, Piano, Sound System and Minimal with **[** and **]**. UK listeners can open Old Forge UK separately. The simulated check covers all four worldwide streams and verifies that the UK button stops the tuner before opening the station page. Run `node tools/map/check-radio-cors.mjs` with the same browser settings to test playback against silent local fixtures with duplicate CORS headers.
+Press **J** and cycle through Global, Piano, Sound System and Minimal with **[** and **]**. UK listeners can open Old Forge UK separately. The simulated check covers all four worldwide streams and checks that reading the UK access notice keeps playback going. Only the explicit external button stops the tuner and opens a new tab. In-game errors use browser media events and the 15 second timeout. A failed stream does not reveal the HTTP status or the listener’s country. Run `node tools/map/check-radio-cors.mjs` with the same browser settings to test playback against silent local fixtures with duplicate CORS headers.
 
 | Before | After |
 | --- | --- |

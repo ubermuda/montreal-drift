@@ -110,7 +110,9 @@ try {
     await key('k');
     assert.equal(await page.evaluate(() => window.tuner.src),'');
     await key('k');
-    await page.evaluate(() => { window.tuner.error = {}; window.tuner.onerror(); });
+    await page.evaluate(() => { window.tuner.error = { code: 2 }; window.tuner.onerror(); });
+    assert.match(await at('#radio-error').textContent(), /Network error/);
+    await check('radio-error','#radio');
     assert.equal(await at('#radio-play').textContent(),'Retry');
     await at('#radio-stations').selectOption({label:'Old Forge Sound System'});
     assert.equal(await page.evaluate(() => window.tuner.src),'');
@@ -119,7 +121,16 @@ try {
     await key(']');
     assert.match(await page.evaluate(() => window.tuner.src), /minimal\/radio.mp3$/);
     assert.equal(await page.evaluate(() => window.externalPlayer),undefined);
+    assert.ok(await at('#radio-uk').isHidden());
+    assert.match(await at('#radio-external summary').textContent(), /UK listeners only/);
+    await at('#radio-external summary').tap();
+    await check('radio-uk','#radio');
+    assert.match(await at('#radio-uk-note').textContent(), /451.*worldwide.*Global.*Piano.*Sound System.*Minimal/);
+    assert.equal(await page.evaluate(() => window.externalPlayer),undefined);
+    assert.match(await page.evaluate(() => window.tuner.src), /minimal\/radio.mp3$/);
+    assert.equal(await at('#radio-error').textContent(), '');
     await at('#radio-uk').tap();
+    assert.ok(await at('#radio-uk').isHidden());
     assert.equal(await page.evaluate(() => window.externalPlayer),'https://radio.oldforge.tech/uk');
     assert.equal(await page.evaluate(() => window.tuner.src),'');
     await page.evaluate(() => { delete window.externalPlayer; });

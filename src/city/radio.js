@@ -1,4 +1,4 @@
-import { ExternalLink, FileAudio, FolderOpen, Pause, Play, Radio, RotateCw, Shuffle, SkipBack, SkipForward, Square, Trash2, Volume2, VolumeX, X } from 'lucide';
+import { ChevronRight, ExternalLink, FileAudio, FolderOpen, LockKeyhole, Pause, Play, Radio, RotateCw, Shuffle, SkipBack, SkipForward, Square, Trash2, Volume2, VolumeX, X } from 'lucide';
 import { icon } from '../icons.js';
 import { applyVolume, createPlayer, formats } from './radio-player.js';
 import template from './radio.html?raw';
@@ -11,7 +11,10 @@ export function createRadio(params, panel) {
   const dialog = document.getElementById('radio');
   const trigger = el('open'), stations = el('stations'), tracks = el('tracks');
   const files = el('files'), volume = el('volume'), progress = dialog.querySelector('progress');
-  const alert = dialog.querySelector('[role=alert]');
+  const external = el('external');
+  const summary = external.querySelector('summary');
+  summary.prepend(icon(LockKeyhole, 15));
+  summary.append(icon(ChevronRight));
   trigger.prepend(icon(Radio, 18));
   el('uk').append(' ', icon(ExternalLink, 14));
   for (const [id, glyph] of [['close', X], ['prev', SkipBack], ['next', SkipForward]]) el(id).append(icon(glyph, 19));
@@ -52,7 +55,8 @@ export function createRadio(params, panel) {
     el('player').hidden = show;
     el('add').hidden = !show;
     el('cancel').hidden = !player.station;
-    alert.textContent = show ? '' : player.error;
+    external.open = false;
+    el('file-error').textContent = '';
   }
 
   function render() {
@@ -64,7 +68,7 @@ export function createRadio(params, panel) {
       tracks.replaceChildren(...(station?.files || []).map(f => new Option(f.name)));
       const live = !!station.stream;
       el('library').hidden = el('remove').hidden = progress.hidden = live;
-      el('external').hidden = !live;
+      external.hidden = !live;
       for (const [id, direction, key] of [['prev','Previous','['], ['next','Next',']']]) {
         const text = direction + (live ? ' station' : ' track');
         el(id).setAttribute('aria-label', text);
@@ -78,9 +82,9 @@ export function createRadio(params, panel) {
     label.textContent = error ? 'Radio error' : connecting ? 'Connecting…' : playing ? track?.name ?? station.name : 'Radio';
     trigger.title = track ? station.name + ' · ' + track.name : station.name + ' (J)';
     trigger.classList.toggle('playing', playing);
-    alert.textContent = error;
+    el('error').textContent = error;
     if (station.stream) {
-      el('state').textContent = connecting ? 'Connecting…' : playing ? 'Live' : 'Internet radio';
+      el('state').textContent = connecting ? 'Connecting…' : playing ? 'Live' : 'Worldwide station';
       el('title-track').textContent = station.genre;
       if (playing) playButton('Stop', Square);
       else if (error) playButton('Retry', RotateCw);
@@ -105,7 +109,7 @@ export function createRadio(params, panel) {
     if (player.add(el('name').value, files.files)) {
       el('name').value = '';
       el('play').focus();
-    } else alert.textContent = 'Choose audio files such as MP3, WAV or M4A.';
+    } else el('file-error').textContent = 'Choose audio files such as MP3, WAV or M4A.';
     files.value = '';
   };
   el('pick').onclick = () => files.click();
@@ -122,6 +126,8 @@ export function createRadio(params, panel) {
   el('play').onclick = player.toggle;
   el('mix').onclick = player.mix;
   el('uk').onclick = () => {
+    external.open = false;
+    summary.focus();
     player.pause();
     window.open('https://radio.oldforge.tech/uk', '_blank', 'noopener,noreferrer');
   };

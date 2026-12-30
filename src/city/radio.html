@@ -11,6 +11,7 @@
     <div class="display">
       <small role="status" id="radio-state"></small>
       <strong id="radio-title-track" aria-live="polite"></strong>
+      <div id="radio-error" role="alert"></div>
       <progress value="0" max="1" aria-label="Track progress"></progress>
     </div>
     <div class="line transport">
@@ -23,10 +24,11 @@
       <input type="range" id="radio-volume" aria-label="Radio volume" min="0" max="100">
       <output for="radio-volume"></output>
     </div>
-    <div id="radio-external">
-      <small>UK only · New tab</small>
-      <button id="radio-uk" aria-label="Old Forge UK, UK listeners only, opens in a new tab">Old Forge UK</button>
-    </div>
+    <details id="radio-external">
+      <summary>Old Forge UK <span>UK listeners only</span></summary>
+      <p id="radio-uk-note">Outside the UK, the player may show HTTP&nbsp;451 (unavailable for legal reasons). For worldwide listening, choose Global, Piano, Sound System or Minimal above.</p>
+      <button id="radio-uk" aria-describedby="radio-uk-note">Open UK player in a new tab</button>
+    </details>
     <div class="line" id="radio-library">
       <select id="radio-tracks" aria-label="Play track"></select>
       <button id="radio-mix" aria-pressed="false">Shuffle</button>
@@ -40,6 +42,6 @@
     <input type="file" hidden multiple id="radio-files">
     <div class="line"><button id="radio-cancel">Cancel</button><button id="radio-pick" class="primary">Choose audio files</button></div>
     <p>Choose one or more tracks. Files stay on this device. Reloading clears local stations.</p>
+    <div id="radio-file-error" role="alert"></div>
   </section>
-  <div role="alert"></div>
 </dialog>
