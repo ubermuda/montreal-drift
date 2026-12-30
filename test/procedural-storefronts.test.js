@@ -11,6 +11,7 @@ import { Blocks, drawTileStore, buildTileStores, fitsStorefront } from '../src/c
 import { PROCEDURAL_STOREFRONTS as shops, PROCEDURAL_STOREFRONT_IDS as ids } from '../src/city/procedural-storefronts.js';
 import { GROCERY_STOREFRONTS as groceries } from '../src/city/grocery-frontages.js';
 import { optionalInventory, mergeInventory } from '../src/city/compendium.js';
+import { BANK_FRONTAGES } from '../src/city/bank-frontages.js';
 import { CAFE_FRONTAGES } from '../src/city/cafe-frontages.js';
 import evidence from '../src/city/store-frontages.json' with { type: 'json' };
 
@@ -120,7 +121,7 @@ test('only the owning tile draws a batch, following terrain and skipping hidden 
     assert.equal(buildTileStores(info, verts, [], ground), null);
     const geo = buildTileStores(info, verts, index, ground);
     const p = geo.attributes.position;
-    for (const extra of CAFE_FRONTAGES.filter(f => f.file === file)) {
+    for (const extra of [...CAFE_FRONTAGES, ...BANK_FRONTAGES].filter(f => f.file === file && !ids.includes(f.id))) {
       drawTileStore(batch, { ...extra, x:extra.x-info.x, z:extra.z-info.z });
     }
     assert.equal(p.count, batch.p.length/3);
