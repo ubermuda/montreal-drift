@@ -16,7 +16,7 @@ The renderer estimates internal geometry for 940 pitches. Near-rectangular singl
 
 ## Terrain and streaming
 
-The bundled overlay is about 131 KB gzipped. Missing data leaves the original terrain. The 774 owning tiles each add a single batch while loaded. The tile owns the geometry and solid rings together. Generic tree props inside pitch boundaries are filtered before instancing and collision, including at neighbouring tile edges. Surface and paint follow the existing 50 m terrain triangles with 3.5 to 7.5 cm visual clearance. There is no elevation step in physics. No separately verified grading, curbs or retaining walls are implied. Local terrain can slope more than a real court. Existing roads, approaches and park paths remain independent.
+The bundled overlay is about 131 KB gzipped. Missing data leaves the original terrain. The 774 owning tiles each add a single batch while loaded. The tile owns the geometry and solid rings together. Generic tree props inside pitch boundaries are filtered before instancing and collision, including at neighbouring tile edges. Surface and paint follow the existing 10 m park and 50 m city terrain triangles with 3.5 to 7.5 cm visual clearance. There is no elevation step in physics. No separately verified grading, curbs or retaining walls are implied. Local terrain can slope more than a real court. Existing roads, approaches and park paths remain independent.
 
 For inspection use /city.html?x=308&z=-2945 for tennis, x=163 and z=-3046 for soccer, or x=129 and z=-2970 for the western diamond. The tests drive toward the first tennis net from both baselines and check scaled collision removal.
 

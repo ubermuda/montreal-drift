@@ -15,6 +15,8 @@ import { createSurface } from './surface.js';
 import { sidewalkRuns } from './sidewalks.js';
 import { createSports } from './sports.js';
 import { applyFurniture, loadFurniture } from './furniture-tiles.js';
+import { createPark, loadPark } from './park.js';
+import { addParkAmenities } from './park-amenities-hook.js';
 import { createParking } from './parking.js';
 import parkingUrl from './parking.json?url';
 import { createSolids } from './solid.js';
@@ -69,14 +71,14 @@ const around = (see) => { const near = Math.max(1000, see + 300); return { fetch
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes, network, furniture, fields] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
     fetch(bridgesUrl).then((r) => r.json()),
     fetch(facadeUrl).then((r) => r.arrayBuffer()).then(readFacades).catch(() => () => undefined),
     loadCycleNetwork().catch(() => []),
-    loadFurniture(),
+    loadFurniture(), loadPark(),
     fetch(new URL('./sports.json', import.meta.url)).then(r => r.json()).catch(() => ({})),
   ]);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
@@ -84,7 +86,8 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   map.attribution += ' · Property roll: Ville de Montréal (CC BY 4.0)';
   if (furniture) map.attribution += ' · Public trees: Ville de Montréal (CC BY 4.0)';
   const parking = createParking(clearances, parkedDensity);
-  const ground = terrain(new Uint16Array(grid));
+  const park = createPark(terrain(new Uint16Array(grid)), parkData);
+  const ground = park.ground;
   const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
   const walkable = createStairs(root, ground);
   const bridge = createCrossings(walkable, scale, profiles);
@@ -134,6 +137,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
     const geo = new THREE.BufferGeometry();
     applyFurniture(tile, info, furniture);
+    park.apply(tile, info);
     sports.reserve(tile, info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     cycles.reserve(tile, info);
@@ -155,6 +159,8 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const shining = [...heads, ...beacons(tile.verts).map((p) => ({ ...p, y: p.y + ground(info.x + p.x, info.z + p.z) }))];
     const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
     if (!plain) addPlexApproach(group, info, ground, solids, props);
+    const bridges = park.crossings(group, info, tile, ground, props);
+    const amenities = addParkAmenities(group, info, ground, solids, props);
     const pitches = sports.add(group, info, tile);
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
@@ -194,7 +200,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, own: [geo, banks, storefronts, tracks, signs, pitches], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, own: [geo, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     bixi.drop(info);

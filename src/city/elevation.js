@@ -22,6 +22,7 @@ export function terrain(samples) {
 // First split along the grid planes, then along any local changes in grade.
 const cuts = [(p) => p.x, (p) => p.z, (p) => p.x - p.z];
 export function drape(verts, indices, cx, cz, height) {
+  const spacing = height.spacing?.(cx, cz) ?? CELL;
   const data = [], faces = [], points = [];
   const axes = nearCarrieres(cx, cz, 125) ? [...cuts, ...carrieresCuts] : cuts; // 250 m tiles
   function vertex(x, y, z, tag) {
@@ -39,7 +40,7 @@ export function drape(verts, indices, cx, cz, height) {
       const at = axes[axis];
       let lo = Infinity, hi = -Infinity;
       for (const p of poly) { const d = at(p); lo = Math.min(lo, d); hi = Math.max(hi, d); }
-      const line = axis < cuts.length ? (Math.floor((lo + 1e-7) / CELL) + 1) * CELL : 0;
+      const line = axis < cuts.length ? (Math.floor((lo + 1e-7) / spacing) + 1) * spacing : 0;
       if (line <= lo + 1e-7 || line >= hi - 1e-7) continue;
       const left = [], right = [];
       let a = poly.at(-1);

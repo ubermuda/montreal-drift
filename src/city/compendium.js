@@ -122,7 +122,7 @@ export function applyContributions(rows, records) {
   if (pending.size) throw Error('Unknown contribution ID ' + pending.keys().next().value);
 }
 
-// Credit the public PR for the generator only, never the survey or placement.
+// Credit the public PR for the generator only, never the real-world survey.
 function creditGenerator(row, part, role, pr) {
   const source = 'https://github.com/ubermuda/montreal-drift/pull/' + pr;
   const contributors = [{ name:'claude-force-one', role:role + ' · PR #' + pr }];
@@ -211,4 +211,73 @@ export async function optionalInventory(modules, { liveBixi = false } = {}) {
     catch { notes.push('Generated storefront IDs unavailable. Some store presence records may be incomplete.'); }
   }
   return { inventory:batches.flat(), notes, frontageIds, unavailable };
+}
+
+// Only Compendium workers load the corridor supplements. A missing chunk
+// must not invalidate claims against the other inventories.
+const pilotTypes = { signs:'sign:', furniture:'furniture:', plexes:'plex:' };
+export async function loadPilots(modules) {
+  const notes = [], unavailable = [];
+  const batches = await Promise.all(Object.entries(pilotTypes).map(async ([key,prefix]) => {
+    const load = modules['./pilot-'+key+'.js'];
+    if (!load) {
+      unavailable.push(prefix);
+      return [];
+    }
+    try {
+      const rows = await (await load()).loadPilotRows();
+      const ids = new Set();
+      return rows.map(item => {
+        const row = { area:'', address:'', x:null, z:null, ...item,
+          owner:'', query:'', slug:'', pilot:'MTL-51' };
+        if (!row.id.startsWith(prefix) || !text(row.id.slice(prefix.length)) || ids.has(row.id) ||
+            !text(row.name) || !text(row.category) || !['object','segment'].includes(row.kind) ||
+            !['In game','Research','Site'].includes(row.status) || !presences.includes(row.presence) ||
+            !fidelities.includes(row.fidelity) || !row.sources.length || !row.components.length) {
+          throw Error('Invalid pilot entry ' + row.id);
+        }
+        validateComponents(row);
+        ids.add(row.id);
+        // The PR authors implemented rendering. Source observations belong
+        // to the municipality and OSM, including records left unplaced.
+        const placement = row.components.find(c => c.id === 'placement' || c.id === row.id+':placement');
+        if (row.presence === 'In game' && placement) {
+          if (key === 'furniture') creditGenerator(row, placement, 'Furniture placement code', 52);
+          if (key === 'signs') creditGenerator(row, placement, 'Sign placement code', 54);
+        }
+        return row;
+      });
+    } catch {
+      unavailable.push(prefix);
+      notes.push('Could not load Saint-Denis '+key+'. Counts exclude that supplement.');
+      return [];
+    }
+  }));
+  return { rows:batches.flat(), notes, unavailable };
+}
+
+// A mapped feature may already have a canonical footprint or catalogue ID.
+// Attach evidence to that entry without replacing its work status or geometry.
+export function mergePilot(rows, pilot) {
+  const targets = new Map();
+  for (const row of pilot) {
+    if (row.targetId) targets.set(row.targetId,null);
+    else rows.push(row);
+  }
+  if (!targets.size) return [];
+  const notes = [];
+  for (const row of rows) if (targets.has(row.id)) targets.set(row.id,row);
+  for (const item of pilot) {
+    if (!item.targetId) continue;
+    const row = targets.get(item.targetId);
+    if (!row) {
+      notes.push('Could not load the pilot evidence for '+item.targetId+'.');
+      continue;
+    }
+    extend(row,item);
+    row.pilot = item.pilot;
+    row.kind = item.kind;
+    row.pilotId = item.id;
+  }
+  return notes;
 }
