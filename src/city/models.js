@@ -1,6 +1,7 @@
 // Our own low-poly models, built in code. Each is one geometry with a colour and
 // a glow (0..1, how much it shines by itself) per corner, so all share one material.
 // Metres, standing on y = 0. Models that face somewhere face +x.
+import { PARKED } from './civilian.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -108,20 +109,58 @@ const metro = () => mergeGeometries([
   }),
 ]);
 
-/** A snowed-in parked car. White parts take the car's own colour. */
-function parkedCar() {
-  const wedge = (w, h, d, x, y, color, inX, inZ) => {
-    const g = new THREE.BoxGeometry(w, h, d); const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) - Math.sign(p.getX(i)) * inX); p.setZ(i, p.getZ(i) - Math.sign(p.getZ(i)) * inZ); }
-    return paint(g.translate(x, y, 0), color);
-  };
+// The two roof edges can retreat independently, from a square tailgate to
+// a swept hatch. All distances are local coordinates in metres.
+export function taper(back, front, base, top, width, tail, nose, inset, color) {
+  const g = new THREE.BoxGeometry(front - back, top - base, width);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) {
+    p.setX(i, p.getX(i) + (p.getX(i) > 0 ? -nose : tail));
+    p.setZ(i, p.getZ(i) - Math.sign(p.getZ(i)) * inset);
+  }
+  return paint(g.translate((back + front) / 2, (top + base) / 2, 0), color);
+}
+
+// Matching vertex order lets every parked body share a single tile draw.
+// The last snow patch sits on a sedan's trunk or on a hatch's roof lip.
+const curbShapes = {
+  // belt, roof, rear glass edge, windshield base, rear rake, front rake, wheel radius
+  sedan:     [0.93, 1.42, -1.45, 1.05, 0.50, 0.50, 0.32],
+  hatchback: [0.94, 1.49, -1.86, 1.21, 0.36, 0.65, 0.31],
+  wagon:     [0.95, 1.46, -2.10, 1.18, 0.14, 0.69, 0.33],
+  crossover: [1.13, 1.68, -2.04, 1.32, 0.53, 0.69, 0.37],
+};
+
+function parkedCar({ name, hl, hw }) {
+  const [belt, roof, back, front, tail, slope, radius] = curbShapes[name];
+  const rear = back + tail, nose = front - slope;
   const parts = [
-    wedge(4.3, 0.62, 1.76, 0, 0.62, 0xffffff, 0.08, 0.06), wedge(2.5, 0.5, 1.58, -0.2, 1.17, C.dark, 0.5, 0.14),
-    wedge(1.7, 0.24, 1.36, -0.2, 1.52, C.snow, 0.18, 0.16), wedge(1.05, 0.16, 1.5, 1.45, 0.99, C.snow, 0.1, 0.14), wedge(0.6, 0.16, 1.5, -1.75, 0.99, C.snow, 0.08, 0.14),
+    taper(-hl, hl, radius, belt, hw * 2, 0.025, 0.025, 0.04, 0xffffff),
+    taper(back, front, belt - 0.01, roof, hw * 2 - 0.16, tail, slope, 0.12, 0x272545),
+    taper(rear - 0.07, nose + 0.07, roof - 0.04, roof + 0.2, 1.48, 0.14, 0.14, 0.14, C.snow),
+    taper(front - 0.06, hl - 0.07, belt - 0.01, belt + 0.14, 1.5, 0.09, 0.1, 0.14, C.snow),
+    name === 'sedan' ? taper(-hl + 0.08, back + 0.07, belt - 0.01, belt + 0.15, 1.5, 0.08, 0.08, 0.14, C.snow)
+      : taper(rear - 0.16, rear + 0.16, roof - 0.02, roof + 0.1, 1.34, 0.09, 0.04, 0.09, C.snow),
+    taper(-0.34, -0.24, belt, roof, hw * 2 - 0.14, 0, 0, 0.12, C.dark),
   ];
-  for (const x of [-1.35, 1.35]) for (const z of [-0.78, 0.78]) parts.push(paint(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 8).rotateX(Math.PI / 2).translate(x, 0.32, z), C.dark));
-  for (const z of [-0.6, 0.6]) parts.push(box(0.05, 0.14, 0.36, -2.14, 0.72, z, 0x8a2038, 0.2), box(0.05, 0.13, 0.32, 2.14, 0.66, z, 0xcfc6e6));
+  for (const x of [-hl * 0.63, hl * 0.63]) for (const side of [-1, 1]) {
+    parts.push(paint(new THREE.CylinderGeometry(radius, radius, 0.22, 8).rotateX(Math.PI / 2)
+      .translate(x, radius, side * (hw - 0.11)), C.dark));
+  }
+  for (const z of [-0.6, 0.6]) parts.push(box(0.05, 0.14, 0.36, -hl + 0.02, belt - 0.19, z, 0x8a2038, 0.2),
+    box(0.05, 0.13, 0.32, hl - 0.02, belt - 0.23, z, 0xcfc6e6));
   return mergeGeometries(parts);
+}
+
+function curbModels() {
+  const [sedan, ...others] = PARKED.map(parkedCar);
+  sedan.morphAttributes.position = others.map(g => g.attributes.position);
+  return sedan;
+}
+
+const shapes = PARKED.map((_, i) => ({ morphTargetInfluences: PARKED.slice(1).map((_, j) => Number(i === j + 1)) }));
+export function setParkedShape(mesh, index, car) {
+  mesh.setMorphAt(index, shapes[car.style]);
 }
 
 /** Cuts a model in two at a height: [what is left standing, with a splintered end, and the rest, standing on y = 0]. */
@@ -150,15 +189,21 @@ export function createWrecks(cuts) {
 }
 
 /** In the order of the prop numbers in tools/map/make_tiles.py. */
-export const createModels = () => [conifer(), bareTree(0), bareTree(1), lamp(), signal(), hydrant(), cone(), metro(), parkedCar()];
+export const createModels = () => [conifer(), bareTree(0), bareTree(1), lamp(), signal(), hydrant(), cone(), metro(), curbModels()];
 export const NAMES = ['conifer', 'bare tree', 'lit tree', 'street lamp', 'traffic light', 'hydrant', 'cone', 'metro sign', 'parked car'];
 export const LAMP = 3; export const CAR = 8;
-export const PAINTS = [0xb03a50, 0x3f62a4, 0xc9c0de, 0x2f2a58, 0x5f748c, 0xd07a40, 0x3f7468, 0x7568b4];
+export const PAINTS = [0xb03a50, 0x3f62a4, 0xc9c0de, 0x2f2a58, 0x5f748c, 0xd07a40, 0x3f7468, 0x7568b4,
+  0xe3e1e8, 0x929aaa, 0x365273, 0xe7dfd2, 0x575667, 0x9c5063, 0x458486, 0xb1b7c1];
 
 export const propMaterial = () => {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;')
+      // Only unshaded white panels take the instance paint. Keep snow, glass and tyres neutral.
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        #if defined(USE_INSTANCING_COLOR) && defined(USE_COLOR)
+          if (any(lessThan(color.rgb, vec3(0.999)))) vColor.rgb = color.rgb;
+        #endif`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vGlow; diffuseColor.rgb *= 1.0 - vGlow;');
