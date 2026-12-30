@@ -2,31 +2,53 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildStores } from '../src/city/stores.js';
-import { STYLES } from '../src/city/storestyles.js';
-import { BRANDS } from '../src/city/brands.js';
+import { STOREFRONTS } from '../src/city/brands.js';
+import { FRONTS } from '../src/city/storestyles.js';
 import { spell } from '../src/city/puffy.js';
+import { terrain, liftGeometry } from '../src/city/elevation.js';
 
 const list = JSON.parse(readFileSync('public/city/stores.json'));
+const ground = terrain(new Uint16Array(readFileSync('src/city/montreal.bin').buffer));
 
-test('every store in the list has a look, and letters for its whole name', () => {
-  for (const { brand } of list) {
-    const look = BRANDS[brand]; assert.ok(look, brand); assert.ok(STYLES[look.style], `${brand}: no style ${look.style}`);
-    for (const text of [look.name, look.short]) if (text) assert.equal(spell(text).letters.length, text.replace(/\s/g, '').length, text);
+test('registry entries point to the primary wall of each mapped store', () => {
+  const ids = list.map(({ brand }) => brand).sort();
+  assert.deepEqual(STOREFRONTS.map(({ id }) => id).sort(), ids);
+  assert.deepEqual(Object.keys(FRONTS).sort(), ids);
+  assert.equal(new Set(Object.values(FRONTS)).size, ids.length);
+  for (const { id, name, address, category, x, z, turn } of STOREFRONTS) {
+    const wall = list.find(({ brand }) => brand === id).faces[0];
+    assert.deepEqual([x, z, turn], [wall.x, wall.z, wall.turn]);
+    assert.ok(address && category && name);
+    for (const text of [name, name.toUpperCase()]) assert.equal(spell(text).letters.length, text.replaceAll(' ', '').length, text);
   }
 });
 
-test('all six styles are in the street', () => { assert.deepEqual([...new Set(list.map((s) => BRANDS[s.brand].style))].sort(), Object.keys(STYLES).sort()); });
+test('storefront geometry is deterministic, batched and tolerant of unknown map entries', () => {
+  const { solid, spill, halos } = buildStores(list);
+  assert.equal(spill.attributes.position.count, list.flatMap((s) => s.faces).length * 6);
+  assert.ok(halos.length && halos.every((p) => Number.isFinite(p.x + p.y + p.z)));
+  const again = buildStores([{ brand: 'unknown' }, ...list]);
+  for (const [key, attr] of Object.entries(solid.attributes)) {
+    assert.deepEqual(attr.array, again.solid.attributes[key].array);
+    assert.ok(attr.array.every(Number.isFinite));
+  }
+  assert.deepEqual(again.halos, halos);
+});
 
-for (const style of Object.keys(STYLES)) test(`${style} on any store: light to draw, and nothing at the height of a car sticks out from the wall`, () => {
-  for (const s of list) for (const f of s.faces) {
-    const { solid } = buildStores([{ brand: s.brand, faces: [f] }], style); const { position: p, color, glow, motion } = solid.attributes;
-    assert.ok(p.count / 3 < 10000, `${s.brand}: ${p.count / 3} triangles`); for (const a of [p, color, glow, motion]) assert.ok(a.array.every(Number.isFinite), s.brand);
-    const n = [Math.cos(f.turn), -Math.sin(f.turn)]; const r = [-Math.sin(f.turn), -Math.cos(f.turn)];
-    for (let i = 0; i < p.count; i++) {
-      const [x, y, z] = [p.getX(i) - f.x, p.getY(i), p.getZ(i) - f.z]; const out = x * n[0] + z * n[1]; const turns = motion.getZ(i) !== 0;
-      assert.ok(out > -0.01 && out < (y < 3 ? 0.4 : 5) && Math.abs(x * r[0] + z * r[1]) < f.width / 2 + 0.7, `${s.brand} sticks out at ${y} m: ${out.toFixed(2)}`);
-      assert.ok(y > -0.01 && y < f.top + 1.5, `${s.brand} is ${y} m up a wall of ${f.top}`);
-      if (turns) assert.ok(y > 4.5 && Math.hypot(p.getX(i) - motion.getX(i), p.getZ(i) - motion.getY(i)) < 2.6, `${s.brand} turns into the wall`);
-    }
+for (const store of list) test(`${store.brand} fits its walls, follows the terrain and leaves car clearance`, () => {
+  const { solid } = buildStores([store]);
+  const p = solid.attributes.position;
+  assert.ok(p.count > 0 && p.count / 3 <= 4000);
+  const before = p.array.slice();
+  liftGeometry(solid, ground);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), y = before[3 * i + 1];
+    assert.ok(Math.abs(p.getY(i) - ground(x, z) - y) < 0.0001);
+    assert.ok(store.faces.some((f) => {
+      const c = Math.cos(f.turn), s = Math.sin(f.turn);
+      const out = (x - f.x) * c - (z - f.z) * s;
+      const along = -(x - f.x) * s - (z - f.z) * c;
+      return out > -0.01 && out < (y < 3 ? 0.4 : 2) && Math.abs(along) <= f.width / 2 + 0.01 && y >= 0 && y <= f.top;
+    }), `outside wall at ${x}, ${y}, ${z}`);
   }
 });
