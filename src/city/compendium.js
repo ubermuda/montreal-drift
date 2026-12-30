@@ -175,7 +175,7 @@ export function mergeInventory(rows, shops, inventory, areaFor, frontageIds = []
 }
 
 export async function optionalInventory(modules, { liveBixi = false } = {}) {
-  const notes = [];
+  const notes = [], unavailable = [];
   const batches = await Promise.all(['store', 'bixi'].map(async key => {
     const load = modules['./' + key + '-inventory.js'];
     if (!load) return [];
@@ -188,6 +188,7 @@ export async function optionalInventory(modules, { liveBixi = false } = {}) {
       }
       return await mod.loadBixi({ live:false });
     } catch {
+      unavailable.push(key === 'store' ? 'store:osm:' : 'bixi:');
       notes.push('Could not load the ' + key + ' inventory. Counts exclude that supplement.');
       return [];
     }
@@ -198,5 +199,5 @@ export async function optionalInventory(modules, { liveBixi = false } = {}) {
     try { frontageIds = (await frontages()).PROCEDURAL_STOREFRONT_IDS; }
     catch { notes.push('Generated storefront IDs unavailable. Some store presence records may be incomplete.'); }
   }
-  return { inventory:batches.flat(), notes, frontageIds };
+  return { inventory:batches.flat(), notes, frontageIds, unavailable };
 }

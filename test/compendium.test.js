@@ -50,7 +50,7 @@ test('inventory merges by shop ID, keeps co-located stores and distinguishes abs
 });
 
 test('offline or absent inventory modules leave the core and other supplement available', async () => {
-  assert.deepEqual(await optionalInventory({}), {inventory:[],notes:[],frontageIds:[]});
+  assert.deepEqual(await optionalInventory({}), {inventory:[],notes:[],frontageIds:[],unavailable:[]});
   const result = await optionalInventory({
     './procedural-storefronts.js': async () => ({ PROCEDURAL_STOREFRONT_IDS:['store:a'] }),
     './store-inventory.js': async () => ({loadStores:async () => [{ id:'store:a' }]}),
@@ -58,6 +58,7 @@ test('offline or absent inventory modules leave the core and other supplement av
   });
   assert.deepEqual(result.inventory,[{id:'store:a'}]);
   assert.match(result.notes[0],/bixi/);
+  assert.deepEqual(result.unavailable,['bixi:']);
   assert.deepEqual(result.frontageIds,['store:a']);
 });
 

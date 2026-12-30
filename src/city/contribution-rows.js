@@ -55,7 +55,8 @@ function replacements(entries, coverage) {
   return { covered, centres };
 }
 
-export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index, inventory = [], frontageIds = [], records = contributions }) {
+export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index,
+  inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
   const { header, tiles } = index;
   const { covered, centres } = replacements(entries,header.coverage);
   const models = new Map();
@@ -181,9 +182,13 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     add('crossing:'+id,name || 'Crossing · '+id,'Crossings','Site',x,z);
   }
 
-  applyContributions(rows, records);
+  // A failed supplement must not strand unrelated claims or assessments.
+  // Only skip IDs in the failed namespace. The offline checks remain strict.
+  const missing = id => unavailable.some(prefix => id.startsWith(prefix));
+  applyContributions(rows, records.filter(record=>!missing(record.id)));
   const pending = new Map();
   for (const [id,owner] of lines(claims)) {
+    if (missing(id)) continue;
     if (!owner?.trim() || pending.has(id)) throw Error('Invalid claim '+id);
     pending.set(id,owner);
   }

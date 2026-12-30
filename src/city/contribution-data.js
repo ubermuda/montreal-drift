@@ -39,7 +39,10 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
     footprints(),
     optionalInventory(modules, { liveBixi })
   ]);
-  const data = assembleRegistry({ entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index, inventory:extra.inventory, frontageIds:frontageIds ?? extra.frontageIds });
+  const data = assembleRegistry({
+    entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index,
+    inventory:extra.inventory, unavailable:extra.unavailable, frontageIds:frontageIds ?? extra.frontageIds,
+  });
   data.notes.push(...extra.notes);
   return data;
 }
