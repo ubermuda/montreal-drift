@@ -327,11 +327,17 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
   function details(row) {
     const body = [element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')),assessment(row)];
     const source = row.provenance;
-    if (row.relatedSites) {
+    if (row.relatedSites || row.sportsCount) {
       const related = element('div','','actions');
-      for (const {id,name} of row.relatedSites) {
+      for (const {id,name} of row.relatedSites || []) {
         related.append(button(name, () => change({ id, component:'' })));
       }
+      if (row.sportsCount) related.append(button('Sports · ' + number(row.sportsCount), () => {
+        dialog.close();
+        state = Object.fromEntries(Object.keys(state).map(key => [key,'']));
+        change({ category:'Sports', q:row.name });
+        $('browse').scrollIntoView({block:'start'});
+      }));
       body.push(element('h3','Related sites'),related);
     }
     if (row.pilot) {

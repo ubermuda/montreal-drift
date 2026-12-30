@@ -6,14 +6,17 @@ const city = 'Ville de Montréal · CC BY 4.0 · https://donnees.montreal.ca/dat
 const supplements = [
   ['park-inventory', 'park:'],
   ['park-amenities', 'amenity:'],
-  ['sports-inventory', 'sport:'],
+  ['sports-inventory', 'sports:'],
 ];
 
 export async function loadOutdoorInventory(modules) {
   const notes = [], unavailable = [];
   const batches = await Promise.all(supplements.map(async ([name, prefix]) => {
     const load = modules['./' + name + '.js'];
-    if (!load) return [];
+    if (!load) {
+      unavailable.push(prefix);
+      return [];
+    }
     try {
       const rows = await (await load()).loadOutdoorRows();
       const seen = new Set();
@@ -70,7 +73,14 @@ export function mergeOutdoorRows(leads, models, inventory, areaFor) {
   for (const item of inventory) {
     const target = sites.get(aliases.get(item.id) || item.id);
     if (!target) {
-      add({ address:'',owner:'',slug:'',query:'', ...item, area:item.area || areaFor(item.x,item.z) });
+      const area = item.area && item.area !== 'Montréal' ? item.area : areaFor(item.x,item.z) || item.area || '';
+      const row = { address:'',owner:'',slug:'',query:'', ...item, area };
+      const park = sites.get('lead:L678');
+      if (park && row.category === 'Sports' && row.address === park.name) {
+        row.relatedSites = [{ id:park.id,name:park.name }];
+        park.sportsCount = (park.sportsCount || 0) + 1;
+      }
+      add(row);
       continue;
     }
     extend(target,item);

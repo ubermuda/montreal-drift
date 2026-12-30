@@ -12,7 +12,7 @@ const input = {
   bridges:{ groups:[] }, index:{ header:{ coverage:{}, roads:[], counts:{ sites:0,tiles:0 } }, tiles:[] },
 };
 const sources = ['Local survey'];
-const field = { id:'sport:42',name:'Court',category:'Sports fields',status:'In game',presence:'In game',
+const field = { id:'sports:osm:way:42',name:'Court',address:'Parc La Fontaine',category:'Sports',status:'In game',presence:'In game',
   fidelity:'Procedural',x:100,z:-2800,sources,contributors:[],components:[] };
 const loader = rows => async () => ({loadOutdoorRows:async () => rows});
 
@@ -64,7 +64,8 @@ test('a failed supplement leaves independent fields, model evidence and the offl
   assert.equal(theatre[0].name,'Théâtre');
   assert.equal(theatre[0].relatedSites[0].id,'lead:L678');
   assert.equal(rows.find(row=>row.id==='lead:L678').relatedSites[0].id,id);
-  assert.ok(rows.some(row=>row.id===field.id));
+  assert.equal(rows.find(row=>row.id===field.id).relatedSites[0].id,'lead:L678');
+  assert.equal(rows.find(row=>row.id==='lead:L678').sportsCount,1);
   assert.ok(rows.some(row=>row.id==='lead:L678'));
 });
 

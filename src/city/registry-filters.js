@@ -76,17 +76,16 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const id = /^[a-z]+:/i.test(q.trim()) ? q.trim() : '';
   // Numeric municipal IDs can be prefixes of other valid IDs.
   const segment = id.startsWith('cycle:') && byId.get(id.split(':',2).join(':'));
-  const exactPilot = id && byId.get(id)?.pilot && byId.get(id);
   const exact = segment && (id === segment.id || segment.provenance.partIds.includes(id));
   const direct = byId.get(id);
-  const target = exact ? segment : direct?.outdoorTerms || direct?.aliases ? direct : null;
+  const target = exact ? segment : direct?.pilot || direct?.outdoorTerms || direct?.aliases || id.startsWith('sports:') ? direct : null;
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
   const rev = category === 'Cycling segments' && words.includes('rev');
   if (!pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   const matches = entries.filter((row,i) =>
     (!pilot || (row.pilot && (pilot === 'all' || row.kind === pilot))) &&
     (!status || row.status === status) && (!category || row.category === category)
-    && (!id || (target ? row === target : exactPilot ? row === exactPilot : row.id.startsWith(id) || row.pilotId?.startsWith(id) || row.aliases?.some(alias => alias.startsWith(id))))
+    && (!id || (target ? row === target : row.id.startsWith(id) || row.pilotId?.startsWith(id) || row.aliases?.some(alias => alias.startsWith(id))))
     && (!area || row.area === area) && (!presence || row.presence === presence)
     && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)
     && (!confidence || row.components?.some(c => c.confidence === confidence))
