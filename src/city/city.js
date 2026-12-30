@@ -21,6 +21,7 @@ import { createWreckage } from './wrecks.js';
 import { tumble } from './npc.js';
 import { createStairs } from './stairs.js';
 import { createLandmarks } from './landmarks.js';
+import { createBixi } from './bixi.js';
 import { createStores } from './stores.js';
 import { addStationWalls } from './transit/network.js';
 import { createBuildings } from './buildings.js';
@@ -89,6 +90,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge, params);
   const sidewalks = new Set();
+  const bixi = createBixi(props, ground, scale, solids, sidewalks);
   bridge.addPiers(solids);
   if (!plain) addStationWalls(solids, UNIT);
   const stats = { loaded: 0, total: 0, slowest: 0 };
@@ -135,6 +137,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
     for (const r of runs) sidewalks.add(r);
+    bixi.add(group, info, runs);
     for (const p of tile.props) if (p.type === PROP.SIGNAL) signals.push({ solid, post: posts.get(p), x: (info.x + p.x) * scale, z: (info.z + p.z) * scale, turn: p.turn });
     models.forEach((model, type) => {
       const mine = tile.props.filter((p) => p.type === type); if (!mine.length) return;
@@ -170,6 +173,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     return { group, solid, info, runs, own: [geo, banks], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
+    bixi.drop(info);
     for (const r of runs) sidewalks.delete(r);
     root.remove(group); for (const g of own) g?.dispose(); group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); // the shapes of the copies are shared, so those stay
     for (const o of [...solid.parked, ...solid.loose]) drawn.delete(o); for (const p of solid.posts.values()) { drawn.delete(p); drawWreck.forget(p); }
@@ -195,7 +199,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
 
   const reach = size * 0.75;
   return {
-    setSeason, map, spawn, bridge, street, land, solids, sidewalks, stats, rest, buildings, get signals() { return signals; },
+    setSeason, map, spawn, bridge, street, land, solids, sidewalks, bixi, stats, rest, buildings, get signals() { return signals; },
     /** For measuring: load everything within r metres of a place, wherever the car is. */
     fill,
     /** Is there enough of the city around this place to drive on? */
