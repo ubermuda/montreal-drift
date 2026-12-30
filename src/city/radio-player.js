@@ -22,7 +22,8 @@ export function createPlayer(audio, render, urls = URL) {
 
   let timeout;
   audio.preload = 'none';
-  audio.crossOrigin = 'anonymous';
+  // Keep crossorigin absent on the fresh Audio element. Plain playback needs
+  // no CORS access and Old Forge sends conflicting allow-origin headers.
 
   function release() {
     clearTimeout(timeout);
@@ -40,7 +41,7 @@ export function createPlayer(audio, render, urls = URL) {
 
   function failed() {
     release();
-    error = station.stream ? 'Station unavailable. Retry, change stations or choose local files.' :
+    error = station.stream ? 'Couldn’t play this stream. Retry, change stations or choose local files.' :
       'Playback failed. Try another track or format.';
     render();
   }
