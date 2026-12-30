@@ -73,6 +73,13 @@ test('fresh clone covers all live previews, claims and stores without counting e
     assert.ok(placed.components.some(c=>c.confidence==='Estimated' && c.contributors.length));
     assert.ok(group.some(r=>r.presence==='Absent' && !r.contributors.length));
   }
+  const panet = rows.filter(r=>r.components.some(c=>c.name.startsWith('Rue Panet ·')));
+  assert.equal(panet.length,29);
+  for (const r of panet) {
+    assert.ok(r.id.startsWith('fp:'));
+    assert.equal(r.status,'In game',r.id);
+    assert.equal(r.components.find(c=>c.id==='threshold').confidence,'Estimated');
+  }
   const viau = rows.filter(r=>r.components.some(c=>c.name.startsWith('MTL-80 · Îlot Viau')));
   assert.equal(viau.length,43);
   for (const r of viau) {

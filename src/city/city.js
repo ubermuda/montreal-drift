@@ -40,6 +40,7 @@ import { createSigns } from './pilot-sign-mesh.js';
 import { buildTileStores, createStores } from './stores.js';
 import { addStationWalls } from './transit/network.js';
 import { createBuildings } from './buildings.js';
+import { nearPanetDoor, panetPlans, addPanetBlock } from './panet-block.js';
 import { viauPlans, addViauBlock } from './viau-block.js';
 import { hidePlain } from './plain.js';
 
@@ -149,9 +150,11 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     const access = reserveHospitalAccess(hospital, tile, info);
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
     const plans = plain ? [] : viauPlans(info,tile);
+    const panet = plain ? [] : panetPlans(info,tile);
     const replaced = buildings.on(info.x,info.z,map.tileSize);
+    for (const plan of panet) replaced.push([plan.ring]);
     for (const plan of plans) replaced.push([plan.ring]);
-    const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, replaced); // without the blocks that buildings/ replaces
+    const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || (panet.length && nearPanetDoor(panet,info.x+x,info.z+z)) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, replaced); // without the blocks that buildings/ replaces
     const storefronts = buildTileStores(info, tile.verts, index, ground);
     if (storefronts) group.add(new THREE.Mesh(storefronts, props));
     const finish = finishRoad(info, tile.streets);
@@ -169,6 +172,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     for (const p of heads) p.y += road(info.x + p.x, info.z + p.z);
     const shining = [...heads, ...beacons(tile.verts).map((p) => ({ ...p, y: p.y + ground(info.x + p.x, info.z + p.z) }))];
     const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
+    addPanetBlock(group,info,panet,ground,solids,props);
     addViauBlock(group,info,plans,ground,solids,props);
     if (!plain) addPlexApproach(group, info, ground, solids, props);
     const bridges = park.crossings(group, info, tile, ground, props);
