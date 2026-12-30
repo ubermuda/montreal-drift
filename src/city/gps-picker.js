@@ -24,13 +24,14 @@ export function createPicker({ box, search, input, minimap, car, roads, resolveT
     <div class="gps-readout" role="status"><strong></strong><span></span></div>
     <div class="gps-actions">
       <button type="button" class="navigate">Navigate</button>
+      <button type="button" class="retry" hidden>Retry landing</button>
       <button type="button" class="confirm">Confirm teleport</button>
     </div>`;
   box.append(pane);
   const find = selector => pane.querySelector(selector);
   const canvas = find('canvas'), heading = find('.gps-readout strong'), status = find('.gps-readout span');
   const navigate = find('.navigate'), confirm = find('.confirm');
-  const back = find('.back'), cancel = find('.cancel');
+  const back = find('.back'), cancel = find('.cancel'), retry = find('.retry');
   const map = createGpsMap(canvas,minimap,car,roads,select);
   const [plus,minus,island,locate] = pane.querySelectorAll('.gps-tools button');
   plus.onclick = () => map.zoom(2); minus.onclick = () => map.zoom(.5);
@@ -46,6 +47,11 @@ export function createPicker({ box, search, input, minimap, car, roads, resolveT
   }
   back.onclick = () => { leave(); input.focus(); };
   cancel.onclick = close;
+  retry.onclick = () => { canvas.focus({preventScroll:true}); select(destination); };
+  function failed(error) {
+    landing = null; confirm.hidden = true; retry.hidden = false;
+    status.textContent = error.message || 'Could not load that area. Try another point.';
+  }
   navigate.onclick = () => { if (destination && !moving) go(destination); };
   async function select(point) {
     if (moving) return;
@@ -53,7 +59,8 @@ export function createPicker({ box, search, input, minimap, car, roads, resolveT
     if (destination) cancelTeleport?.();
     const { x,z } = point;
     destination = { label:'Map pin', street:-1, ...point };
-    heading.textContent = point.label || 'Map pin · '+Math.round(x)+', '+Math.round(z)+' m';
+    retry.hidden = true; confirm.hidden = false;
+    heading.textContent = point.label && point.label !== 'Map pin' ? point.label : 'Map pin · '+Math.round(x)+', '+Math.round(z)+' m';
     landing = null; confirm.disabled = true; navigate.disabled = false;
     status.textContent = 'Checking the landing…';
     map.mark(point,null,true);
@@ -67,7 +74,7 @@ export function createPicker({ box, search, input, minimap, car, roads, resolveT
       status.textContent = gap ? 'Landing · '+distance+' from pick' : 'Landing at the selected point';
       map.mark(point,result,true); confirm.disabled = false;
     } catch (error) {
-      if (mine === revision) status.textContent = error.message || 'Could not find a landing. Pick another point.';
+      if (mine === revision) failed(error);
     }
   }
   confirm.onclick = async () => {
@@ -83,8 +90,7 @@ export function createPicker({ box, search, input, minimap, car, roads, resolveT
       destination = null; moving = false; arrived();
     } catch (error) {
       if (mine !== revision) return;
-      moving = false; landing = null;
-      status.textContent = error.message || 'Could not move the car. Pick another point.';
+      moving = false; failed(error);
       map.mark(destination,null,false); canvas.focus();
     } finally {
       if (mine === revision) back.disabled = cancel.disabled = navigate.disabled = false;
@@ -96,6 +102,7 @@ export function createPicker({ box, search, input, minimap, car, roads, resolveT
       search.hidden = true; pane.hidden = false; box.classList.add('picking');
       heading.textContent = 'Pick a destination';
       status.textContent = 'Check the landing before you teleport.';
+      retry.hidden = true; confirm.hidden = false;
       confirm.disabled = navigate.disabled = true;
       map.open();
       if (place) select(place);

@@ -36,6 +36,8 @@ export function createGpsMap(canvas, minimap, car, roads, select) {
     const used = [];
     function label(name, u, v, colour) {
       const r = c.measureText(name).width/2 + 6;
+      // Reserve room for the compass, map controls and scale bar.
+      if ((v < 50 && u-r < 54) || (v < 198 && u+r > w-73) || (v > h-48 && u-r < 110)) return;
       if (u < r || u+r > w || v < 10 || v > h-10 || used.some(([a,b,d]) => Math.abs(a-u) < r+d && Math.abs(b-v)<22)) return;
       used.push([u,v,r]); c.fillStyle = colour; c.strokeText(name,u,v); c.fillText(name,u,v);
     }
@@ -161,7 +163,8 @@ export function createGpsMap(canvas, minimap, car, roads, select) {
       requested = at; landing = result;
       if (!focus) { render(); return; }
       const end = result ?? at;
-      const k = Math.min(Math.max(view.k,1.5), view.w/(Math.abs(end.x-at.x)+150),view.h/(Math.abs(end.z-at.z)+150));
+      const fit = (size, gap) => Math.max(60,size-140)/Math.max(1,Math.abs(gap));
+      const k = Math.min(Math.max(view.k,1.5),fit(view.w,end.x-at.x),fit(view.h,end.z-at.z));
       centre((at.x+end.x)/2,(at.z+end.z)/2,k); refresh();
     },
   };
