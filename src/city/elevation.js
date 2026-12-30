@@ -1,5 +1,6 @@
 // Map metres, before ?scale. See tools/map/elevation.py for the grid origin and units.
 import { carrieresCuts, carrieresDepth, nearCarrieres } from './carrieres.js';
+import { nearPanet, panetCuts } from './panet-grade.js';
 import { GRAVITY } from './gravity.js';
 import { UNIT } from './format.js';
 
@@ -25,7 +26,8 @@ const cuts = [(p) => p.x, (p) => p.z, (p) => p.x - p.z];
 export function drape(verts, indices, cx, cz, height, finishRoad) {
   const spacing = height.spacing?.(cx, cz) ?? CELL;
   const data = [], faces = [], points = [];
-  const axes = nearCarrieres(cx, cz, 125) ? [...cuts, ...carrieresCuts] : cuts; // 250 m tiles
+  const panet = height.panet && nearPanet(cx,cz,178);
+  const axes = panet ? [...cuts,...panetCuts] : nearCarrieres(cx, cz, 125) ? [...cuts, ...carrieresCuts] : cuts; // 250 m tiles
   function vertex(x, y, z, tag) {
     const id = data.length / 5;
     data.push((x - cx) * UNIT, y + height(x, z) * UNIT, (z - cz) * UNIT, tag, y);
@@ -37,7 +39,7 @@ export function drape(verts, indices, cx, cz, height, finishRoad) {
   function split(poly, tag, axis = 0) {
     for (; axis < axes.length; axis++) {
       // After the grid cuts every point lies within one cell of the first.
-      if (axis === cuts.length && !nearCarrieres(poly[0].x, poly[0].z, CELL)) break;
+      if (axis === cuts.length && !(panet ? nearPanet(poly[0].x,poly[0].z,71) : nearCarrieres(poly[0].x, poly[0].z, CELL))) break;
       const at = axes[axis];
       let lo = Infinity, hi = -Infinity;
       for (const p of poly) { const d = at(p); lo = Math.min(lo, d); hi = Math.max(hi, d); }
