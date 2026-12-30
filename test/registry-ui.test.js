@@ -59,12 +59,14 @@ test('presence and workflow are independent of whole-object fidelity and compone
 });
 
 test('business tenants, game aliases, BIXI numbers and signed IDs are searchable without hash collisions', () => {
-  const store = { ...base,id:'store:test',status:'Research',name:'Fiction',tenant:'Marché',storeType:'office' };
+  const store = { ...base,id:'store:test',status:'Research',name:'Fiction',tenant:'Marché',storeType:'office',businessType:'Office' };
   const station = { ...base,id:'bixi:42',status:'Site',category:'BIXI',provenance:{short_name:'9700'} };
   const id = 'fp:-6_10:1r6bixi';
   const block = { ...base,id,query:id,name:'Building · '+id,status:'Ready' };
   const data = prepare([store,station,block,{...block,id:'fp:6_10:1r6bixi',name:'Other',query:''}]);
-  assert.deepEqual(results(data,{q:'marche fiction office'}),[store]);
+  assert.deepEqual(data.summary.businesses,['Office']);
+  assert.deepEqual(results(data,{q:'marche fiction office',business:'Office'}),[store]);
+  assert.deepEqual(results(data,{business:'Industrial'}),[]);
   assert.deepEqual(results(data,{q:'bixi'}),[station]);
   assert.deepEqual(results(data,{q:'9700'}),[station]);
   assert.deepEqual(results(data,{q:id}),[block]);

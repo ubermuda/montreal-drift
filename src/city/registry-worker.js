@@ -21,7 +21,7 @@ async function start() {
       }
       return;
     }
-    const key = JSON.stringify([state.q,state.status,state.category,state.area,state.presence,state.fidelity,state.confidence]);
+    const key = JSON.stringify([state.q,state.status,state.category,state.area,state.presence,state.fidelity,state.confidence,state.business]);
     if (previous !== key) {
       matches = results(data,state);
       previous = key;

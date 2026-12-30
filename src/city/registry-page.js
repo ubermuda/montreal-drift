@@ -45,8 +45,8 @@ async function copy(trigger,text) {
 }
 
 const worker = new Worker(new URL('./registry-worker.js',import.meta.url), { type:'module' });
-function init({summary:{counts,categories,models,areas},notes}) {
-  for (const note of notes.filter(note => note.startsWith('Could not load'))) {
+function init({summary:{counts,categories,models,areas,businesses},notes}) {
+  for (const note of notes.filter(note => note.includes('unavailable') || note.startsWith('Could not load'))) {
     $('statuses').before(element('p',note,'notice'));
   }
   const section = stats => stats.game ? 'In game / tracked' : stats.ready ? 'Ready / tracked' : 'For review';
@@ -96,8 +96,13 @@ function init({summary:{counts,categories,models,areas},notes}) {
   const areaSelect = choose($('area'),'Area',[['','All areas'],...areas.map(k => [k,k])],'',area => change({area}));
 
   const selectors = {};
-  for (const [key,[label,...options]] of Object.entries(dimensions)) {
-    const choices = [['',label],...options.map(value => [value,label+' · '+value])];
+  const optionsByKey = {...dimensions};
+  if (businesses.length) {
+    $('business').hidden = false;
+    optionsByKey.business = ['Business type',...businesses];
+  }
+  for (const [key,[label,...options]] of Object.entries(optionsByKey)) {
+    const choices = [['',label],...options.map(value => [value,key==='business' ? value : label+' · '+value])];
     selectors[key] = choose($(key),label,choices,'',value => change({[key]:value}));
   }
 
@@ -105,7 +110,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
     const params = new URLSearchParams(location.search);
     const valid = (key,set) => set.has(params.get(key)) ? params.get(key) : '';
     const filters = {};
-    for (const [key,options] of Object.entries(dimensions)) filters[key] = valid(key,new Set(options.slice(1)));
+    for (const [key,options] of Object.entries(optionsByKey)) filters[key] = valid(key,new Set(options.slice(1)));
     return { ...filters, q:params.get('q') || '', status:valid('status',statusButtons), area:valid('area',new Set(areas)),
       category:valid('category',categories), page:Math.max(1,parseInt(params.get('page'),10)||1), id:params.get('id') || '',
       component:params.get('id') ? params.get('component') || '' : '' };
@@ -132,7 +137,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
     place.append(button(row.tenant || row.name,open));
     const address = row.address === row.name ? '' : row.address;
     const sign = row.tenant && row.tenant!==row.name ? 'Game sign · '+row.name : '';
-    const subtitle = [address,sign,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
+    const subtitle = [address,sign,row.businessType,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
     if (subtitle) place.append(element('p',subtitle,'location'));
     const area = element('span',[row.category,row.area].filter(Boolean).join(' · '),'area');
     const action = row.slug ? link('Preview ↗','./preview.html?building='+encodeURIComponent(row.slug),'action')
@@ -182,7 +187,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
       Storefronts:'Business names come from source records. Game signs are fictional. Check current occupancy before starting.',
       BIXI:'Station data comes from a snapshot. Dock shapes and orientation may be estimates.',
     };
-    const hint = state.status ? statuses[state.status][1] : hints[state.category];
+    const hint = state.business ? 'Check business records and current occupancy. One address can have several tenants.' : state.status ? statuses[state.status][1] : hints[state.category];
     $('hint').textContent = state.confidence
       ? 'At least one component has this accuracy rating. Other parts may differ.'
       : hint || 'Choose Ready for a starter query. Research entries need a location check.';
@@ -306,7 +311,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
     const source = row.provenance;
     if (row.tenant) {
       if (row.tenant!==row.name) body.push(element('p','In-game sign · '+row.name));
-      body.push(element('p',[row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
+      body.push(element('p',[row.businessType,row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
         source?.snapshot && 'Map snapshot · '+dateText(source.snapshot)].filter(Boolean).join(' · ')));
       body.push(element('p','Mapped business. Current occupancy and entrance location need verification.','quiet'));
     }
@@ -374,7 +379,7 @@ function init({summary:{counts,categories,models,areas},notes}) {
   dialog.oncancel = e => { e.preventDefault(); dismiss(); };
   $('search').oninput = e => change({ q:e.target.value },'replaceState');
   $('share').onclick = e => copy(e.currentTarget,location.href);
-  $('clear').onclick = () => { change({q:'',status:'',category:'',area:'',presence:'',fidelity:'',confidence:''}); $('search').focus(); };
+  $('clear').onclick = () => { change({q:'',status:'',category:'',area:'',presence:'',fidelity:'',confidence:'',business:''}); $('search').focus(); };
   function turn(delta) {
     focusResults = true;
     change({page:state.page+delta});

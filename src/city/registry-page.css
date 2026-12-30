@@ -188,3 +188,13 @@ dialog dd { margin:0 }
   .dimensions .choose>button { white-space:normal; height:auto; min-height:44px }
   .dimensions .choose>button span { white-space:normal; text-align:left }
 }
+.dimensions:has(#business:not([hidden])) { grid-template-columns:1fr 1fr 1.25fr 1fr }
+.dimensions .choose.active>button { height:auto; min-height:44px; padding-block:6px }
+.dimensions .choose.active>button span { white-space:normal; text-align:left }
+@media(max-width:1150px) {
+  .dimensions:has(#business:not([hidden])) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .dimensions:has(#business:not([hidden])) #confidence { grid-column:auto }
+}
+@media(max-width:465px) {
+  .dimensions:has(#business:not([hidden])) { grid-template-columns:1fr }
+}
