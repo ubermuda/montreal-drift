@@ -40,6 +40,11 @@ export function perspective(source, listener) {
   return { pan: .85 * right, level: (.85 + .15 * front) * Math.max(0, 1 - d / 65) ** 2 };
 }
 
+export function hornPressure(name, volume) {
+  const { reed, hz, level } = HORNS[name];
+  return (reed === 'air' ? .23 : .16) * level * (volume / 100) / Math.sqrt(hz.length);
+}
+
 const waves = new WeakMap();
 function wave(context, reed) {
   if (!waves.has(context)) waves.set(context, {});
@@ -51,9 +56,8 @@ function wave(context, reed) {
 // The audio clock owns the attack, pitch settling, release and safety timeout.
 // Refreshing a held horn moves its timeout forward without retriggering it.
 export function startHorn(context, name, volume, position = { level: 1, pan: 0 }) {
-  const { reed, hz, level } = HORNS[name];
+  const { reed, hz } = HORNS[name];
   const air = reed === 'air';
-  const pressure = (air ? .23 : .16) * level / Math.sqrt(hz.length);
   const start = context.currentTime;
   const gain = context.createGain();
   const pan = context.createStereoPanner();
@@ -77,7 +81,7 @@ export function startHorn(context, name, volume, position = { level: 1, pan: 0 }
   }
   function sustain(volume, position, until) {
     const now = context.currentTime;
-    const target = pressure * position.level * (volume / 100);
+    const target = hornPressure(name, volume) * position.level;
     pan.pan.setTargetAtTime(position.pan, now, .02);
     gain.gain.cancelScheduledValues(now);
     gain.gain.setTargetAtTime(target, now, air ? .025 : .008);

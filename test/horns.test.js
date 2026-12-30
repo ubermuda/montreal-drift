@@ -5,7 +5,7 @@ import { defaults } from '../src/params.js';
 import { createSolids } from '../src/city/solid.js';
 import { createTraffic, KINDS } from '../src/city/traffic.js';
 import { createHornQueue } from '../src/city/horns.js';
-import { HORNS, perspective } from '../src/city/horn-sound.js';
+import { HORNS, hornPressure, perspective } from '../src/city/horn-sound.js';
 
 test('every active kind and the player have distinct, bounded horn voicings', () => {
   const names = ['player', ...KINDS.map(c => c.name)];
@@ -18,7 +18,17 @@ test('every active kind and the player have distinct, bounded horn voicings', ()
   }
   assert.equal(pitches.size, names.length);
   assert.ok(HORNS.fire.level > HORNS.bus.level && HORNS.bus.level > HORNS.hatchback.level);
+});
+
+test('horn volume scales the mix independently of sirens', () => {
   const p = defaults();
+  assert.equal(p.hornVolume, 40);
+  for (const name of Object.keys(HORNS)) {
+    const normal = hornPressure(name, p.hornVolume);
+    assert.ok(normal > 0);
+    assert.equal(hornPressure(name, 80), normal * 2);
+    assert.equal(hornPressure(name, 0), 0);
+  }
   p.hornVolume = 0;
   assert.equal(p.sirenVolume, defaults().sirenVolume);
 });
