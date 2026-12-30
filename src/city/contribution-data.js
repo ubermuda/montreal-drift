@@ -1,5 +1,6 @@
 // Imported only by the contributor page. Game and gallery never fetch this index.
 import { loadOutdoorInventory } from './outdoor-rows.js';
+import visibleEntrances from './hospital-entrances.json';
 import { retailRows } from './retail-rows.js';
 import { loadRoadSurfaces } from './road-surfaces.js';
 import { PREVIEWS } from './registry.js';
@@ -25,6 +26,13 @@ async function footprints() {
 
 const pilots = import.meta.glob(['./pilot-signs.js', './pilot-furniture.js', './pilot-plexes.js']);
 const modules = import.meta.glob(['./*-inventory.js', './fuel.json', './cafe-frontages.js', './park-amenities.js', './procedural-storefronts.js', './*-presence.js']);
+
+async function hospitalInventory() {
+  try {
+    const { loadHospitals } = await import('./hospitals.js');
+    return await loadHospitals();
+  } catch { return null; }
+}
 
 async function cycling() {
   try {
@@ -54,7 +62,7 @@ export async function loadBixiRows({ live = false } = {}) {
 
 export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
   const city = import.meta.env.BASE_URL+'city/';
-  const [map,bridges,index,extra,bikes,pilot,parks,surfaces] = await Promise.all([
+  const [map,bridges,index,extra,bikes,pilot,parks,surfaces,hospitals] = await Promise.all([
     get(city+'map.json').then(r=>r.json()),
     get(new URL('./bridges.json',import.meta.url)).then(r=>r.json()),
     footprints(),
@@ -62,7 +70,8 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
     cycling(),
     loadPilots(pilots),
     loadOutdoorInventory(modules),
-    loadRoadSurfaces().catch(()=>null)
+    loadRoadSurfaces().catch(()=>null),
+    hospitalInventory()
   ]);
   const retail = await retailRows(extra.inventory, modules);
   extra.notes.push(...parks.notes,...retail.notes);
@@ -70,10 +79,16 @@ export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
     extra.notes.push('Road surface records unavailable. Other categories are still available.');
     extra.unavailable.push('surface:');
   }
+  if (!hospitals) {
+    extra.unavailable.push('hospital:');
+    extra.notes.push('Hospital inventory unavailable. Other categories remain searchable.');
+  }
   extra.unavailable.push(...parks.unavailable);
   if (!bikes.cycles.length) extra.unavailable.push('cycle:');
   if (bikes.note) extra.notes.push(bikes.note);
   const data = assembleRegistry({
+    hospitals:hospitals || [],
+    visibleEntrances,
     surfaces, outdoorRows:parks.rows, cycles:bikes.cycles, cyclePresence:bikes.cyclePresence,
     entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index,
     inventory:retail.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,
