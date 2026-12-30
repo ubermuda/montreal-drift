@@ -1,0 +1,68 @@
+import { createBody } from './solid.js';
+import { tractor } from './fleet.js';
+
+// Separate from the junction network. Never plan a turn at a crosswalk.
+export function createTractors(runs, solids, kind, seen) {
+  const cars = [];
+  const remove = c => { solids.leave(c); cars.splice(cars.indexOf(c), 1); };
+  function place(c) {
+    const { x, z, dx, dz } = c.run;
+    c.x = x + dx * c.s; c.z = z + dz * c.s;
+    c.vx = dx * c.speed; c.vz = dz * c.speed;
+    solids.join(c);
+  }
+
+  function spawn(player, all) {
+    let best = 320, run;
+    for (const r of runs) {
+      const d = Math.hypot(r.x - player.x, r.z - player.z);
+      if (d >= best || d < (all ? 32 : 60) || (!all && seen(r.x, r.z))) continue;
+      if (cars.some(c => Math.hypot(c.run.x - r.x, c.run.z - r.z) < 90 + r.length + c.run.length)) continue;
+      best = d; run = r;
+    }
+    if (!run) return;
+    const yaw = Math.atan2(-run.dx, -run.dz);
+    const c = Object.assign(createBody(tractor.hl, tractor.hw, tractor.mass), {
+      run, kind, yaw, pyaw: yaw, deck: 0, state: 'drive', paint: 0, s: 0, speed: 0, direction: 1, wait: 0,
+    });
+    place(c); c.px = c.x; c.pz = c.z; cars.push(c);
+  }
+
+  function drive(c, player, dt) {
+    const r = c.run;
+    c.px = c.x; c.pz = c.z;
+    if (solids.moving(c)) {
+      // Keep the longitudinal part of a shove, then stop and yield.
+      solids.leave(c);
+      c.s = Math.max(0, Math.min(r.length, (c.x - r.x) * r.dx + (c.z - r.z) * r.dz));
+      c.yaw = c.pyaw = Math.atan2(-r.dx, -r.dz);
+      c.y = c.py = c.roll = c.proll = c.vy = c.rolling = c.w = c.speed = 0;
+      c.wait = 2;
+    }
+    const remaining = c.direction > 0 ? r.length - c.s : c.s;
+    let blocked = Math.hypot(player.x - c.x, player.z - c.z) < 5;
+    for (const o of solids.shoved) if (Math.hypot(o.x - c.x, o.z - c.z) < 5) { blocked = true; break; }
+    c.wait = Math.max(0, c.wait - dt);
+    const target = blocked || c.wait ? 0 : c.direction * Math.min(c.direction > 0 ? 2.1 : 1.3, Math.sqrt(3 * remaining));
+    c.speed += Math.max(-2 * dt, Math.min(2 * dt, target - c.speed));
+    c.braking = !target || remaining < 1;
+    c.s += c.speed * dt;
+    if ((c.direction > 0 && c.s >= r.length) || (c.direction < 0 && c.s <= 0)) {
+      c.s = c.direction < 0 ? 0 : r.length; c.direction *= -1; c.speed = 0; c.wait = 1.5;
+    }
+    place(c);
+  }
+
+  return {
+    cars,
+    reset() { while (cars.length) remove(cars.at(-1)); },
+    manage(player, count, rate, all) {
+      const wanted = Math.min(count, 4, Math.round(count * rate / 36));
+      for (const c of [...cars]) {
+        if (!runs.has(c.run) || cars.length > wanted || Math.hypot(c.x - player.x, c.z - player.z) > 360) remove(c);
+      }
+      for (let i = cars.length; i < wanted; i++) spawn(player, all);
+    },
+    step(player, dt) { for (const c of cars) drive(c, player, dt); },
+  };
+}

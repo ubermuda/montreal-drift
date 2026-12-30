@@ -1,5 +1,7 @@
 // Turns the map tiles around the car into a few meshes each, and forgets those far behind (stream.js decides which).
 import * as THREE from 'three';
+import { dressWalls, readFacades } from './facade.js';
+import facadeUrl from './facades.bin?url';
 import gridUrl from './montreal.bin?url';
 import { terrain, drape, liftGeometry, align } from './elevation.js';
 import { createCrossings, drawCrossings } from './crossings.js';
@@ -10,6 +12,9 @@ import { createModels, propMaterial, LAMP, LAMP_HEAD, CAR, PAINTS } from './mode
 import { splitBanks, bankMaterial } from './banks.js';
 import { createHalos, haloMaterial, poolMaterial } from './glow.js';
 import { createSurface } from './surface.js';
+import { sidewalkRuns } from './sidewalks.js';
+import { createParking } from './parking.js';
+import parkingUrl from './parking.json?url';
 import { createSolids } from './solid.js';
 import { createStream } from './stream.js';
 import { createWreckage } from './wrecks.js';
@@ -47,6 +52,8 @@ function createShore(cells, tile, material) {
   const at = []; const s = tile * UNIT;
   for (const key of past) { const [i, j] = key.split('_').map(Number); const [x, z] = [i * s, -j * s]; at.push(x, 0, z, x + s, 0, z, x + s, 0, z - s, x, 0, z, x + s, 0, z - s, x, 0, z - s); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); geo.setAttribute('tag', new THREE.Float32BufferAttribute(new Float32Array(at.length / 3).fill(ICE << 8), 1));
+  geo.setAttribute('wall', new THREE.BufferAttribute(new Uint16Array(at.length / 3 * 2), 2));
+  geo.setAttribute('localHeight', new THREE.BufferAttribute(new Uint16Array(at.length / 3), 1));
   const mesh = new THREE.Mesh(geo, material); mesh.scale.setScalar(1 / UNIT); mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
 }
 
@@ -54,13 +61,18 @@ function createShore(cells, tile, material) {
 const around = (see) => { const near = Math.max(1000, see + 300); return { fetch: Math.max(2000, near + 600), near, far: near + 400 }; };
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
-export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, plain = false } = {}) {
-  const [map, grid, profiles] = await Promise.all([
+export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, plain = false, parkedDensity = 1 } = {}) {
+  const [map, grid, clearances, profiles, finishes] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
+    fetch(parkingUrl).then((r) => r.json()),
     fetch(bridgesUrl).then((r) => r.json()),
+    fetch(facadeUrl).then((r) => r.arrayBuffer()).then(readFacades).catch(() => () => undefined),
   ]);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
+  map.attribution += ' · Bus stop clearances derived from STM (CC BY 4.0)';
+  map.attribution += ' · Property roll: Ville de Montréal (CC BY 4.0)';
+  const parking = createParking(clearances, parkedDensity);
   const ground = terrain(new Uint16Array(grid));
   const root = new THREE.Group(); root.scale.setScalar(scale); scene.add(root);
   const walkable = createStairs(root, ground);
@@ -76,6 +88,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const models = createModels(); const surface = createSurface(); const props = propMaterial(); const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge);
+  const sidewalks = new Set();
   bridge.addPiers(solids);
   if (!plain) addStationWalls(solids, UNIT);
   const stats = { loaded: 0, total: 0, slowest: 0 };
@@ -88,10 +101,12 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   function build(info, buffer) {
     const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
     const geo = new THREE.BufferGeometry();
+    parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
     const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const { data, faces } = drape(tile.verts, index, info.x, info.z, ground);
     bridge.restoreIce(data, info.x, info.z);
+    geo.setAttribute('wall', new THREE.BufferAttribute(dressWalls(tile, data, finishes(info.x, info.z)), 2));
     const raw = new THREE.InterleavedBuffer(data, 5);
     geo.setAttribute('localHeight', new THREE.InterleavedBufferAttribute(raw, 1, 4));
     // The fourth number is two bytes, surface kind and seed. Kinds stay under 128 so it is never negative.
@@ -103,6 +118,8 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const shining = [...heads, ...beacons(tile.verts).map((p) => ({ ...p, y: p.y + ground(info.x + p.x, info.z + p.z) }))];
     const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
+    const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
+    for (const r of runs) sidewalks.add(r);
     for (const p of tile.props) if (p.type === PROP.SIGNAL) signals.push({ solid, post: posts.get(p), x: (info.x + p.x) * scale, z: (info.z + p.z) * scale, turn: p.turn });
     models.forEach((model, type) => {
       const mine = tile.props.filter((p) => p.type === type); if (!mine.length) return;
@@ -133,9 +150,10 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, own: [geo, banks], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, own: [geo, banks], x: info.x * scale, z: info.z * scale };
   }
-  function drop({ group, solid, info, own }) {
+  function drop({ group, solid, info, runs, own }) {
+    for (const r of runs) sidewalks.delete(r);
     root.remove(group); for (const g of own) g?.dispose(); group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); // the shapes of the copies are shared, so those stay
     for (const o of [...solid.parked, ...solid.loose]) drawn.delete(o); for (const p of solid.posts.values()) { drawn.delete(p); drawWreck.forget(p); }
     signals = signals.filter((s) => s.solid !== solid); solids.removeTile(solid); drawnMap?.removeTile(info.x, info.z); stats.loaded--;
@@ -160,7 +178,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
 
   const reach = size * 0.75;
   return {
-    map, spawn, bridge, street, land, solids, stats, rest, buildings, get signals() { return signals; },
+    map, spawn, bridge, street, land, solids, sidewalks, stats, rest, buildings, get signals() { return signals; },
     /** For measuring: load everything within r metres of a place, wherever the car is. */
     fill,
     /** Is there enough of the city around this place to drive on? */
