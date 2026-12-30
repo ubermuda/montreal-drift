@@ -15,6 +15,8 @@ import { createLiveSettings } from './live.js';
 import { createSky } from './sky.js';
 import { loadCity } from './city.js';
 import { streamRoads } from './stream.js';
+import { createCityAudio } from './audio.js';
+import { createHorns } from './horns.js';
 import { createSirens } from './sirens.js';
 import { createTraffic, KINDS } from './traffic.js';
 import { drawTraffic } from './npc.js';
@@ -77,7 +79,10 @@ async function drive() {
   const season = createSeason(context);
   const updateLive = createLiveSettings({ ...context, season }, panel, setConditions);
   const showTraffic = drawTraffic(scene, traffic, city, scale, params);
-  const sirens = createSirens(params);
+  const audio = createCityAudio(params);
+  const sirens = createSirens(params, audio);
+  const horns = createHorns(params, audio, KINDS);
+  const stopHorns = () => { input.cancelHorn(); horns.reset(); };
   const body = createCar3D(); scene.add(body.group);
   const car = createCar(); const prev = createCar();
   const height = (x, z) => city.bridge.height(car.deck)(x, z);
@@ -91,6 +96,7 @@ async function drive() {
   const loop = createLoop(STEP);
   const home = { x: num('x', city.spawn.x), z: num('z', city.spawn.z), heading: num('heading', city.spawn.heading) };
   const restart = () => {
+    stopHorns();
     for (const s of [car, prev]) copyCar(s, { ...createCar(), ...home, deck: city.bridge.spawn(home.x, home.z, home.heading), travel: home.heading, camYaw: home.heading });
     city.solids.reset(); traffic.reset(car, params.traffic); heat.reset(); fire.clear(); meter.clear(); tracks.lift(); loop.reset(); jolt = 0; arriving = true;
   };
@@ -186,6 +192,9 @@ async function drive() {
     const run = gps.typing || !here ? 0 : dt; // the city waits while an address is typed, and for the map on a slow connection
     updateLive(car, Math.min(run, 0.1));
     controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
+    if (run > 0 && dt < .5 && !document.hidden && document.hasFocus()) {
+      horns.update(controls.horn, car, traffic, Math.min(run, .1));
+    } else stopHorns();
     const unit = traffic.responding;
     sirens(unit, unit && KINDS[unit.kind].name, car, run > 0);
     if (t - shown > 500 && times.length) {
