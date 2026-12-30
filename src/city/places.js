@@ -1,6 +1,7 @@
 // Forgiving search over addresses, streets and places. Plain code, no drawing: it runs in the GPS worker and in tests.
 // Each word typed must match a word of the name: whole, its beginning, in the other language, or with a slip of the finger.
 import { churchPlaces } from './churches.js';
+import { culture, culturePlaces } from './culture.js';
 
 const SAME = Object.fromEntries(Object.entries({
   saint: 'st ste sainte saints saintes', rue: 'street str', avenue: 'av ave', boulevard: 'boul blvd bd boulevards', chemin: 'ch road rd', place: 'pl square sq', autoroute: 'aut highway hwy',
@@ -93,12 +94,22 @@ export function createSearch(data) {
   const streets = data.streets.map(([label, name, numbers]) => ({ label, name, numbers, tokens: words(label) }));
   const covered = new Set(streets.map((s) => s.name));
   data.names.forEach((label, name) => { if (!covered.has(name) && lines.has(name)) streets.push({ label, name, numbers: [], tokens: words(label) }); });
-  const places = churchPlaces(data.places).map(([label, kind, x, z, site]) => {
+  const places = churchPlaces(culturePlaces(data.places)).map(([label, kind, x, z, site]) => {
     const tokens=words(label);
     if (!site?.names) return { label,kind,x,z,tokens };
     // Search translated names and use labels without penalising long aliases.
     const aliases=words([...site.names.slice(1),site.terms].join(' ')).map(t=>({...t,weak:true}));
     return { label,kind,x,z,tokens:tokens.concat(aliases),site };
+  });
+  const sites = culture.filter(site => !site.closed && !site.offMap).map(site => {
+    const library = site.id.startsWith('library:');
+    const kind = library ? 'Public library' : 'Museum';
+    const names = [...site.names, kind, ...(library ? ['Bibliothèque publique', 'Libraries', 'Bibliothèques'] : ['Musée','Musées','Museums'])];
+    for (const name of site.names) {
+      names.push(kind + ' ' + name, (library ? 'Bibliothèque ' : 'Musée ') + name);
+    }
+    const location = site.entrance ? 'mapped entrance' : 'estimated site';
+    return { site, names:names.map(words), note:kind + ' · ' + location };
   });
   const nearestOn = (s, x, z) => {
     let best = null; let d = Infinity;
@@ -125,6 +136,14 @@ export function createSearch(data) {
         const bonus = churchList && s.site ? 0 : s.site?.model || s.kind==='landmark' ? 1.3 : s.kind==='metro' ? .5 : 0;
         const note = s.site ? 'Church · '+s.site.use : kindOf(s.kind);
         add(p+bonus, { label:s.label,note,x:s.x,z:s.z,street:-1 });
+      }
+      // A museum inside a church should not outrank its host by default.
+      const churchQuery = all.some(w => /^(oratory|oratoire|chapel|chapelle|church|eglise)$/.test(w.raw))
+        && !all.some(w => /^(museum|musee)$/.test(w.raw));
+      for (const { site, names, note } of sites) {
+        let best = -1;
+        for (const tokens of names) best = Math.max(best, score(all, tokens, loose));
+        if (best >= 0) add(best + (churchQuery ? 0 : 1.3), { id:site.id, label:site.name, note, x:site.x, z:site.z, street:-1 });
       }
       return found;
     };
