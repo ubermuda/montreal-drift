@@ -185,7 +185,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     add('crossing:'+id,name || 'Crossing · '+id,'Crossings','Site',x,z);
   }
 
-  mergePilot(rows, pilot);
+  const pilotNotes = mergePilot(rows, pilot);
 
   // A failed supplement must not strand unrelated claims or assessments.
   // Only skip IDs in the failed namespace. The offline checks remain strict.
@@ -206,6 +206,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   }
   if (pending.size) throw Error('Unknown claim '+pending.keys().next().value);
   const notes = [
+    ...pilotNotes,
     available.toLocaleString('en-CA')+' exterior footprints on '+header.counts.tiles.toLocaleString('en-CA')+' tiles. Excludes courtyards, duplicates, built-ins, missing blocks and '+coveredCount+' covered or partly covered outlines. A building may span several footprints.',
     'Presence describes what appears on the driving map. A procedural building can be ready for a model. Evidence and estimates apply to individual components. Claims do not establish authorship.',
     'Footprint queries select map geometry. Verify doors, site boundaries and terrain. Addresses are sample points. Map areas use the nearest label, not legal boundaries.',

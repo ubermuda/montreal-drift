@@ -109,7 +109,8 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
   const pilotButtons = new Map();
   const pilotLabels = { all:'Saint-Denis pilot', object:'Objects', segment:'Segments' };
   for (const [key,label] of Object.entries(pilotLabels)) {
-    const title = key === 'all' ? label : label+' · '+number(pilot[key]);
+    const title = key === 'all' ? label + (pilot.segment ? '' : ' · '+number(pilot.object)+' objects')
+      : label+' · '+number(pilot[key]);
     const control = button(title,() => change({pilot:state.pilot === key ? '' : key}));
     pilotButtons.set(key,control);
     $('pilot').append(control);
@@ -170,7 +171,10 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     for (const [key,b] of statusButtons) b.setAttribute('aria-pressed',String(key===state.status));
     for (const [key,b] of categoryButtons) b.setAttribute('aria-pressed',String(key===state.category));
     $('pilot').hidden = !pilot.object && !pilot.segment && !state.pilot;
-    for (const [key,b] of pilotButtons) b.setAttribute('aria-pressed',String(key===state.pilot));
+    for (const [key,b] of pilotButtons) {
+      b.hidden = key !== 'all' && !pilot.segment && state.pilot !== key;
+      b.setAttribute('aria-pressed',String(key===state.pilot));
+    }
     save(method);
     clearTimeout(timer);
     $('list').setAttribute('aria-busy','true');
@@ -199,7 +203,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
       'Cycling segments':'Each result represents one municipal segment. A route can include many segments. Search a street, REV, winter or a facility type.',
       BIXI:'Station data comes from a snapshot. Dock shapes and orientation may be estimates.',
     };
-    const hint = state.pilot ? 'Sherbrooke to Jean-Talon and nearby blocks. Each segment covers a stretch of street. Counts include unplaced records.'
+    const hint = state.pilot ? 'Sherbrooke to Jean-Talon, nearby cross streets and residential blocks. Use Presence to filter out unplaced records.'
       : state.business ? 'Check business records and current occupancy. One address can have several tenants.'
       : state.status ? statuses[state.status][1] : hints[state.category];
     $('hint').textContent = state.confidence
@@ -325,7 +329,9 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     const source = row.provenance;
     if (row.pilot) {
       body.push(element('p','Saint-Denis pilot · '+(row.kind==='segment' ? 'Street segment' : 'Individual object')));
-      if (source?.placement) body.push(element('p',source.placement,'quiet'));
+      if (source?.placement || source?.reason) {
+        body.push(element('p',source.placement || 'Unplaced · '+source.reason,'quiet'));
+      }
       else if (row.presence !== 'In game') body.push(element('p',row.presence==='Absent'
         ? 'Unplaced. This record documents a feature outside the rendered layer.'
         : 'Placement in the game has not been confirmed.','quiet'));

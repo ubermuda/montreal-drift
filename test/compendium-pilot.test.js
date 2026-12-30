@@ -26,6 +26,8 @@ test('corridor records preserve co-located objects and distinguish segments from
   assert.deepEqual(results(data,{pilot:'segment',q:'saint denis plaque survey'}),[rows[1]]);
   assert.deepEqual(results(data,{pilot:'object',presence:'Absent'}),[rows[0]]);
   assert.equal(results(data,{q:'sign:2'})[0].id,'sign:2');
+  const more = prepare([...rows,{...rows[0],id:'sign:10'}]);
+  assert.deepEqual(results(more,{q:'sign:1'}),[rows[0]]);
 });
 
 test('a plex linked by footprint adds evidence and credits without another building', async () => {
@@ -40,6 +42,11 @@ test('a plex linked by footprint adds evidence and credits without another build
   assert.deepEqual(base.contributors,credits);
   assert.equal(base.pilot,'MTL-51');
   assert.equal(base.kind,'object');
+  const data = prepare(rows);
+  assert.equal(data.byId.get('plex:a'),base);
+  assert.deepEqual(results(data,{q:'plex:'}),[base]);
+  assert.deepEqual(results(data,{q:'plex:a'}),[base]);
+  assert.equal(mergePilot([],pilot.rows).length,1);
   assert.ok(!footprint.components.some(c=>c.id==='plate'));
 });
 

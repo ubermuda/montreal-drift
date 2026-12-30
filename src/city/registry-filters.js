@@ -26,6 +26,7 @@ export function prepare(rows) {
   for (const row of rows) {
     if (byId.has(row.id)) continue;
     byId.set(row.id,row);
+    if (row.pilotId) byId.set(row.pilotId,row);
     if (row.slug) {
       if (previews.has(row.slug)) continue;
       previews.add(row.slug);
@@ -60,7 +61,7 @@ export function prepare(rows) {
     }
     const label = row.id.startsWith('fp:') && row.name.endsWith(row.id) ? 'Building' : row.name;
     const query = row.query === row.id ? '' : row.query;
-    const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement].join(' ');
+    const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement,row.provenance?.reason].join(' ');
     return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
       row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms].join(' '));
   });
@@ -74,6 +75,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const id = /^[a-z]+:/i.test(q.trim()) ? q.trim() : '';
   // Numeric municipal IDs can be prefixes of other valid IDs.
   const segment = id.startsWith('cycle:') && byId.get(id.split(':',2).join(':'));
+  const exactPilot = id && byId.get(id)?.pilot && byId.get(id);
   const exact = segment && (id === segment.id || segment.provenance.partIds.includes(id));
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
   const rev = category === 'Cycling segments' && words.includes('rev');
@@ -81,7 +83,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   return entries.filter((row,i) =>
     (!pilot || (row.pilot && (pilot === 'all' || row.kind === pilot))) &&
     (!status || row.status === status) && (!category || row.category === category)
-    && (!id || (exact ? row === segment : row.id.startsWith(id)))
+    && (!id || (exact ? row === segment : exactPilot ? row === exactPilot : row.id.startsWith(id) || row.pilotId?.startsWith(id)))
     && (!area || row.area === area) && (!presence || row.presence === presence)
     && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)
     && (!confidence || row.components?.some(c => c.confidence === confidence))
