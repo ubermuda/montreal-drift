@@ -156,7 +156,7 @@ test('fleet choices apply on the next spawn without changing the shared vehicle 
   const params = defaults();
   const { traffic } = street(params);
   function fleet(rate) {
-    params.busRate = params.taxiRate = rate;
+    params.busRate = params.taxiRate = params.garbageRate = params.winterRate = rate;
     const names = new Set();
     for (let i = 0; i < 20; i++) {
       traffic.reset(at(0, 50, 0, 0), 20);
@@ -165,7 +165,7 @@ test('fleet choices apply on the next spawn without changing the shared vehicle 
     return names;
   }
   const off = fleet(0), on = fleet(1);
-  for (const name of ['bus', 'taxi']) {
+  for (const name of ['bus', 'taxi', 'garbage', 'plow']) {
     assert.ok(!off.has(name), name);
     assert.ok(on.has(name), name);
   }

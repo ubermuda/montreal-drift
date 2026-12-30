@@ -43,6 +43,9 @@ export const PARAMS = {
   busRate: ['Fleet', 'Bus frequency', 1, 0, 2, 0.1, 'Relative chance on major roads. Press R to refresh traffic immediately.'],
   taxiRate: ['Fleet', 'Taxi frequency', 1, 0, 2, 0.1, 'Relative chance for new vehicles. Zero stops new taxis.'],
 
+  garbageRate: ['Fleet', 'Garbage trucks', 1, 0, 2, 0.1, 'Relative chance of new garbage trucks on eligible streets.'],
+  winterRate: ['Fleet', 'Winter equipment', 1, 0, 2, 0.1, 'Street plows and sidewalk tractors. Zero removes both.'],
+
   rebound: ['Collisions', 'Bounce', 1, 0, 2, 0.05, 'Multiplier for rebound from walls, cars and posts.'],
   scrape: ['Collisions', 'Scrape friction', 1, 0, 2, 0.05, 'Drag along walls and other surfaces. Zero lets you slide freely.'],
   spinTime: ['Collisions', 'Spin recovery', 0.28, 0.05, 0.7, 0.01, 'Seconds for crash spin to fade by about two thirds.'],
