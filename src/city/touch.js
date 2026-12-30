@@ -46,11 +46,12 @@ export function createTouchControls({ dismiss, blocked }) {
     toggle.replaceChildren(icon(Smartphone, 17), label);
     toggle.setAttribute('aria-pressed',String(active));
     toggle.disabled = mode === 'pending';
+    status.hidden = false;
     status.textContent = mode === 'pending' ? t('Hold still…','Garde l’appareil immobile…')
       : mode === 'denied' ? t('Tilt unavailable. Use the arrows.', 'Inclinaison indisponible. Utilise les flèches.')
       : active ? t('Tilt steering on', 'Inclinaison activée') : '';
     clearTimeout(notice);
-    if (mode !== 'pending') notice = setTimeout(() => { status.textContent = ''; }, 3000);
+    if (mode !== 'pending') notice = setTimeout(() => { status.hidden = true; }, 3000);
   }
   onLanguageChange(render);
   render();

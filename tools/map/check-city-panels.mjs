@@ -51,11 +51,14 @@ try {
   // SVGs are decorative. Each icon-only control must still have its own accessible name.
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('button:has(svg.ui-icon)')]
     .filter(b => !b.textContent.trim() && !b.getAttribute('aria-label')).map(b => b.outerHTML)), []);
-  assert.equal(await page.locator('#drive-nav button > svg.ui-icon[aria-hidden="true"]').count(), 5);
+  assert.equal(await page.locator('#drive-nav button:not(#fullscreen) > svg.ui-icon[aria-hidden="true"]').count(), 5);
   assert.equal(await page.locator('#radio-uk svg.ui-icon').count(), 1);
   for (const [width,height] of [...sizes,[740,360]]) {
     await page.setViewportSize({width,height});
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{ __city.draw(1); done(); })));
+    const menu = at('#drive-menu');
+    const reveal = async () => { if (await menu.isVisible()) await menu.tap(); };
+    await reveal();
     await at('#controls').tap();
     await check('controls','#guide');
     assert.equal(await page.locator('#guide :is(dt, summary, nav a) > svg.ui-icon[aria-hidden=true]:first-child').count(), 15);
@@ -67,7 +70,8 @@ try {
     await key('Enter');
     assert.ok(await gamepad.evaluate(s => !s.parentElement.open));
     await key('Escape');
-    assert.ok(await at('#guide').isHidden());
+    await at('#guide').waitFor({state:'hidden'});
+    await reveal();
     await at('#gps-open').tap();
     await check('search','#gps-find');
     assert.ok(await at('#gps-find input').evaluate(e=>e===document.activeElement));
@@ -98,6 +102,7 @@ try {
       await at('#gps-stop').tap();
       assert.ok(await at('#gps-sign').isHidden());
     }
+    await reveal();
     await at('#radio-open').focus();
     await key('Enter');
     await check('radio','#radio');
@@ -123,7 +128,7 @@ try {
     await key(']');
     assert.match(await page.evaluate(() => window.tuner.src), /minimal\/radio.mp3$/);
     assert.equal(await page.evaluate(() => window.externalPlayer),undefined);
-    assert.ok(await at('#radio-uk').isHidden());
+    await at('#radio-uk').waitFor({state:'hidden'});
     assert.match(await at('#radio-external summary').textContent(), /UK listeners only/);
     await at('#radio-external summary').tap();
     await check('radio-uk','#radio');
@@ -132,7 +137,7 @@ try {
     assert.match(await page.evaluate(() => window.tuner.src), /minimal\/radio.mp3$/);
     assert.equal(await at('#radio-error').textContent(), '');
     await at('#radio-uk').tap();
-    assert.ok(await at('#radio-uk').isHidden());
+    await at('#radio-uk').waitFor({state:'hidden'});
     assert.equal(await page.evaluate(() => window.externalPlayer),'https://radio.oldforge.tech/uk');
     assert.equal(await page.evaluate(() => window.tuner.src),'');
     await page.evaluate(() => { delete window.externalPlayer; });
@@ -151,7 +156,8 @@ try {
     await at('#radio-remove').click();
     await key('Escape');
     await at('#radio').waitFor({state:'hidden'});
-    assert.ok(await at('#radio-open').evaluate(e=>e===document.activeElement));
+    const returnFocus = await menu.isVisible() ? menu : at('#radio-open');
+    assert.ok(await returnFocus.evaluate(e=>e===document.activeElement));
   }
   await page.goto(base+'/gallery.html',{waitUntil:'domcontentloaded'});
   for (const [width,height] of sizes) {

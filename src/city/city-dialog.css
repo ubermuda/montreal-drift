@@ -1,3 +1,5 @@
+@import "./motion.css";
+
 /* Shared by the two native driving dialogs. Keep the street visible around them. */
 :is(#gps-find, #radio) {
   --accent: var(--ui-accent, #ffbd85);
