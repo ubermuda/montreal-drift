@@ -1,7 +1,8 @@
+import { openFeedback } from './feedback.js';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Bike, Building2, CarFront, Check, ChevronDown, Church,
   ClipboardList, Copy, Fuel, Hospital, Info, LampFloor, Landmark, Layers, LayoutGrid, LibraryBig,
-  Link2, MapPin, Milestone, Palette, RefreshCw, Route, Scan, Signpost, Store, TrafficCone,
+  Link2, MapPin, MessageSquarePlus, Milestone, Palette, RefreshCw, Route, Scan, Signpost, Store, TrafficCone,
   TrainFront, TrainTrack, TramFront, TreeDeciduous, Trees, Volleyball, X,
 } from 'lucide';
 import { icon } from '../icons.js';
@@ -23,6 +24,7 @@ const repo = 'https://github.com/ubermuda/montreal-drift';
 const tracker = repo + '/blob/main/docs/landmarks/registry.md';
 const $ = id => document.getElementById(id);
 const dialog = document.querySelector('dialog');
+$('report').onclick = () => openFeedback({ page:'compendium' });
 const number = n => n.toLocaleString('en-CA');
 
 for (const link of document.querySelectorAll('.game')) link.href = import.meta.env.DEV ? './city.html' : './';
@@ -459,6 +461,11 @@ function init({summary:{states,categories,areas,businesses,pilot},notes}) {
           link('How to record a claim',tracker+'#reserve-work','',ArrowUpRight));
       }
     }
+    const report = button('Feedback', () => openFeedback({
+      page:'compendium', siteId: row.id, name: row.tenant || row.name, address: row.address,
+    }),'',MessageSquarePlus);
+    report.setAttribute('aria-haspopup','dialog');
+    actions.append(report);
     actions.append(button('Copy link',e => copy(e.currentTarget,location.href),'',Link2));
     body.push(actions);
     if (row.contributors?.length) body.push(element('h3','Contributors'),attribution(row.contributors,'object'));

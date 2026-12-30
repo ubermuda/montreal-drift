@@ -1,4 +1,5 @@
-import { ArrowUpRight, Box, CarFront, DoorOpen, Footprints } from 'lucide';
+import { openFeedback } from './feedback.js';
+import { ArrowUpRight, Box, CarFront, DoorOpen, Footprints, MessageSquarePlus } from 'lucide';
 import { browseIcons } from './browse-icons.js';
 import { icon } from '../icons.js';
 import { choose } from './choose.js';
@@ -13,7 +14,9 @@ browseIcons();
 const template = $('template').content;
 template.querySelector('.open').append(icon(ArrowUpRight, 14));
 template.querySelector('.drive').prepend(icon(CarFront, 15));
+template.querySelector('.report').prepend(icon(MessageSquarePlus, 15));
 const search = $('input');
+$('#report').onclick = () => openFeedback({ page:'gallery' });
 const fold = text => text.toLowerCase().normalize('NFD').replaceAll('œ','oe').replace(/[^a-z0-9]/g,'');
 const labels = { inset:'Integrated entrance', isolated:'Preview only', replace:'Station building', addition:'Surface structure' };
 
@@ -62,6 +65,9 @@ async function start() {
     const link = node.querySelector('.open');
     const picture = node.querySelector('.picture');
     link.setAttribute('aria-label', 'Open in 3D · ' + info.name);
+    const report = node.querySelector('.report');
+    report.setAttribute('aria-label', 'Feedback · ' + info.name);
+    report.onclick = () => openFeedback({ page:'gallery', siteId: 'model:' + slug, name: info.name, address: info.address });
     const drive = node.querySelector('.drive');
     drive.setAttribute('aria-label', 'Drive there · ' + info.name);
     const views = node.querySelector('.views');
