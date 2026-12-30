@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readTile } from '../src/city/format.js';
 import { terrain } from '../src/city/elevation.js';
+import { loadGroceries } from '../src/city/grocery-index.js';
 import { loadStores } from '../src/city/store-inventory.js';
 import { spell } from '../src/city/puffy.js';
 import { Blocks, drawTileStore, buildTileStores, fitsStorefront } from '../src/city/stores.js';
@@ -64,12 +65,16 @@ test('every exported ID joins the published entrance evidence', async () => {
       assert.ok(row.components.find(c => c.id === 'front').contributors.length);
     }
   }
+  const gps = new Map((await loadGroceries()).map(r => [r.id,r]));
   for (const [style,brand,count] of [['rouge','Metro',4],['pantry','IGA',6],['basket','Provigo',2],['night','Couche-Tard',6],['corner','',8]]) {
     const selected = groceries.filter(f => f.style === style);
     assert.equal(selected.length,count);
     for (const f of selected) {
       const row = byId.get(f.id);
-      assert.equal(row.storeType, f.lintel > 5 ? 'supermarket' : 'convenience');
+      const destination = gps.get(f.id);
+      assert.equal(destination?.name,row.tenant,f.id);
+      assert.equal(destination.kind,f.lintel > 5 ? 'supermarket' : 'depanneur');
+      assert.equal(destination.brand,brand);
       if (brand) {
         assert.ok(row.tenant.startsWith(brand));
         assert.ok(!f.name.toLowerCase().includes(brand.toLowerCase()));
