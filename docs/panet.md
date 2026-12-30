@@ -5,7 +5,7 @@
 | ![Park edge and stop line](panet/south.jpg) | ![Curbs and approaches](panet/north.jpg) |
 | ![Sainte-Rose crossing](panet/rose.jpg) | ![Panet from above](panet/above.jpg) |
 
-Street-only review on the original buildings. The companion façades and stoops were also checked together with this street in a local preview. The game retains the mapped one-way routing. Reverse driving is a clearance check.
+Combined review with the companion façades and stoops. The test checks each walk against its model landing within 1 cm. The game retains the mapped one-way routing. Reverse driving is a clearance check.
 
 ## Grade and access
 

@@ -6,8 +6,11 @@ import { findPlain, outside } from './plain.js';
 import { signature, footprintKey } from './footprint-key.js';
 import sites from './viau-sites.json' with { type:'json' };
 
-const byId = new Map(sites.map(s=>[s.id,s]));
-const files = new Set(sites.map(s=>s.id.split(':')[1]+'.tile'));
+export function blockIndex(sites,directions) {
+  const byId = new Map(sites.map(s=>[s.id,s]));
+  const files = new Set(sites.map(s=>s.id.split(':')[1]+'.tile'));
+  return {byId,files,directions};
+}
 const directions = { rouen:[-.907,-.421], ontario:[.907,.421], viau:[.421,-.907], clement:[-.421,.907] };
 const brick = [0x955761,0x964753,0xbaa098,0x77657f,0xabb0c3,0x615870];
 const iron = 0x363047;
@@ -19,7 +22,10 @@ function wall(a,b) {
   return {length,nx,nz,point};
 }
 
-export function viauPlans(info,tile) {
+const viau = blockIndex(sites,directions);
+export function viauPlans(info,tile) { return blockPlans(info,tile,viau); }
+
+export function blockPlans(info,tile,{byId,files,directions}) {
   const file = info.file.split('/').pop();
   if (!files.has(file)) return [];
   const plans = [];
@@ -34,14 +40,14 @@ export function viauPlans(info,tile) {
     const walls = ring.map((a,j)=>wall(a,ring[(j+1)%n]));
     const front = walls.filter(w=>w.nx*x+w.nz*z>.84).sort((a,b)=>b.length-a.length)[0];
     if (!front || front.length<2) continue;
-    const door = site.style==='plex' ? front.length/6 : front.length/2;
+    const door = site.style==='plex' ? Math.max(site.minDoor || 0,front.length/6) : front.length/2;
     const reach = site.steps ? .78 + .3*site.steps : 0;
     plans.push({site,ring,top,walls,front,door,reach,landing:front.point(door,reach)});
   }
   return plans;
 }
 
-function draw(s,plan,plans,ground,block) {
+export function drawShell(s,plan,plans,ground,block) {
   const {site,ring,top,front,door,reach,landing} = plan;
   const {style,floors,steps} = site;
   const bo = style==='bo', plex = style==='plex', garage = style==='lane';
@@ -55,7 +61,7 @@ function draw(s,plan,plans,ground,block) {
   s.prism(ring,roof-.25,roof,plex?C.trim:iron);
   // Keep the low service volumes within the actual roof, including on L-shaped lots.
   const [rx,rz] = front.point(front.length*.4,-4);
-  if (!garage && outside(ring,rx,rz)<-2) {
+  if (!garage && !site.heritage && outside(ring,rx,rz)<-2) {
     s.box(rx-1.25,rx+1.25,roof,roof+.84,rz-1,rz+1,C.slate);
     s.box(rx+.62,rx+1.02,roof+.84,roof+1.26,rz-.51,rz+.04,C.tin);
   }
@@ -82,7 +88,7 @@ function draw(s,plan,plans,ground,block) {
       }
       if (plex) for(let j=.3;j<L;j+=.54) slab(j,.16,roof-.53,.2,.15,C.pale);
     }
-    if (main) {
+    if (main && style!=='church') {
       const width = Math.min(L-.28,garage?3.1:plex?1.45:bo?3.4:1.98);
       if (style==='rouen' || style==='viau' || bo) panel(door,width+.18,base+.14,roof-base-.4,.024,bo?C.pale:C.slate);
       panel(door,width,base,2.38,.07,iron);
@@ -116,7 +122,7 @@ function draw(s,plan,plans,ground,block) {
         });
       }
     }
-    if (garage) continue;
+    if (garage || style==='church' || style==='tower') continue;
     if (street && style==='rouen' && main) {
       for(let k=1;k<floors;k++) slab(door,Math.min(L,3.35),base+k*rise,.16,.25,C.tin);
     }
@@ -130,6 +136,8 @@ function draw(s,plan,plans,ground,block) {
       const balcony = street && (plex?j===1:bo?j%3===1:style==='condos'?j%2===0:style==='ontario'?j===1:false);
       if (street && style==='condos' && j%2) panel(u,span*.84,base+.15,roof-base-.42,.03,C.stone);
       for(let k=0;k<floors;k++){
+        if (style==='school' && k===floors-1) continue;
+        if (style==='shop' && !k && !main) continue;
         if (!k && main && Math.abs(u-door)<(bo?2.9:1.85)) continue;
         const y=base+k*rise;
         const walk = balcony && k>0;
@@ -162,6 +170,10 @@ function draw(s,plan,plans,ground,block) {
 }
 
 export function addViauBlock(group,info,plans,ground,solids,material) {
+  return mountBlock(group,info,plans,ground,solids,material,drawShell,'MTL-80 · Viau');
+}
+
+export function mountBlock(group,info,plans,ground,solids,material,draw,name) {
   if (!plans.length) return;
   const s = new Shape(), corners = [], ringSizes = [];
   const block = ring=>{
@@ -170,7 +182,7 @@ export function addViauBlock(group,info,plans,ground,solids,material) {
   };
   for (const plan of plans) draw(s,plan,plans,ground,block);
   const mesh = new Mesh(s.build(),material);
-  mesh.name = 'MTL-80 · Viau';
+  mesh.name = name;
   mesh.position.set(-info.x,0,-info.z);
   group.add(mesh);
   const body = solids.addTile({corners,ringSizes,props:[],streets:[]},info.x,info.z);

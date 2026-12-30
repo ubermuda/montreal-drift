@@ -9,6 +9,7 @@ import { terrain } from '../src/city/elevation.js';
 import { driveCar, seatCar, contact } from '../src/city/contact.js';
 import { createSolids } from '../src/city/solid.js';
 import { applyFurniture } from '../src/city/furniture-tiles.js';
+import { panetPlans, addPanetBlock } from '../src/city/panet-block.js';
 import { reservePanet, addPanet } from '../src/city/panet.js';
 import { fixtures, joins } from '../src/city/panet-layout.js';
 import { along, across, position, panetGround, c, s } from '../src/city/panet-grade.js';
@@ -32,11 +33,16 @@ test('Panet retains the measured descent, drainage and flush crossings',()=>{
 test('Panet fixtures stream once, with open approaches and a clear drive in both directions',()=>{
   const solids=createSolids(), group=new Group(),material=new MeshBasicMaterial();
   const patches=JSON.parse(readFileSync('src/city/pilot-furniture-tiles.json'));
-  const props=[];
+  const props=[], landings=new Map();
   for(const info of map.tiles.filter(t=>['5_7.tile','5_8.tile'].includes(t.file))){
     const tile=open(info);
     applyFurniture(tile,info,patches);
     reservePanet(tile,info);
+    const plans=panetPlans(info,tile);
+    for (const {site,landing} of plans) {
+      if (site.front!=='visitation') landings.set(site.id,landing);
+    }
+    addPanetBlock(group,info,plans,ground,solids,material);
     const geo=addPanet(group,info,tile,ground,material);
     assert.ok(geo.attributes.position.array.every(Number.isFinite));
     solids.addTile(tile,info.x,info.z);
@@ -44,13 +50,16 @@ test('Panet fixtures stream once, with open approaches and a clear drive in both
     geo.dispose();
   }
   material.dispose();
-  assert.equal(group.children.length,2);
+  assert.equal(group.children.filter(m=>m.name==='panet-street').length,2);
   for(const [id,kind,t,d] of fixtures) {
     if(['tree','street_lamp','fire_hydrant'].includes(kind)) continue;
     assert.ok(solids.indoors(...position(t,kind==='stop'?-4.56:d)),String(id));
   }
   assert.equal(new Set(joins.map(j=>j[0])).size,27);
+  assert.equal(landings.size,joins.length);
   for(const [id,x,z] of joins){
+    const [u,v]=landings.get(id);
+    assert.ok(Math.hypot(u-x,v-z)<.01,id);
     const a=along(x,z), b=across(x,z);
     for(let i=.15;i<1;i+=.15){
       const p=Math.abs(b)>10 ? position(a-i*(a-6.6),b+(b>0?2.9*i:0)) : position(a,b-i*(b-Math.sign(b)*Math.min(4.97,Math.abs(b)-.55)));
