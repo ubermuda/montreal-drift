@@ -7,7 +7,7 @@ async function start() {
   const data = prepare(rows);
   let previous, matches;
   self.onmessage = ({data:state}) => {
-    const key = JSON.stringify([state.q,state.status,state.category,state.area]);
+    const key = JSON.stringify([state.q,state.status,state.category,state.area,state.presence,state.fidelity,state.confidence]);
     if (previous !== key) {
       matches = results(data,state);
       previous = key;
