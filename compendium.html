@@ -9,50 +9,50 @@
 <link rel="stylesheet" href="/src/city/registry-page.css">
 </head>
 <body class="compendium">
-<nav aria-label="Main">
+<nav aria-label="Main" data-fr-aria-label="Navigation principale">
   <a class="brand game" href="./"><svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path fill="currentColor" d="M0 22 8 4h7l-8 18zm11 0 8-18h7l-8 18zm11 0 5-11h7l-5 11z"/></svg>Montréal Drift</a>
-  <a href="./gallery.html">Gallery</a><a aria-current="page" href="./compendium">Compendium</a>
-  <a class="game play" href="./">Play</a>
+  <a href="./gallery.html" data-fr="Galerie">Gallery</a><a aria-current="page" href="./compendium">Compendium</a>
+  <a class="game play" href="./" data-fr="Jouer">Play</a>
 </nav>
 <main>
   <header>
     <h1>Compendium</h1>
     <a class="repo" href="https://github.com/ubermuda/montreal-drift" target="_blank" rel="noopener">GitHub</a>
-    <button id="report" aria-haspopup="dialog" title="Report a bug or request a model">Report a bug</button>
-    <a class="guide" href="https://github.com/ubermuda/montreal-drift/blob/main/CONTRIBUTING.md">How to contribute</a>
+    <button id="report" aria-haspopup="dialog" title="Report a bug or request a model" data-fr-title="Signaler un bogue ou demander une modélisation" data-fr="Signaler un bogue">Report a bug</button>
+    <a class="guide" href="https://github.com/ubermuda/montreal-drift/blob/main/CONTRIBUTING.md" data-fr="Comment contribuer">How to contribute</a>
   </header>
-  <section class="summary" aria-label="Inventory status">
-    <div class="line"><h2 id="totals">Loading inventory…</h2><button id="about">How we count</button></div>
+  <section class="summary" aria-label="Inventory status" data-fr-aria-label="État du répertoire">
+    <div class="line"><h2 id="totals" data-fr="Chargement du répertoire…">Loading inventory…</h2><button id="about" data-fr="Méthode de calcul">How we count</button></div>
   </section>
   <div id="workspace" hidden>
     <aside>
-      <h2>Categories</h2>
-      <div id="categories" role="group" aria-label="Filter by category"></div>
-      <p>Each entrance can have its own model. A site may span several footprints. Areas use nearby map labels.</p>
+      <h2 data-fr="Catégories">Categories</h2>
+      <div id="categories" role="group" aria-label="Filter by category" data-fr-aria-label="Filtrer par catégorie"></div>
+      <p data-fr="Chaque entrée peut avoir son propre modèle. Un lieu peut couvrir plusieurs empreintes au sol. Les secteurs correspondent aux noms les plus proches sur la carte.">Each entrance can have its own model. A site may span several footprints. Areas use nearby map labels.</p>
     </aside>
-    <section id="browse" aria-label="Find a place">
+    <section id="browse" aria-label="Find a place" data-fr-aria-label="Trouver un lieu">
       <div class="filters">
-        <label><input type="search" id="search" aria-label="Search the Compendium" placeholder="Search names, IDs or roles"></label>
+        <label><input type="search" id="search" aria-label="Search the Compendium" data-fr-aria-label="Rechercher dans le Compendium" placeholder="Search names, IDs or roles" data-fr-placeholder="Nom, identifiant ou rôle"></label>
         <div id="category"></div><div id="area"></div>
-        <button class="copy" id="share" title="Copy link" aria-live="polite">Copy link</button>
+        <button class="copy" id="share" title="Copy link" data-fr-title="Copier le lien" aria-live="polite" data-fr="Copier le lien">Copy link</button>
       </div>
-      <div id="render" role="group" aria-label="In-game appearance"></div>
+      <div id="render" role="group" aria-label="In-game appearance" data-fr-aria-label="Apparence dans le jeu"></div>
       <details class="advanced">
-        <summary>More filters <span id="applied"></span></summary>
+        <summary data-fr="Autres filtres ">More filters <span id="applied"></span></summary>
         <div class="dimensions"><div id="business" hidden></div></div>
-        <div id="statuses" role="group" aria-label="For contributors"></div>
-        <div id="pilot" role="group" aria-label="Saint-Denis pilot" hidden></div>
+        <div id="statuses" role="group" aria-label="For contributors" data-fr-aria-label="Pour les bénévoles"></div>
+        <div id="pilot" role="group" aria-label="Saint-Denis pilot" data-fr-aria-label="Projet pilote Saint-Denis" hidden></div>
       </details>
-      <div class="line results"><h2 id="count" aria-live="polite"></h2><button id="clear">Clear filters</button></div>
+      <div class="line results"><h2 id="count" aria-live="polite"></h2><button id="clear" data-fr="Effacer les filtres">Clear filters</button></div>
       <p id="hint"></p>
       <div id="list"></div>
-      <div id="empty" hidden><h2>No matching places</h2><p>Try a shorter name or clear the filters.</p></div>
-      <div class="pager"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+      <div id="empty" hidden><h2 data-fr="Aucun lieu trouvé">No matching places</h2><p data-fr="Essaie un nom plus court ou efface les filtres.">Try a shorter name or clear the filters.</p></div>
+      <div class="pager"><button id="prev" data-fr="Précédent">Previous</button><span id="page"></span><button id="next" data-fr="Suivant">Next</button></div>
     </section>
   </div>
 </main>
-<footer><a href="https://github.com/ubermuda/montreal-drift/tree/main/docs/landmarks">Inventory &amp; credits</a> · © Ville de Montréal · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · ODbL</footer>
-<dialog aria-labelledby="title"><button class="close" aria-label="Close"></button><div id="details"></div></dialog>
+<footer><a href="https://github.com/ubermuda/montreal-drift/tree/main/docs/landmarks" data-fr="Répertoire et crédits">Inventory &amp; credits</a> · © Ville de Montréal · <a href="https://www.openstreetmap.org/copyright" data-fr="© contributeurs d’OpenStreetMap">© OpenStreetMap contributors</a> · ODbL</footer>
+<dialog aria-labelledby="title"><button class="close" aria-label="Close" data-fr-aria-label="Fermer"></button><div id="details"></div></dialog>
 
 <script type="module" src="/src/city/registry-page.js"></script>
 </body>

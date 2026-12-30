@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { RotateCcw, RotateCw, Volume2 } from 'lucide';
 import { iconMarkup } from '../icons.js';
 import * as THREE from 'three';
@@ -64,11 +65,11 @@ export function mountVehiclePreview(container, kind) {
       .vehicle-preview button:last-child { margin-left:auto; background:#ffb572; color:#251736; font-size:14px; padding:0 14px }
       .vehicle-preview button:hover:not(:disabled) { background:#fff2dc; color:#251736 }
     </style>
-    <canvas tabindex="0" role="img" aria-label="3D vehicle. Drag or use left and right arrows to rotate."></canvas>
+    <canvas tabindex="0" role="img" aria-label="${t('3D vehicle. Drag or use left and right arrows to rotate.', 'Véhicule 3D. Fais glisser le véhicule ou utilise les flèches gauche et droite pour le tourner.')}"></canvas>
     <div class="vehicle-tools">
-      <button type="button" aria-label="Rotate left">${iconMarkup(RotateCcw, 18)}</button>
-      <button type="button" aria-label="Rotate right">${iconMarkup(RotateCw, 18)}</button>
-      <button type="button">${iconMarkup(Volume2)}Play horn</button>
+      <button type="button" aria-label="${t('Rotate left', 'Tourner à gauche')}">${iconMarkup(RotateCcw, 18)}</button>
+      <button type="button" aria-label="${t('Rotate right', 'Tourner à droite')}">${iconMarkup(RotateCw, 18)}</button>
+      <button type="button">${iconMarkup(Volume2)}${t('Play horn', 'Klaxonner')}</button>
     </div>`;
   const canvas = root.querySelector('canvas');
   const [left, right, horn] = root.querySelectorAll('button');
@@ -86,7 +87,7 @@ export function mountVehiclePreview(container, kind) {
       voice.sustain(volume, { level:1, pan:0 }, audio.currentTime + duration);
       timer = setTimeout(() => { horn.disabled = false; }, duration * 1000 + 190);
     } catch {
-      horn.textContent = 'Audio unavailable';
+      horn.textContent = t('Audio unavailable', 'Son indisponible');
     }
   };
 

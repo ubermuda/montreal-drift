@@ -3,34 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Model preview · Montréal Drift</title>
+<title data-fr="Aperçu du modèle · Montréal Drift">Model preview · Montréal Drift</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/city/choose.css">
 <link rel="stylesheet" href="/src/city/gallery.css">
 </head>
 <body class="models preview">
-<nav aria-label="Main" class="links bar">
+<nav aria-label="Main" data-fr-aria-label="Navigation principale" class="links bar">
   <a class="brand game" href="./"><svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path fill="currentColor" d="M0 22 8 4h7l-8 18zm11 0 8-18h7l-8 18zm11 0 5-11h7l-5 11z"/></svg>Montréal Drift</a>
-  <a id="gallery" href="./gallery.html">Gallery</a>
-  <a class="game play" href="./">Play</a>
+  <a id="gallery" href="./gallery.html" data-fr="Galerie">Gallery</a>
+  <a class="game play" href="./" data-fr="Jouer">Play</a>
 </nav>
 <div class="bar top">
   <div id="pick"></div>
-  <button id="details" popovertarget="about" aria-label="Model details and map credits">Info</button>
+  <button id="details" popovertarget="about" aria-label="Model details and map credits" data-fr-aria-label="Détails du modèle et crédits de la carte">Info</button>
 </div>
-<canvas id="view" tabindex="0" aria-label="3D model" aria-describedby="help"></canvas>
+<canvas id="view" tabindex="0" aria-label="3D model" data-fr-aria-label="Modèle 3D" aria-describedby="help"></canvas>
 <div class="bar bottom">
   <div id="entrance" hidden></div>
   <div id="row">
-    <button id="plain" type="button" aria-pressed="false" title="Show the original map">Before</button>
-    <button id="street" type="button" aria-pressed="false" title="View from the street">Street</button>
-    <a id="drive">Drive there</a>
+    <button id="plain" type="button" aria-pressed="false" title="Show the original map" data-fr-title="Afficher la carte d’origine" data-fr="Avant">Before</button>
+    <button id="street" type="button" aria-pressed="false" title="View from the street" data-fr-title="Vue de la rue" data-fr="Rue">Street</button>
+    <a id="drive" data-fr="Y aller">Drive there</a>
   </div>
 </div>
-<section id="about" popover aria-label="Model details">
-  <button popovertarget="about" popovertargetaction="hide" aria-label="Close details"></button>
-  <p id="facts" role="status">Loading the street…</p>
-  <p id="help">Drag or use the arrow keys to look around. In model view, pinch, scroll or use + and − to zoom.</p>
+<section id="about" popover aria-label="Model details" data-fr-aria-label="Détails du modèle">
+  <button popovertarget="about" popovertargetaction="hide" aria-label="Close details" data-fr-aria-label="Fermer les détails"></button>
+  <p id="facts" role="status" data-fr="Chargement de la rue…">Loading the street…</p>
+  <p id="help" data-fr="Fais glisser la vue ou utilise les flèches pour regarder autour de toi. En mode modèle, pince l’écran ou utilise la molette ou les touches + et − pour zoomer.">Drag or use the arrow keys to look around. In model view, pinch, scroll or use + and − to zoom.</p>
   <a href="./compendium">Compendium</a>
   <p id="credit"></p>
 </section>
