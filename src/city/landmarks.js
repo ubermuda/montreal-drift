@@ -134,9 +134,9 @@ function cityhall(ring) {
 }
 
 /** The cross on Mount Royal: 31.4 m of steel, its arms 11 m across, outlined in white lights. */
-function cross() {
+function cross(_ring, _blocks, footing = 0) {
   const s = new Shape(); const arm = 5.5; const y = 25.6; const h = 1.05; const lit = (a, b, r = 0.26) => s.bar(a, b, r, C.bulb, 1);
-  s.lathe(0, 0, [[4.4, 0], [4.4, 0.8]], 8, C.rubble); s.lathe(0, 0, [[4.2, 0.8], [2.9, 5.2], [2.1, 9.6], [2.9, 11], [1.4, 11.2]], 8, [C.steel, C.steel, C.dark, C.snow]);
+  s.lathe(0, 0, [[4.4, footing], [4.4, 0.8]], 8, C.rubble); s.lathe(0, 0, [[4.2, 0.8], [2.9, 5.2], [2.1, 9.6], [2.9, 11], [1.4, 11.2]], 8, [C.steel, C.steel, C.dark, C.snow]);
   for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.bar([dx * 1.9, 9.6, dz * 1.9], [dx * h, 16, dz * h], 0.2, C.steel);
   s.box(-h * 0.7, h * 0.7, 11, 31, -h * 0.7, h * 0.7, 0x6a6790); s.box(-h * 0.7, h * 0.7, y - 1, y + 1, -arm + 0.2, arm - 0.2, 0x6a6790);
   for (let k = 0; k < 6; k++) for (const x of [-h, h]) { const a = 13 + k * 2.1; const d = k % 2 ? 1 : -1; s.bar([x, a, -h * d], [x, a + 2.1, h * d], 0.11, C.steel); }
@@ -377,16 +377,25 @@ function createBeacon() {
 
 // Keep full detail in the street tiles. Only the major silhouettes travel
 // beyond them. The shared range is in world metres, like camera position.
-export function createLandmarks(root, list = [], scale = 1, ground = () => 0) {
+export function createLandmarks(root, list = [], scale = 1, ground) {
+  const inCity = !!ground;
+  ground ??= () => 0;
   const horizon = { value: 1e6 }; // The gallery calls no distance updates.
   const material = propMaterial();
   const towers = hazeMaterial(towerMaterial(), horizon);
   const haze = hazeMaterial(propMaterial(), horizon);
-  const silhouettes = new Set(['cross', 'clock', 'villemarie', 'stadium', 'olympictower', 'sunlife', 'basilica', 'cathedral', 'habitat']);
+  const summit = hazeMaterial(propMaterial(), horizon, true);
+  const prominent = new Set(['cross', 'stadium', 'olympictower']);
+  const silhouettes = new Set(['clock', 'villemarie', 'sunlife', 'basilica', 'cathedral', 'habitat']);
   const all = list.filter(l => LANDMARKS[l.model]).map(l => {
-    const shape = LANDMARKS[l.model](l.ring, l.blocks).build();
-    const skyline = !!shape.attributes.wall || silhouettes.has(l.model);
-    const mesh = new THREE.Mesh(shape, shape.attributes.wall ? towers : skyline ? haze : material);
+    // The east side of the cross drops 0.5 m across the plinth. The coarse
+    // distant hillside sits another 5 m below it. Extend only its eight walls
+    // below both grades, keeping the surveyed height and gallery unchanged.
+    const footing = l.model === 'cross' && inCity ? -8 : 0;
+    const shape = LANDMARKS[l.model](l.ring, l.blocks, footing).build();
+    const paint = prominent.has(l.model) ? summit : shape.attributes.wall ? towers : silhouettes.has(l.model) ? haze : material;
+    const skyline = paint !== material;
+    const mesh = new THREE.Mesh(shape, paint);
     mesh.position.set(l.x, ground(l.x, l.z) + (l.y ?? 0), l.z);
     mesh.rotation.y = l.turn;
     let beam, shaft;

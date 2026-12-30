@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Scene, Group, Fog, ShaderLib } from 'three';
+import { Scene, Group, Fog, ShaderLib, Raycaster, Vector3 } from 'three';
+import { terrain } from '../src/city/elevation.js';
+import { createHorizon, horizonRange } from '../src/city/horizon.js';
 import { LANDMARKS, createLandmarks } from '../src/city/landmarks.js';
 
 const { landmarks } = JSON.parse(readFileSync('public/city/map.json'));
@@ -74,4 +76,56 @@ test('major silhouettes retain façades in haze while smaller landmarks stay loc
   assert.equal(shader.uniforms.skylineRange.value, 8000);
   show(8100, 0, 480, 1, 8000);
   assert.ok(root.children.every(mesh => !mesh.visible));
+});
+
+const ground = terrain(new Uint16Array(readFileSync('src/city/montreal.bin').buffer));
+test('only the plinth of the Mount Royal cross extends to both terrain meshes', () => {
+  const site = landmarks.find(l => l.model === 'cross');
+  const city = new Group(), studio = new Group(), hill = new Group();
+  createLandmarks(city, [site], 1, ground);
+  createLandmarks(studio, [site]);
+  createHorizon(hill, new ArrayBuffer(0), ground, 1);
+  const cross = city.children[0];
+  const points = cross.geometry.attributes.position;
+  const original = studio.children[0].geometry.attributes.position;
+  assert.equal(points.count, original.count);
+  const corners = new Set();
+  for (let k = 0; k < points.count; k++) {
+    assert.equal(points.getX(k), original.getX(k));
+    assert.equal(points.getZ(k), original.getZ(k));
+    if (points.getY(k) >= 0) {
+      assert.equal(points.getY(k), original.getY(k));
+      continue;
+    }
+    assert.equal(original.getY(k), 0);
+    const p = new Vector3().fromBufferAttribute(points, k).applyMatrix4(cross.matrix);
+    const key = [p.x, p.z].join(',');
+    if (corners.has(key)) continue;
+    corners.add(key);
+    const ray = new Raycaster(new Vector3(p.x, 400, p.z), new Vector3(0,-1,0));
+    const background = ray.intersectObjects(hill.children)[0].point.y;
+    assert.ok(p.y < Math.min(ground(p.x,p.z), background));
+  }
+  assert.equal(corners.size, 8);
+});
+
+test('Olympic pair is readable from Camillien-Houde and the cross, subject to live fog', () => {
+  const scene = new Scene(), root = new Group();
+  scene.add(root);
+  scene.fog = new Fog(0x7d4a8e, 50, 480);
+  const show = createLandmarks(root, landmarks.filter(l => ['cross','stadium','olympictower','clock'].includes(l.model)), 1, ground);
+  for (const [x,z] of [[-1683.09,-1043.42], [-1281,-879]]) {
+    show(x,z,480,0,horizonRange(ground(x,z)+3,1,480,480));
+    for (const mesh of root.children) {
+      assert.ok(mesh.visible);
+      const shader = { ...ShaderLib.lambert, uniforms: {} };
+      mesh.material.onBeforeCompile(shader);
+      assert.equal(shader.uniforms.prominent.value, mesh.name !== 'clock');
+      assert.ok(mesh.material.depthTest, 'occluded by foreground geometry');
+    }
+  }
+  scene.fog.far = 182;
+  show(-1281,-879,480,0,480);
+  assert.ok(!root.getObjectByName('olympictower').visible);
+  assert.ok(!root.getObjectByName('stadium').visible);
 });
