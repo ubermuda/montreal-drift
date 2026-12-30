@@ -64,11 +64,22 @@ export function prepare(rows) {
     const query = row.query === row.id ? '' : row.query;
     const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement,row.provenance?.reason].join(' ');
     return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
-      row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms,row.businessTerms].join(' '));
+      row.groceryTerms,row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms,row.outdoorTerms,row.businessTerms].join(' '));
   });
   const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
   return { entries, index, parts, byId, summary };
 }
+
+// A banner alone in Storefronts is a branch lookup. Global search still
+// includes transit, street names and unrelated tenants after the branches.
+const groceryQueries = new Map([
+  ['metro','Metro'], ['metro plus','Metro'], ['iga','IGA'], ['i g a','IGA'], ['iga extra','IGA'],
+  ['provigo','Provigo'], ['maxi','Maxi'], ['super c','Super C'], ['couche tard','Couche-Tard'],
+  ['couchetard','Couche-Tard'], ['depanneur','depanneur'], ['depanneurs','depanneur'],
+  ['dep','depanneur'], ['convenience store','depanneur'], ['corner store','depanneur'],
+  ['fruiterie','fruiterie'], ['greengrocer','fruiterie'], ['supermarche','supermarket'],
+  ['supermarket','supermarket'], ['epicerie','groceries'], ['grocery','groceries'], ['groceries','groceries'],
+]);
 
 export function results({entries,index,parts,byId}, {q='',area,category,status,presence,fidelity,confidence,business,pilot}) {
   // Treat a pasted registry ID as an identifier, preserving signs and punctuation.
@@ -88,6 +99,7 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const query = fold(match ? q.replace(match,'') : q);
   const stations = !id && !brand && fuel.test(query);
   const words = id ? [] : (stations ? query.replace(fuel,'') : query).split(' ').filter(Boolean);
+  const grocery = !brand && !stations && groceryQueries.get(words.join(' '));
   const rev = category === 'Cycling segments' && words.includes('rev');
   if (!stations && !brand && !pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   const matches = entries.filter((row,i) =>
@@ -101,6 +113,13 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
     && (!confidence || row.components?.some(c => c.confidence === confidence))
     && (!rev || row.provenance.rev)
     && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
+  if (grocery) {
+    const branch = row => grocery === 'groceries' ? !!row.groceryKind :
+      row.groceryKind === grocery || row.groceryBrand === grocery;
+    const stores = matches.filter(branch);
+    if (category === 'Storefronts') return stores;
+    if (stores.length) return stores.concat(matches.filter(row => !branch(row) && !row.groceryDuplicateOf));
+  }
   // An avenue can have hundreds of Ready addresses bearing the park name.
   // Keep exact site names ahead of address-only hits without sorting the city.
   if (words.length > 1) {
