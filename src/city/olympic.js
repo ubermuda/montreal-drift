@@ -131,6 +131,13 @@ export function tower() {
   return s;
 }
 
+// Use the skyline's distance falloff beyond the detailed streets. A lighter
+// coefficient keeps the small Olympic silhouette legible through the haze.
+const FALLOFF = .00014;
+export function landmarkContrast(distance, streets) {
+  return 1 / (1 + FALLOFF * Math.max(0, distance - streets));
+}
+
 // Preserve the original material's glow and procedural façades. The skyline stays
 // faint at street level and gradually loses contrast and opacity at the horizon.
 export function hazeMaterial(material, horizon, prominent = false) {
@@ -160,7 +167,8 @@ export function hazeMaterial(material, horizon, prominent = false) {
           // Preserve their contrast until the last stretch of the sightline.
           if (prominent) heightHaze = mix(.54, .24, smoothstep(0., 55., vSkyline.x)) * (1. - .55 * vGlow);
           float haze = mix(min(nearHaze, heightHaze), 1., smoothstep(prominent ? .67 : .28, 1., range));
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, haze);
+          float contrast = 1. / (1. + ${FALLOFF} * max(0., vSkyline.y - fogFar));
+          gl_FragColor.rgb = mix(fogColor, gl_FragColor.rgb, (1. - haze) * contrast);
           gl_FragColor.a *= 1. - smoothstep(.78, 1., range);
         #endif`);
   };

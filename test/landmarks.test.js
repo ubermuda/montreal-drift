@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Scene, Group, Fog, ShaderLib, Raycaster, Vector3 } from 'three';
+import { landmarkContrast } from '../src/city/olympic.js';
 import { terrain } from '../src/city/elevation.js';
 import { createHorizon, horizonRange } from '../src/city/horizon.js';
 import { LANDMARKS, createLandmarks } from '../src/city/landmarks.js';
@@ -21,6 +22,17 @@ test('every landmark in the map has a model of a sensible size and weight', () =
     // Nothing at the height of a car sticks out of the outline that can be hit by more than a step.
     if (l.model === 'clock' || l.model === 'villemarie') continue; const reach = (k, side) => Math[side < 0 ? 'min' : 'max'](...[l.ring, ...(l.blocks ?? []).filter((b) => b[0] < 2).map((b) => b[2])].flat().map((p) => p[k])) * side;
     for (let i = 0; i < position.count; i++) if (position.getY(i) < 2) for (const [v, k] of [[position.getX(i), 0], [position.getZ(i), 1]]) for (const side of [1, -1]) assert.ok(v * side < reach(k, side) + 0.6, `${l.model} sticks out: ${v}`);
+  }
+});
+
+test('landmark contrast softens beyond street detail without losing the Olympic silhouette', () => {
+  for (const streets of [200,480,2000]) {
+    assert.equal(landmarkContrast(100, streets), 1);
+    assert.equal(landmarkContrast(streets, streets), 1);
+    const downtown = landmarkContrast(streets + 1200, streets);
+    const stadium = landmarkContrast(6130, streets);
+    assert.ok(downtown > .65 && downtown < .9);
+    assert.ok(stadium > .53 && stadium < .65);
   }
 });
 
@@ -49,6 +61,7 @@ test('Place Ville Marie hands off to a grounded shaft before its tile disappears
   at(1500);
   assert.ok(shaft.visible && beam.visible && tower.visible);
   assert.equal(beam.rotation.y, -2);
+  assert.equal(beam.material.uniforms.intensity.value, landmarkContrast(1500, 480));
   at(6300);
   assert.ok(shaft.visible && !beam.visible, 'beam fades out first');
   at(7000);
