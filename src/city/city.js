@@ -131,14 +131,14 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
     const geo = new THREE.BufferGeometry();
     applyFurniture(tile, info, furniture);
-    const spacing = park.apply(tile, info);
+    park.apply(tile, info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     cycles.reserve(tile, info);
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
     const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const storefronts = buildTileStores(info, tile.verts, index, ground);
     if (storefronts) group.add(new THREE.Mesh(storefronts, props));
-    const { data, faces } = drape(tile.verts, index, info.x, info.z, ground, spacing);
+    const { data, faces } = drape(tile.verts, index, info.x, info.z, ground);
     bridge.restoreIce(data, info.x, info.z);
     geo.setAttribute('wall', new THREE.BufferAttribute(dressWalls(tile, data, finishes(info.x, info.z)), 2));
     const raw = new THREE.InterleavedBuffer(data, 5);

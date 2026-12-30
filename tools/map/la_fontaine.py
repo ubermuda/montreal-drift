@@ -112,7 +112,10 @@ def patch(info):
 
 
 tiles = {i['file']: data for i in json.loads((city/'map.json').read_text())['tiles'] if (data := patch(i))}
-result = dict(outline=list(park.exterior.coords), heights=heights, tiles=tiles,
+lamps = [nodes[e['id']] for e in elements if e['type'] == 'node'
+         and e.get('tags', {}).get('highway') == 'street_lamp'
+         and ways[433686256].distance(Point(nodes[e['id']])) < 4]
+result = dict(lamps=lamps, outline=list(park.exterior.coords), heights=heights, tiles=tiles,
               bridges=[list(ways[k].coords) for k in bridges])
 Path('src/city/la-fontaine.json').write_text(json.dumps(result, separators=(',', ':'))+'\n')
 print(len(tiles), 'tiles,', sum(len(t['trees']) for t in tiles.values()), 'trees')

@@ -43,11 +43,12 @@ function refine(base, entries) {
 
 export function createPark(base, data) {
   const ground = data ? refine(base, data.heights) : base;
+  if (data) ground.spacing = (x,z) => data.tiles[Math.floor(x/250)+'_'+Math.floor(-z/250)+'.tile'] ? 10 : 50;
   function apply(tile, info) {
     const part = data?.tiles[info.file];
     if (!part) return;
     const { verts, index } = tile;
-    if (verts.length !== part.vertices*4 || index.length !== part.indices) return 10;
+    if (verts.length !== part.vertices*4 || index.length !== part.indices) return;
     const next = new Int16Array(verts.length + part.points.length*4);
     next.set(verts);
     part.points.forEach(([x,z,k], i) => next.set([x,0,z,k << 8], verts.length + 4*i));
@@ -64,7 +65,6 @@ export function createPark(base, data) {
       const x = u/10, z = v/10;
       tile.props.push({ x,z, type:PROP.BARE_TREE, variant:0, turn:chance(x,0,z)*Math.PI*2, scale:.68+.52*chance(x,1,z) });
     }
-    return 10;
   }
 
   function crossings(group, info, tile, height, props) {
@@ -85,11 +85,19 @@ export function createPark(base, data) {
         shape.face([p(a,-width),p(b,-width),p(b,width),p(a,width)], [0,1,0], i ? (j%2 ? C.wood : C.bronze) : C.stone);
       }
       for (const side of [-width,width]) {
-        const n = Math.ceil(length/1.65), ink = i ? C.wood : C.slate;
+        const n = Math.ceil(length/1.65), ink = i ? C.pane : C.slate;
+        if (i) {
+          shape.bar(point(0,side,-.1),point(length,side,-.1),.15,ink);
+          for (let j=1; j<n*6; j++) {
+            if (j%6 === 0) continue;
+            const s = j*length/(n*6);
+            shape.bar(point(s,side,.18),point(s,side,1.13),.025,ink);
+          }
+        }
         for (let j=0; j<=n; j++) {
           const s = j*length/n;
           shape.bar(point(s,side,0),point(s,side,1.22),.085,ink);
-          if (j) for (const h of [.2,.62,1.13]) shape.bar(point(s-length/n,side,h),point(s,side,h),.055,h>1 ? C.trim : ink);
+          if (j) for (const h of (i ? [.2,1.13] : [.2,.62,1.13])) shape.bar(point(s-length/n,side,h),point(s,side,h),.055,h>1 && !i ? C.trim : ink);
         }
         // Clockwise in x,z. The solids system uses the left normal as outside.
         for (const [s,t] of [[0,-.09],[0,.09],[length,.09],[length,-.09]]) {
@@ -98,6 +106,16 @@ export function createPark(base, data) {
         }
       }
     });
+    for (const [a,b] of data.lamps) {
+      const x = a-info.x, z = b-info.z, y = height(a,b);
+      if (Math.abs(x)>=125 || Math.abs(z)>=125) continue;
+      shape.lathe(x,z,[[.19,y],[.17,y+.4],[.075,y+.55],[.055,y+3.8],[.19,y+3.88]],6,C.pane);
+      shape.lathe(x,z,[[.13,y+3.88],[.18,y+4.15],[.13,y+4.25]],6,C.warm,{glow:.85});
+      shape.lathe(x,z,[[.2,y+4.25],[.06,y+4.38],[0,y+4.47]],6,C.pane);
+      for (const [dx,dz] of [[-1,-1],[-1,1],[1,1],[1,-1]]) {
+        corners.push(Math.round((x+dx*.14)*UNIT),Math.round((z+dz*.14)*UNIT));
+      }
+    }
     if (!corners.length) return;
     tile.ringSizes = Uint16Array.from([...tile.ringSizes, ...Array(corners.length/8).fill(4)]);
     tile.corners = Int16Array.from([...tile.corners,...corners]);
