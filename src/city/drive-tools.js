@@ -1,13 +1,13 @@
 import {
   Activity, BookOpen, Bug, CarFront, ChevronRight, ExternalLink, Gamepad2, Images, MapPlus, Menu,
-  Navigation, Radio, RotateCcw, SlidersHorizontal, SteeringWheel, Volume2, Wind, X, Zap,
+  Navigation, Radio, RotateCcw, SlidersHorizontal, Smartphone, SteeringWheel, Volume2, Wind, X, Zap,
 } from 'lucide';
 import { icon } from '../icons.js';
 
 export function addDriveIcons() {
   const controls = {
     Activity, BookOpen, CarFront, Gamepad2, Images, MapPlus, Navigation,
-    Radio, RotateCcw, SlidersHorizontal, SteeringWheel, Volume2, Wind, Zap,
+    Radio, RotateCcw, SlidersHorizontal, Smartphone, SteeringWheel, Volume2, Wind, Zap,
   };
   document.getElementById('controls').prepend(icon(Menu, 18));
   document.getElementById('toggle').prepend(icon(SlidersHorizontal, 18));

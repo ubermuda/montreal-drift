@@ -1,3 +1,5 @@
+import { createTouchControls } from './touch.js';
+import './touch.css';
 import { t as tr, onLanguageChange } from '../i18n.js';
 // The city page. The car, its controls and its numbers come straight from the handling prototype.
 // Drawn at one dot per CSS pixel and enlarged without smoothing: the chunky pixels are part of the look (?dots=2 for sharp).
@@ -184,6 +186,12 @@ async function drive() {
   city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
   const gps = createGps({ resolveTeleport, teleport, cancelTeleport: jump.cancel, scene, scale, height: city.street, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
 
+  const touch = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches
+    ? createTouchControls({
+      dismiss: welcome.dismiss,
+      blocked: () => feedback?.open || radio.open || gps.typing || jump.moving || minimap.open ||
+        !$('panel').hidden || $('guide').matches(':popover-open') || $('attribution').matches(':popover-open'),
+    }) : null;
   startDrive(query, jump, gps);
   let controls = input.read();
   const tick = () => {
@@ -283,6 +291,7 @@ async function drive() {
     const run = feedback?.open || radio.open || gps.typing || jump.moving || !here ? 0 : dt; // Pause for modal controls, teleport and map loading.
     updateLive(car, Math.min(run, 0.1));
     controls = input.read();
+    touch?.apply(controls, dt);
     if (controls.throttle || controls.brake || controls.steer || controls.drift) welcome.dismiss();
     draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
     if (run > 0 && dt < .5 && !document.hidden && document.hasFocus()) {
@@ -298,5 +307,5 @@ async function drive() {
     }
   };
   renderer.setAnimationLoop(frame);
-  if (query.has('measure')) window.__city = { resolveTeleport, teleport, season, fire, heat, traffic, params, car, prev, city, renderer, scene, camera, render, frame, ready, draw: (time) => draw(1, 0, time), stop: () => renderer.setAnimationLoop(null) };
+  if (query.has('measure')) window.__city = { touch, resolveTeleport, teleport, season, fire, heat, traffic, params, car, prev, city, renderer, scene, camera, render, frame, ready, draw: (time) => draw(1, 0, time), stop: () => renderer.setAnimationLoop(null) };
 }

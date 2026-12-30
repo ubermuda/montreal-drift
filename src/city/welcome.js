@@ -7,8 +7,8 @@ const fr = {
   intro:'À toi les rues de Montréal.',
   keyboard:'Flèches pour conduire · Espace pour déraper',
   pad:'Manette · RT / R2 pour accélérer',
-  mobile:'Pour conduire, il faut un clavier ou une manette. Envoie-toi le lien pour jouer sur ordinateur.',
-  unavailable:'Ce navigateur ne peut pas afficher le jeu. Ouvre le lien sur un ordinateur avec WebGL 2 et un clavier ou une manette.',
+  mobile:'Maintiens Accélérer et ajoute Déraper dans un virage. Pour tourner, touche Incliner ou glisse le doigt sur la route.',
+  unavailable:'Ce navigateur ne peut pas afficher le jeu. Essaie un appareil compatible avec WebGL 2.',
   share:'Partager', email:'Courriel', copy:'Copier le lien', copied:'Lien copié.', manual:'Sélectionne et copie le lien ci-dessous.',
   save:'Enregistrer', bookmark:'Ajoute cette page aux favoris dans le menu de ton navigateur ou avec Ctrl+D (⌘D sur Mac).',
   cta:'Contribuer', contribute:'Aide à recréer ton quartier', request:'Propose un lieu à modéliser',
@@ -18,8 +18,8 @@ const en = {
   intro:'The streets of Montréal are yours.',
   keyboard:'Arrows to drive · Space to drift',
   pad:'Gamepad · RT / R2 to accelerate',
-  mobile:'Driving requires a keyboard or gamepad. Send yourself the link to play on a computer.',
-  unavailable:'This browser can’t display the game. Open the link on a computer with WebGL 2 and a keyboard or gamepad.',
+  mobile:'Hold Gas and add Drift in a turn. Tap Tilt or drag sideways on the road to steer.',
+  unavailable:'This browser can’t display the game. Try a device with WebGL 2.',
   share:'Share', email:'Email', copy:'Copy link', copied:'Link copied.', manual:'Select and copy the link below.',
   save:'Save', bookmark:'Bookmark this page in your browser menu, or press Ctrl+D (⌘D on Mac).',
   cta:'Contribute', contribute:'Help build your neighbourhood', request:'Suggest a place to model',
@@ -53,7 +53,8 @@ export function setupWelcome(query) {
     get('intro').textContent = unavailable ? copy.unavailable : copy.intro;
     get('desktop-hint').replaceChildren(icon(Keyboard), copy.keyboard);
     get('pad-hint').replaceChildren(icon(Gamepad2), copy.pad);
-    get('mobile-hint').textContent = copy.mobile;
+    get('mobile-hint').textContent = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches
+      ? copy.mobile : copy.keyboard;
     get('share').replaceChildren(...(navigator.share ? [icon(Share2),copy.share] : [icon(Mail),copy.email]));
     get('copy').replaceChildren(icon(Copy),copy.copy);
     get('save').replaceChildren(icon(Bookmark));
