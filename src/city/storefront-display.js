@@ -1,3 +1,4 @@
+import { drawGrocery } from './grocery-display.js';
 import { circle } from './toy.js';
 import { cream, snow } from './shopfront.js';
 
@@ -108,7 +109,9 @@ function display(w, style, x, span, colour) {
   }
 }
 
-export function drawStorefront(w, { style, name }) {
+export function drawStorefront(w, face) {
+  const { style, name } = face;
+  if (face.lintel || style === 'corner') return drawGrocery(w, face);
   const h = w.half, colour = palettes[style];
   const glass = ['bank', 'pharmacy', 'optics'].includes(style) ? 0x99cdda : 0xffbc86;
   w.block(-h, h, 0, 3.95, 0.085, colour);
