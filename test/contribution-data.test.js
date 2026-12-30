@@ -44,6 +44,23 @@ test('fresh clone covers all live previews, claims and stores without counting e
         (row.status==='Ready' && !row.query) || (row.status==='Claimed' && !row.owner)) assert.fail(JSON.stringify(row));
     ids.add(row.id);
   }
+  const byId = id => rows.find(row => row.id===id);
+  const cathedral = byId('model:cathedrale-christ-church');
+  assert.equal(cathedral.fidelity,'Hand-modelled');
+  assert.equal(cathedral.presence,'In game');
+  assert.equal(cathedral.contributors[0].name,readBuilding(cathedral.slug).author);
+  assert.ok(cathedral.sources.some(s=>s.includes('evoqarchitecture.com')));
+  assert.equal(cathedral.components.find(c=>c.id==='spire-height').confidence,'Confirmed');
+  assert.equal(cathedral.components.find(c=>c.id==='crossing-height').confidence,'Estimated');
+  const preview = rows.find(row => row.status==='Preview only');
+  assert.equal(preview.presence,'Preview only');
+  assert.equal(preview.fidelity,'Procedural');
+  const bath = rows.find(row=>row.name.includes('Bain Schubert'));
+  assert.ok(bath.sources.some(s=>s.startsWith('H1121 ')));
+  assert.ok(bath.sources.some(s=>s.startsWith('G-589,-1692 ')));
+  assert.equal(byId('lead:L2592').presence,'Unknown');
+  assert.equal(byId('street:Rue Peel').presence,'In game');
+  assert.equal(byId('store:atchoum').fidelity,'Hand-modelled');
   const previews = rows.filter(r=>r.slug);
   assert.deepEqual(previews.map(r=>r.slug).sort(),entries.map(e=>e.slug).sort());
   assert.equal(previews.filter(r=>r.status==='Preview only').length,entries.filter(e=>e.info.mode==='isolated').length);
@@ -94,6 +111,10 @@ test('claims survive row reordering and new models retire their own exact footpr
   const [row] = assembleRegistry(mini).rows;
   assert.equal(row.status,'Claimed');
   assert.equal(row.owner,'me');
+  assert.equal(row.presence,'In game');
+  assert.equal(row.fidelity,'Procedural');
+  assert.deepEqual(row.contributors,[]);
+  assert.ok(row.components.every(c=>!c.contributors.length));
   assert.throws(()=>assembleRegistry({...mini,claims:mini.claims+id+'\tother'}),/Invalid claim/);
   const entries = [{slug:'mine',kind:'Buildings',info:{name:'Mine',x:0,z:0,turn:0,footprint:id,outlines:[]}}];
   assert.ok(!assembleRegistry({...mini,entries,claims:'ID\tOwner'}).rows.some(r=>r.id===id));

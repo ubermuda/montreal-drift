@@ -3,7 +3,7 @@ import { PREVIEWS } from './registry.js';
 import { catalog } from './catalog.js';
 import { STOREFRONTS } from './brands.js';
 import { assembleRegistry, decodeIndex } from './contribution-rows.js';
-import { optionalInventory } from './compendium.js';
+import { mergeInventory, optionalInventory } from './compendium.js';
 import buildings from '../../docs/landmarks/buildings.tsv?raw';
 import outdoors from '../../docs/landmarks/outdoors.tsv?raw';
 import claims from '../../docs/landmarks/claims.tsv?raw';
@@ -20,15 +20,26 @@ async function footprints() {
   return decodeIndex(await new Response(decoded).text());
 }
 
-export async function loadRegistry() {
+const modules = import.meta.glob('./*-inventory.js');
+
+// Refresh availability by station ID without rebuilding the footprint index.
+export async function loadBixiRows({ live = false } = {}) {
+  const key = './bixi-inventory.js';
+  const { inventory } = await optionalInventory({ [key]:modules[key] }, { liveBixi:live });
+  const rows = [];
+  mergeInventory(rows, [], inventory, ()=>'');
+  return rows;
+}
+
+export async function loadRegistry({ liveBixi = false, frontageIds = [] } = {}) {
   const city = import.meta.env.BASE_URL+'city/';
   const [map,bridges,index,extra] = await Promise.all([
     get(city+'map.json').then(r=>r.json()),
     get(new URL('./bridges.json',import.meta.url)).then(r=>r.json()),
     footprints(),
-    optionalInventory(import.meta.glob('./*-inventory.js'))
+    optionalInventory(modules, { liveBixi })
   ]);
-  const data = assembleRegistry({ entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index, inventory:extra.inventory });
+  const data = assembleRegistry({ entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index, inventory:extra.inventory, frontageIds });
   data.notes.push(...extra.notes);
   return data;
 }

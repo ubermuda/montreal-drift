@@ -55,7 +55,7 @@ function replacements(entries, coverage) {
   return { covered, centres };
 }
 
-export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index, inventory = [], records = contributions }) {
+export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index, inventory = [], frontageIds = [], records = contributions }) {
   const { header, tiles } = index;
   const { covered, centres } = replacements(entries,header.coverage);
   const models = new Map();
@@ -167,7 +167,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     return rows.at(-1);
   }
   const shops = stores.map(store => add('store:'+store.id,store.name,'Storefronts','In game',store.x,store.z,store.address));
-  mergeInventory(rows, shops, inventory, areaFor);
+  mergeInventory(rows, shops, inventory, areaFor, frontageIds);
   for (const [name,x,z] of header.roads) {
     if (name==='Pont Jacques-Cartier') continue;
     add('street:'+name,name,'Streets','Site',x,z);
