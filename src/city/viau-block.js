@@ -24,26 +24,13 @@ function wall(a,b) {
 }
 
 const viau = blockIndex(sites,directions);
-export function viauPlans(info,tile) { return blockPlans(info,tile,viau); }
-
-export function blockPlans(info,tile,{byId,files,directions}) {
-  const file = info.file.split('/').pop();
-  if (!files.has(file)) return [];
-  const plans = [];
-  let i = 0;
-  for (const n of tile.ringSizes) {
-    const ring = Array.from({length:n},()=>[info.x+tile.corners[i++]/UNIT,info.z+tile.corners[i++]/UNIT]);
-    const site = byId.get('fp:'+file.split('.')[0]+':'+footprintKey(signature(ring)));
-    if (!site) continue;
-    const {top} = findPlain(tile.verts,tile.index,info.x,info.z,[ring]);
-    if (!top) continue;
-    const [x,z] = directions[site.front];
-    const walls = ring.map((a,j)=>wall(a,ring[(j+1)%n]));
-    const front = walls[site.wall] ?? walls.filter(w=>w.nx*x+w.nz*z>.84).sort((a,b)=>b.length-a.length)[0];
-    if (!front || front.length<2) continue;
-    const door = site.entry ? front.length*site.entry : site.style==='plex' ? Math.max(site.minDoor || 0,front.length/6) : front.length/2;
+export function viauPlans(info,tile) {
+  return blockPlans(info,tile,viau).map(original=>{
+    const {site,walls} = original;
+    const front = walls[site.wall] ?? original.front;
+    const door = front.length*(site.entry ?? .5);
     const reach = site.steps ? (site.style==='bo' ? 2.2 : .78) + .3*site.steps : 0;
-    const plan = {site,ring,top,walls,front,door,reach,landing:front.point(door,reach)};
+    const plan = {...original,front,door,reach,landing:front.point(door,reach)};
     if (site.flight && site.flight!=='none') {
       const side = site.flight==='left' ? -1 : 1;
       plan.upper = front.point(door+side*(site.flight==='switch' ? .1 : 2.6),4.7);
@@ -54,7 +41,28 @@ export function blockPlans(info,tile,{byId,files,directions}) {
       const u = wall.length*(site.second ?? .5);
       plan.second = {wall,u,landing:wall.point(u,reach)};
     }
-    plans.push(plan);
+    return plan;
+  });
+}
+
+export function blockPlans(info,tile,{byId,files,directions}) {
+  const file = info.file.split('/').pop();
+  if (!files.has(file)) return [];
+  const plans = [];
+  let i = 0;
+  for (const [ringIndex,n] of tile.ringSizes.entries()) {
+    const ring = Array.from({length:n},()=>[info.x+tile.corners[i++]/UNIT,info.z+tile.corners[i++]/UNIT]);
+    const site = byId.get('fp:'+file.split('.')[0]+':'+footprintKey(signature(ring)));
+    if (!site) continue;
+    const {top} = findPlain(tile.verts,tile.index,info.x,info.z,[ring]);
+    if (!top) continue;
+    const [x,z] = directions[site.front];
+    const walls = ring.map((a,j)=>wall(a,ring[(j+1)%n]));
+    const front = walls.filter(w=>w.nx*x+w.nz*z>.84).sort((a,b)=>b.length-a.length)[0];
+    if (!front || front.length<2) continue;
+    const door = site.style==='plex' ? Math.max(site.minDoor || 0,front.length/6) : front.length/2;
+    const reach = site.steps ? .78 + .3*site.steps : 0;
+    plans.push({site,ringIndex,ring,top,walls,front,door,reach,landing:front.point(door,reach)});
   }
   return plans;
 }
@@ -125,7 +133,7 @@ export function drawShell(s,plan,plans,ground,block) {
         s.prism(rect(door,stepWidth,k?edge-.30:0,edge),low,base-k*.155,C.rubble);
       }
       if (steps) block(rect(door,stepWidth,0,reach));
-      if (steps>=3) for(const side of [-1,1]){
+      if (steps>=3 || style==='school') for(const side of [-1,1]){
         const u=door+side*stepWidth/2;
         const rail = [[.06,base],[.78,base],[reach,grade]];
         rail.forEach(([d,y],j)=>{
