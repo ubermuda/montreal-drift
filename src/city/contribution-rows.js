@@ -2,6 +2,7 @@
 import { mergeOutdoorRows } from './outdoor-rows.js';
 import { mergeHospitals } from './hospital-rows.js';
 import { cycleRows } from './cycle-rows.js';
+import { surfaceRows, surfaceNote } from './road-surface-rows.js';
 import { outside, worldOutlines } from './plain.js';
 
 import { footprint, leadDetails, linkSources, mapDetails, modelDetails, applyContributions, mergeInventory, mergePilot } from './compendium.js';
@@ -60,7 +61,7 @@ function replacements(entries, coverage) {
 
 export function assembleRegistry({ entries, map, stores, bridges, buildings, outdoors, claims, index,
   hospitals = [], visibleEntrances = [],
-  cycles = [], cyclePresence, pilot = [], outdoorRows = [], inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
+  surfaces, cycles = [], cyclePresence, pilot = [], outdoorRows = [], inventory = [], frontageIds = [], records = contributions, unavailable = [] }) {
   const { header, tiles } = index;
   const { covered, centres } = replacements(entries,header.coverage);
   const models = new Map();
@@ -180,6 +181,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
   mergeInventory(rows, shops, inventory, areaFor, frontageIds);
   const segments = cycleRows(cycles,areaFor,cyclePresence);
   for (const row of segments) rows.push(row);
+  if (surfaces) for (const row of surfaceRows(surfaces,areaFor)) rows.push(row);
   for (const [name,x,z] of header.roads) {
     if (name==='Pont Jacques-Cartier') continue;
     add('street:'+name,name,'Streets','Site',x,z);
@@ -227,6 +229,7 @@ export function assembleRegistry({ entries, map, stores, bridges, buildings, out
     '© OpenStreetMap contributors (ODbL), Ville de Montréal (CC BY 4.0), Natural Resources Canada. See the data guide for sources and scope.'
   ];
   if (hospitals.length) notes.push(hospitals.length+' hospital records include a campus, facilities, long-term care and a pavilion. Selected Montréal installations from MSSS M02 (CC BY 4.0) and MUHC. Locations are estimates. Entrance addresses do not imply visible doors or current services.');
+  if (surfaces) notes.push(surfaceNote(surfaces));
   if (cycles.length) {
     const rev = segments.filter(row => row.provenance.rev).length;
     notes.push(segments.length.toLocaleString('en-CA')+' municipal cycling segments include '+rev.toLocaleString('en-CA')+
