@@ -40,15 +40,15 @@ export function createTractors(runs, solids, kind, seen) {
       c.wait = 2;
     }
     const remaining = c.direction > 0 ? r.length - c.s : c.s;
-    const blocked = Math.hypot(player.x - c.x, player.z - c.z) < 5 ||
-      solids.shoved.size && [...solids.shoved].some(o => Math.hypot(o.x - c.x, o.z - c.z) < 5);
+    let blocked = Math.hypot(player.x - c.x, player.z - c.z) < 5;
+    for (const o of solids.shoved) if (Math.hypot(o.x - c.x, o.z - c.z) < 5) { blocked = true; break; }
     c.wait = Math.max(0, c.wait - dt);
     const target = blocked || c.wait ? 0 : c.direction * Math.min(c.direction > 0 ? 2.1 : 1.3, Math.sqrt(3 * remaining));
     c.speed += Math.max(-2 * dt, Math.min(2 * dt, target - c.speed));
     c.braking = !target || remaining < 1;
     c.s += c.speed * dt;
-    if (c.s > r.length || c.s < 0) {
-      c.s = c.s < 0 ? 0 : r.length; c.direction *= -1; c.speed = 0; c.wait = 1.5;
+    if ((c.direction > 0 && c.s >= r.length) || (c.direction < 0 && c.s <= 0)) {
+      c.s = c.direction < 0 ? 0 : r.length; c.direction *= -1; c.speed = 0; c.wait = 1.5;
     }
     place(c);
   }

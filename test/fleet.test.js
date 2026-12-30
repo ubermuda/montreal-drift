@@ -75,3 +75,37 @@ test('tractor reverses in bounds, yields, collides and leaves with its tile', ()
   runs.clear(); fleet.manage(player, 36, 1, false);
   assert.equal(fleet.cars.length, 0); assert.equal(solids.moving(c), false);
 });
+
+test('winter rate controls plows and tractors without changing the traffic budget', async () => {
+  const { createTraffic, KINDS } = await import('../src/city/traffic.js');
+  const road = (kind, z) => ({ kind, line: [-300, z, 300, z], from: -1, to: -1, lanes: [[1, 2], [-1, 2]] });
+  const map = { junctions: [], roads: [road('secondary', 0), road('motorway', 70)] };
+  const sidewalks = new Set([{ x: 50, z: 7, dx: 1, dz: 0, length: 15 }, { x: -100, z: 7, dx: 1, dz: 0, length: 15 }]);
+  const player = { ...createCar(), x: 0, z: 0 };
+  const totals = [];
+  for (const winterRate of [0, 1, 2]) {
+    const params = { winterRate };
+    const traffic = createTraffic(map, createSolids(), { sidewalks, params });
+    let plows = 0, trucks = 0, taxis = 0;
+    for (let i = 0; i < 30; i++) {
+      traffic.reset(player, 36);
+      assert.equal(traffic.tractors.length, winterRate);
+      assert.equal(traffic.cars.length + traffic.tractors.length, 36);
+      for (const c of traffic.cars) {
+        const k = KINDS[c.kind];
+        assert.notEqual(k, tractor);
+        if (k === plow || k === garbage) assert.equal(c.path.kind, 'secondary');
+        if (k === plow) plows++;
+        if (k === garbage) trucks++;
+        if (k.name === 'taxi') taxis++;
+      }
+    }
+    assert.ok(trucks > 0 && taxis > 0);
+    totals.push(plows);
+    params.winterRate = 0;
+    traffic.step(player, STEP, 36);
+    assert.equal(traffic.tractors.length, 0);
+    assert.ok(!traffic.cars.some(c => KINDS[c.kind] === plow));
+  }
+  assert.ok(totals[0] === 0 && totals[1] > 0 && totals[2] > totals[1]);
+});
