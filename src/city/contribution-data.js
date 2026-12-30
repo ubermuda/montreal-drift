@@ -22,7 +22,7 @@ async function footprints() {
 }
 
 const pilots = import.meta.glob(['./pilot-signs.js', './pilot-furniture.js', './pilot-plexes.js']);
-const modules = import.meta.glob(['./*-inventory.js', './park-amenities.js', './procedural-storefronts.js', './cycle-presence.js']);
+const modules = import.meta.glob(['./*-inventory.js', './park-amenities.js', './procedural-storefronts.js', './*-presence.js']);
 
 // Keep the renderer and its three.js dependency out of the Compendium worker.
 const entrances = import.meta.glob('./hospital-entrances.json',{ eager:true, import:'default' });

@@ -13,6 +13,8 @@ import { splitBanks, bankMaterial } from './banks.js';
 import { createHalos, haloMaterial, poolMaterial } from './glow.js';
 import { createSurface } from './surface.js';
 import { sidewalkRuns } from './sidewalks.js';
+import { createRailway } from './railway.js';
+import { loadRailTracks } from './rail-tracks.js';
 import { createSports } from './sports.js';
 import { createTreeModels } from './tree-models.js';
 import { applyFurniture, loadFurniture } from './furniture-tiles.js';
@@ -31,6 +33,7 @@ import { createLandmarks } from './landmarks.js';
 import { createCycleTracks } from './cycle-tracks.js';
 import { loadCycleNetwork } from './cycle-network.js';
 import { createBixi } from './bixi.js';
+import { reserveHospitalAccess } from './hospital-entrances.js';
 import { createSigns } from './pilot-sign-mesh.js';
 import { buildTileStores, createStores } from './stores.js';
 import { addStationWalls } from './transit/network.js';
@@ -70,7 +73,7 @@ function createShore(cells, tile, material) {
 
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
 export async function loadCity(scene, { camera, url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
-  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields] = await Promise.all([
+  const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields, railTracks] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
     fetch(parkingUrl).then((r) => r.json()),
@@ -79,6 +82,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     loadCycleNetwork().catch(() => []),
     loadFurniture(), loadPark(),
     fetch(new URL('./sports.json', import.meta.url)).then(r => r.json()).catch(() => ({})),
+    loadRailTracks().catch(() => []),
   ]);
   map.attribution += ' · Terrain © Mapzen, Natural Resources Canada (Open Government Licence – Canada)';
   map.attribution += ' · Bus stop clearances derived from STM (CC BY 4.0)';
@@ -102,8 +106,10 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge, params);
   const sidewalks = new Set();
+  const railway = createRailway(railTracks, map.tileSize);
   const sports = createSports(ground, fields);
   const bixi = createBixi(props, ground, scale, solids, sidewalks);
+  const hospital = map.landmarks.find(l => l.model === 'chum');
   const addSigns = await createSigns(map.tileSize).catch(() => null);
   const cycles = createCycleTracks(network, ground, (x,z) => bridge.onDeck(x,z,2) || solids.indoors(x*scale,z*scale));
   bridge.addPiers(solids);
@@ -113,6 +119,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
   const trees = createTreeModels(models, root, props, furniture);
   function setSeason(state) {
     surface.setSeason(state);
+    railway.setSeason(state);
     sports.setSeason(state);
     cycles.setSeason(state);
     snowbank.visible = state.snowCover >= .5;
@@ -127,16 +134,19 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
     const geo = new THREE.BufferGeometry();
     applyFurniture(tile, info, furniture);
+    railway.reserve(tile, info, bridge.onDeck);
     park.apply(tile, info);
     sports.reserve(tile, info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies
     cycles.reserve(tile, info);
+    const access = reserveHospitalAccess(hospital, tile, info);
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
-    const [whole, banks] = splitBanks(tile, heads, (x, z) => bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
+    const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const storefronts = buildTileStores(info, tile.verts, index, ground);
     if (storefronts) group.add(new THREE.Mesh(storefronts, props));
     const { data, faces } = drape(tile.verts, index, info.x, info.z, ground);
     bridge.restoreIce(data, info.x, info.z);
+    const rails = railway.add(group, info, data, faces);
     geo.setAttribute('wall', new THREE.BufferAttribute(dressWalls(tile, data, finishes(info.x, info.z)), 2));
     const raw = new THREE.InterleavedBuffer(data, 5);
     geo.setAttribute('localHeight', new THREE.InterleavedBufferAttribute(raw, 1, 4));
@@ -196,7 +206,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, geo, own: [geo, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, geo, own: [geo, rails, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     trees.drop(group);
