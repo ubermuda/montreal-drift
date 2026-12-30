@@ -4,7 +4,7 @@ import { align } from './elevation.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint, box, propMaterial, PAINTS } from './models.js';
-import { haloMaterial, SEE } from './glow.js';
+import { haloMaterial, ROAD_GLOW, SEE } from './glow.js';
 import { taxiTrim, streetPlow, garbageTruck, sidewalkTractor } from './fleet-models.js';
 import { createBeacons, fleetModels } from './emergency-models.js';
 import { civilianModels } from './civilian-models.js';
@@ -96,11 +96,11 @@ export function drawTraffic(scene, traffic, city, scale = 1, params = {}) {
     return entry.mesh;
   }
   const lamp = new THREE.BoxGeometry(0.06, 0.16, 0.36); const lamps = copies(scene, lamp, new THREE.MeshBasicMaterial(), MOST * 4 + 4);
-  const halos = copies(scene, new THREE.PlaneGeometry(2, 2), haloMaterial(), MOST * 5 + 4); halos.renderOrder = 2;
+  const halos = copies(scene, new THREE.PlaneGeometry(2, 2), haloMaterial({ value: 1 }), MOST * 5 + 4); halos.renderOrder = 2;
   const beacons = createBeacons(lamps, halos);
   const ground = copies(scene, new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), beams(), MOST * 2); ground.renderOrder = 1;
   const glass = copies(scene, new THREE.PlaneGeometry(1, 1).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial(), LENSES);
-  const shine = copies(scene, new THREE.PlaneGeometry(2, 2), haloMaterial(), LENSES); shine.renderOrder = 2;
+  const shine = copies(scene, new THREE.PlaneGeometry(2, 2), haloMaterial({ value: 1 }), LENSES); shine.renderOrder = 2;
 
   const o = new THREE.Object3D(); const colour = new THREE.Color(); const spot = new THREE.Matrix4(); const chassis = new THREE.Matrix4(); let due = 0;
   const raw = (hex, k = 1) => colour.setHex(hex, THREE.LinearSRGBColorSpace).multiplyScalar(k); // the glow shaders write their colour as it is
@@ -160,11 +160,11 @@ export function drawTraffic(scene, traffic, city, scale = 1, params = {}) {
         o.position.set(offset, up, s).applyMatrix4(chassis); o.updateMatrix(); add(lamps, colour.setHex(out ? (blink ? 0xffb43a : 0x4a2430) : end > 0 ? 0xffe6b0 : c.braking ? 0xff8a70 : 0xe03840));
         if (out && !blink) continue;
         const size = out ? 1.6 : end > 0 ? 1.7 : c.braking ? 1.6 : 1.1;
-        glow(halos, o.position.x + fx * 0.1 * end, o.position.y, o.position.z + fz * 0.1 * end, size, out ? raw(0xff9020, 0.9) : end > 0 ? raw(0xffc880, 0.6) : raw(0xff3038, c.braking ? 1 : 0.6));
+        glow(halos, o.position.x + fx * 0.1 * end, o.position.y, o.position.z + fz * 0.1 * end, size, out ? raw(0xff9020, 0.9) : end > 0 ? raw(0xffc880, 0.6 * ROAD_GLOW.value) : raw(0xff3038, c.braking ? 1 : 0.6));
       }
       if (dead) continue;
-      o.position.set(cx + fx * (long + 4.4), 0.05, cz + fz * (long + 4.4)); o.position.y += height(o.position.x, o.position.z); align(o, height, o.position.x, o.position.z, turn); o.scale.set(6, 1, 3.4); o.updateMatrix(); add(ground, raw(0xc88050, 0.62));
-      o.position.set(cx - fx * (long + 1.3), 0.05, cz - fz * (long + 1.3)); o.position.y += height(o.position.x, o.position.z); align(o, height, o.position.x, o.position.z, turn); o.scale.set(2.4, 1, 1.9); o.updateMatrix(); add(ground, raw(0x8c1430, c.braking ? 0.95 : 0.5));
+      o.position.set(cx + fx * (long + 4.4), 0.05, cz + fz * (long + 4.4)); o.position.y += height(o.position.x, o.position.z); align(o, height, o.position.x, o.position.z, turn); o.scale.set(6, 1, 3.4); o.updateMatrix(); add(ground, raw(0xc88050, 0.62 * ROAD_GLOW.value));
+      o.position.set(cx - fx * (long + 1.3), 0.05, cz - fz * (long + 1.3)); o.position.y += height(o.position.x, o.position.z); align(o, height, o.position.x, o.position.z, turn); o.scale.set(2.4, 1, 1.9); o.updateMatrix(); add(ground, raw(0x8c1430, ROAD_GLOW.value * (c.braking ? 0.95 : 0.5)));
     }
     for (const m of [...bodies, lamps, halos, ground]) done(m);
     for (const { mesh } of buses.values()) done(mesh);

@@ -41,18 +41,23 @@ export function atmosphere(condition) {
   return { rain, cloud, fog, density: snow || rain ? (/light|drizzle/i.test(condition) ? 0.45 : 1) : 0 };
 }
 
+// Fixed summer solar noon in Montréal. Never cache or report it as an observation.
+const summer = { at: Date.UTC(2026, 5, 21, 17), temp: 24, condition: 'Clear', ...atmosphere('Clear') };
+const midday = solarPosition(summer.at);
+
 /** Called each frame. Wall clock checks are cheap, sky and panel changes happen once a minute or on a state change. */
 export function createConditions(apply, report) {
-  let enabled = false, clockOn = false, minute = -1, pending, sample, cached = false, failed = false, next = 0;
+  let enabled = false, clockOn = false, sunny = false, minute = -1, pending, sample, cached = false, failed = false, next = 0;
   const describe = data => ({ ...data, ...atmosphere(data.condition) });
   function show(now) {
     minute = Math.floor(now / MINUTE);
     const weather = enabled && usable(sample, now) ? sample : null;
-    const sun = clockOn ? solarPosition(now) : null;
-    const surface = apply(sun, weather);
+    const sun = clockOn ? solarPosition(now) : sunny ? midday : null;
+    const surface = apply(sun, weather ?? (sunny ? summer : null));
     const light = sun?.y > 0 ? 'Daylight' : sun?.y > -.1 ? 'Twilight' : 'Night';
     report('liveTime', clockOn ? { message: montrealTime(now) + ' · ' + light + ' (estimated)' } : null);
-    let message = pending ? 'Checking station… · Default snow' : 'Weather unavailable · Default snow';
+    const fallback = sunny ? 'Sunny Montréal' : 'Default snow';
+    let message = (pending ? 'Checking station…' : 'Weather unavailable') + ' · ' + fallback;
     if (weather) {
       const label = failed ? 'Update failed · Cached' : cached ? 'Cached' : 'Observed';
       message = `${label} · Montréal-Trudeau · ${weather.condition} · ${weather.temp} °C`;
@@ -85,9 +90,10 @@ export function createConditions(apply, report) {
 
   return function update(params) {
     const time = !!params.liveTime, weather = !!params.liveWeather;
-    if (!time && !weather && !enabled && !clockOn) return;
+    const changed = weather !== enabled || time !== clockOn || sunny !== !!params.sunny;
+    if (!changed && !time && !weather) return;
+    sunny = !!params.sunny;
     const now = Date.now();
-    const changed = weather !== enabled || time !== clockOn;
     if (weather !== enabled) {
       enabled = weather;
       if (!weather) {
