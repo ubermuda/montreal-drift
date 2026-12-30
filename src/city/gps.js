@@ -76,7 +76,7 @@ export function createGps({ scene, scale = 1, height, minimap, after, credit, mo
   nearby.setAttribute('role','group'); nearby.setAttribute('aria-label','Find nearby');
   for (const [label,query=label] of [
     ['Metro stores','Metro supermarket'], ['IGA'], ['Provigo'], ['Dépanneurs'], ['A&W'], ['Second Cup'],
-    ['Gas stations'], ['Métro stations'],
+    ['Gas stations'], ['Banks'], ['Caisses'], ['ATMs'], ['Métro stations'],
   ]) {
     nearby.append(action(label, () => {
       input.value = query; input.focus(); input.select(); input.dispatchEvent(new Event('input'));
