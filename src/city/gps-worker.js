@@ -5,11 +5,11 @@ import { createSearch } from './places.js';
 import { businessSearch } from './gps-business.js';
 
 // Fetch only the requested inventory, never the Compendium or scene models.
-const modules = import.meta.glob(['./grocery-index.js','./cafe-index.js','./fuel-inventory.js']);
+const modules = import.meta.glob(['./grocery-index.js','./cafe-index.js','./fuel-search.js']);
 const loaders = {
   grocery: async () => (await modules['./grocery-index.js']()).loadGroceries(),
   cafe: async () => (await modules['./cafe-index.js']()).loadCafes(),
-  fuel: async () => (await modules['./fuel-inventory.js']()).loadFuel(),
+  fuel: async () => (await modules['./fuel-search.js']()).loadFuelSearch(),
 };
 
 let ready;
