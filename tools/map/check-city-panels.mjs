@@ -55,6 +55,17 @@ try {
   for (const [width,height] of [...sizes,[740,360]]) {
     await page.setViewportSize({width,height});
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{ __city.draw(1); done(); })));
+    await at('#controls').tap();
+    await check('controls','#guide');
+    assert.equal(await page.locator('#guide :is(dt, summary, nav a) > svg.ui-icon[aria-hidden=true]:first-child').count(), 14);
+    const gamepad = at('#guide summary');
+    await gamepad.tap();
+    assert.ok(await gamepad.evaluate(s => s.parentElement.open));
+    await gamepad.focus();
+    await key('Enter');
+    assert.ok(await gamepad.evaluate(s => !s.parentElement.open));
+    await key('Escape');
+    assert.ok(await at('#guide').isHidden());
     await at('#gps-open').tap();
     await check('search','#gps-find');
     assert.ok(await at('#gps-find input').evaluate(e=>e===document.activeElement));

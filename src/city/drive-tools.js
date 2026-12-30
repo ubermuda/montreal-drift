@@ -1,3 +1,22 @@
+import {
+  Activity, BookOpen, CarFront, ChevronRight, ExternalLink, Gamepad2, Images, MapPlus, Menu,
+  Navigation, Radio, RotateCcw, SlidersHorizontal, SteeringWheel, Volume2, Wind, X, Zap,
+} from 'lucide';
+import { icon } from '../icons.js';
+
+export function addDriveIcons() {
+  const controls = {
+    Activity, BookOpen, CarFront, Gamepad2, Images, MapPlus, Navigation,
+    Radio, RotateCcw, SlidersHorizontal, SteeringWheel, Volume2, Wind, Zap,
+  };
+  document.getElementById('controls').prepend(icon(Menu, 18));
+  document.getElementById('toggle').prepend(icon(SlidersHorizontal, 18));
+  for (const item of document.querySelectorAll('#guide [data-icon]')) item.prepend(icon(controls[item.dataset.icon]));
+  for (const summary of document.querySelectorAll('#guide summary')) summary.append(icon(ChevronRight));
+  for (const close of document.querySelectorAll('[popover] button[popovertargetaction="hide"]')) close.append(icon(X, 20));
+  for (const link of document.querySelectorAll('[popover] a[target="_blank"]')) link.append(' ', icon(ExternalLink, 13));
+}
+
 // Keep the tuning panel, native popovers and enlarged map mutually exclusive.
 export function bindDriveTools(get, minimap, resize) {
   const panel = get('panel'), toggle = get('toggle');
