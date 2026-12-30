@@ -50,7 +50,7 @@ try {
   // SVGs are decorative. Each icon-only control must still have its own accessible name.
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('button:has(svg.ui-icon)')]
     .filter(b => !b.textContent.trim() && !b.getAttribute('aria-label')).map(b => b.outerHTML)), []);
-  assert.equal(await page.locator('#drive-nav button > svg.ui-icon[aria-hidden="true"]').count(), 4);
+  assert.equal(await page.locator('#drive-nav button > svg.ui-icon[aria-hidden="true"]').count(), 5);
   assert.equal(await page.locator('#radio-uk svg.ui-icon').count(), 1);
   for (const [width,height] of [...sizes,[740,360]]) {
     await page.setViewportSize({width,height});
