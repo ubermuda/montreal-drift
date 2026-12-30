@@ -26,7 +26,7 @@ Reloading clears all stations and playback. Only the radio volume is saved with 
 
 Press **G** or click **GPS**. Search for an address, street or place. Choose **Navigate** or press Enter to follow a route. Choose **Teleport** to preview a road landing, then **Confirm teleport** to move the car. Check the distance from your pick before confirming. A successful jump ends your route and keeps your settings.
 
-The GPS also finds nearby stores and fuel stops. Try **IGA**, **Provigo**, **A&W**, **Second Cup**, **dépanneur**, **épicerie** or **station-service**. Search **Metro** for both groceries and transit, or choose **Metro stores** or **Métro stations** to narrow the list. Distances are straight-line estimates from your car. Store listings are snapshots and may be out of date.
+The GPS also finds nearby stores and fuel stops. Try **IGA**, **Provigo**, **A&W**, **Second Cup**, **dépanneur**, **épicerie** or **station-service**. Search **Metro** for both groceries and transit, or choose **Metro stores** or **Métro stations** to narrow the list. Choose **Banks** for branches including caisses, **Caisses** for credit unions or **ATMs** for standalone machines. Try **guichet**, **banque**, **Desjardins** or **RBC**. A brand search includes both branches and machines. Distances are straight-line estimates from your car. Store listings are snapshots and may be out of date.
 
 Use **Pick on map** for any point on the island. Drag to pan, scroll or pinch to zoom, then click or tap. With the map focused, use the arrow keys to pan (hold Shift for small steps), **+** and **−** to zoom, **Home** to fit the island and **Enter** to select the centre. **Back** returns to search. **Escape** cancels. **M** still cycles the driving map.
 
@@ -45,7 +45,7 @@ npm run dev
 ```
 
 The second command finds the building on the map and makes a folder with its measured outline and height. The page it names
-shows your model in its real street and changes as you save. Include the [full site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, ramps and changes in street level.
+shows your model in its real street and changes as you save. Before drawing, [review every requested frontage](CONTRIBUTING.md#review-every-requested-frontage) in real street-level photos. Include the [full site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, ramps and changes in street level.
 
 You don't have to write the model yourself. Open this folder in Claude Code or another coding assistant and say
 "model the building at 2146 place Dublin". [AGENTS.md](AGENTS.md) tells it how.

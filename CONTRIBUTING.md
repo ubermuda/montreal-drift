@@ -1,5 +1,14 @@
 # Adding to the city
 
+## Review every requested frontage
+
+**Before modelling a specific building or street, inspect Google Street View or comparable street-level photos of each actual frontage.** For a street, cover both sides of the requested segment, including corner returns. Match the storeys, roofline, materials, windows, entrances and changes in grade to what you see.
+
+- Satellite or aerial views can help you trace rooflines, courtyards, back lanes and parking areas. They cannot replace street-level photos.
+- Record each address or frontage, source link and viewpoint (camera location and direction). Include the image date when available and the review date. Use `building.json` → `sources` or a linked street survey for a block. Separate observed details from estimates.
+- If a view is blocked or missing, try another angle, date or photo source. List any remaining gaps and ask for photos of those façades. Leave generic façades unverified. Maps, descriptions and neighbouring buildings alone cannot establish their appearance.
+- Use reference images only for observation. Never turn them into textures. Compare each game screenshot with the real view from the same position and direction. Screenshots are for quality checks only.
+
 ## Find and claim a place
 
 Open the [Compendium](https://montreal-drift.pages.dev/compendium) or run `npm run dev` and visit `/compendium`. Search names, addresses, contributor handles or IDs. Filter by category, area and contribution status. A procedural building can already appear in the game and still be ready to model. Use **Copy link** to share a search or open an entry and copy its direct link.
@@ -37,7 +46,12 @@ In the pull request, show the approaches and changes in level, cite your referen
    [Maison Saint-Gabriel](buildings/maison-saint-gabriel/model.js) is an example.
 4. **Look at it:** `npm run dev`, then `/preview.html?building=your-building`. "Before" shows the plain block, "Drive there" puts you in the car.
 5. **Check it:** `npm run check your-building`.
-6. **Open a pull request** with the building, its site details and the views described above.
+6. **Open a pull request** with the building, its site details and the comparisons below.
+
+## Submission checklist for buildings and streets
+
+- [ ] I recorded [street-level sources](#review-every-requested-frontage), dates and viewpoints for each frontage. I flagged any gaps and requested photos.
+- [ ] I included matching game views in the PR and identified verified details, estimates and unverified façades.
 
 A good model takes a few shapes that make people say "that's the one on the corner". It doesn't need every window.
 
@@ -60,7 +74,7 @@ For now, textures only appear on models. The plain blocks draw their own walls.
 
 ## What we can't take
 
-- **Textures made from Street View, other people's photos, or other games.** Look at photos as much as you like, then draw your own. Say what you looked at in `sources`.
+- **Textures made from reference photos, Street View or other games.** Draw original artwork.
 - **Real store names or logos on signs.** Give the shop a fun invented name, in plain letters of our own. Atchoum, our pharmacy, is one.
 - **Anything about the people who live there:** names on doors, faces, number plates.
 - **Models from elsewhere,** unless you made them.

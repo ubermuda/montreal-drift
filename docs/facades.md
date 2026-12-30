@@ -4,6 +4,8 @@ The fifth look from the Montréal wall prototype is the default throughout the g
 
 ![Old Montréal, Mile End, downtown, Maisonneuve, Pierrefonds and Anjou](facades.jpg)
 
+These generic façades remain unverified. For a specific building or street, [review each real frontage](../CONTRIBUTING.md#review-every-requested-frontage) before modelling it.
+
 ## What comes from the map
 
 The [wall shader](../src/city/facade.js) shares the existing ground and building draw call. It measures each wall in local metres before terrain displacement, so the windows stay aligned on hills. Both triangles of a wall end on its lower starting corner. That vertex supplies the finish, width and top height. There is no new collision or parking geometry.

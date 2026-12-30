@@ -6,8 +6,9 @@ import { withHospitals } from './gps-hospitals.js';
 import { businessSearch } from './gps-business.js';
 
 // Fetch only the requested inventory, never the Compendium or scene models.
-const modules = import.meta.glob(['./grocery-index.js','./cafe-index.js','./fuel-search.js']);
+const modules = import.meta.glob(['./bank-index.js','./grocery-index.js','./cafe-index.js','./fuel-search.js']);
 const loaders = {
+  bank: async () => (await modules['./bank-index.js']()).loadBanks(),
   grocery: async () => (await modules['./grocery-index.js']()).loadGroceries(),
   cafe: async () => (await modules['./cafe-index.js']()).loadCafes(),
   fuel: async () => (await modules['./fuel-search.js']()).loadFuelSearch(),
