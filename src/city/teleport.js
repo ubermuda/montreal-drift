@@ -48,7 +48,9 @@ function projections(lanes, x, z, radius) {
 
 export function safeLanding(city, pose) {
   const { x, z, deck, heading } = pose;
-  if (!city.solids.canLand(pose)) return false;
+  // The map edge has a three-metre buffer. Avoid a snap on the first tick.
+  const [keptX, keptZ] = city.keep(x, z, x, z);
+  if (keptX !== x || keptZ !== z || !city.solids.canLand(pose)) return false;
   const next = { ...pose, speed: 0 };
   city.bridge.follow(next, pose);
   if (next.deck !== deck || next.x !== x || next.z !== z) return false;
@@ -101,12 +103,13 @@ export function createTeleport({ city, roads, traffic, scale, place }) {
       let searched = 0;
       for (const radius of [400, 1500, 3000]) {
         await roads.prepare(px, pz, radius * scale, signal);
-        const choices = projections(traffic.lanes, px, pz, radius * scale).filter(p => !searched || p.d > searched);
+        const choices = projections(traffic.lanes, px, pz, radius * scale).filter(p => (!searched || p.d > searched) && city.hasTile(p.x, p.z));
         searched = radius * scale;
         const nearest = choices.find(p => name && p.lane.name === name && p.d < 8 * scale) ?? choices[0];
         if (exact && radius === 400) choices.unshift({ x: px, z: pz, heading: nearest?.heading ?? 0, lane: nearest?.lane, d: 0 });
         for (const p of choices.slice(0, 128)) {
-          if (!city.hasTile(p.x, p.z)) continue;
+          // Lanes can continue beyond the playable shoreline. Prefer a way back in.
+          if (p.d && !city.hasTile(p.x - 8*Math.sin(p.heading), p.z - 8*Math.cos(p.heading))) continue;
           if (!city.ready(p.x, p.z, margin)) await city.prepare(p.x, p.z, margin, signal);
           signal.throwIfAborted();
           const deck = p.lane ? city.bridge.trafficDeck(p.lane, p.x, p.z) : 0;

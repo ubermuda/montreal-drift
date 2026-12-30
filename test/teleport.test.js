@@ -13,7 +13,7 @@ function game(scale = 1) {
   const city = {
     map: { tileSize: 250 }, bounds: { x0: -5000, x1: 5000, z0: -5000, z1: 5000 },
     bridge: { follow() {}, trafficDeck: () => 0 },
-    solids: createSolids(scale), prepare: async () => {}, ready: () => true, hasTile: () => true, dry: () => true,
+    keep: (x, z) => [x, z], solids: createSolids(scale), prepare: async () => {}, ready: () => true, hasTile: () => true, dry: () => true,
   };
   const traffic = { lanes: [{ points: [-100, -20, 100, -20].map(n => n * scale), road: 1 }] };
   const roads = { prepare: async () => {} };
@@ -128,4 +128,13 @@ test('staging keeps both areas until release, rejects missing tiles and ignores 
   assert.equal(s.built.get('9_0').result, 'new'); assert.ok(s.ready(5, -5, 0));
   next.abort(); s.update(5, -5);
   assert.equal(s.built.size, 1); assert.ok(s.ready(5, -5, 0));
+});
+
+test('a shoreline landing avoids the edge clamp and faces into playable tiles', async () => {
+  const g = game();
+  g.city.keep = (x, z) => [Math.min(x, 97), z];
+  g.city.hasTile = x => x < 100;
+  g.traffic.lanes.push({ points: [100, -21, -100, -21], road: 2 });
+  const p = await g.resolveTeleport({ x: 98, z: -20 });
+  assert.ok(p.x <= 97 && p.heading > 0);
 });

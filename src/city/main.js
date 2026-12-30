@@ -94,6 +94,7 @@ async function drive() {
   const now = {}; let spin = 0; let puff = 0; let puffs = 0; let named = 0;
   function place({ x, z, heading, deck }) {
     const fresh = { ...createCar(), x, z, heading, deck, travel: heading, camYaw: heading };
+    fresh.elevation = city.bridge.height(deck)(x, z); fresh.vy = 0; fresh.airborne = false;
     copyCar(car, fresh); copyCar(prev, fresh);
     city.solids.reset(); traffic.reset(car, params.traffic); heat.reset(); fire.clear(); meter.clear();
     tracks.clear(); spray.clear(); chunks.clear(); loop.reset();
