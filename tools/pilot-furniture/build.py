@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from pyproj import Transformer
-from shapely import LineString, Point, Polygon, STRtree, box, prepare
+from shapely import LineString, MultiLineString, Point, Polygon, STRtree, line_merge, prepare
 
 HERE = Path(__file__).parent
 CITY = Path('src/city')
@@ -35,7 +35,6 @@ def corridor(roads):
             and e['tags'].get('highway') == 'secondary']
     nodes = {n: p for w in ways for n, p in zip(w['nodes'], w['line'])}
     lo, hi = nodes[END][0], nodes[START][0]
-    from shapely import MultiLineString, line_merge
     lines = [(a, b) for way in ways for a, b in zip(way['line'], way['line'][1:])
              if lo <= a[0] <= hi and lo <= b[0] <= hi]
     route = line_merge(MultiLineString(lines))
@@ -180,7 +179,7 @@ def build(folder, tile_root):
         print(kind, Counter(r['reason'] or 'placed' for r in candidates if r['id'].startswith(kind)))
     print(len(candidates), 'records;', len(occupied), 'placed;', len(patches), 'tiles;',
           Counter(i[0] for t in patches.values() for i in t['remove']), 'replaced')
-    stamps = dict(trees='2026-12-29', supports='2026-12-30', roads=osm['osm3s']['timestamp_osm_base'],
+    stamps = dict(**read(folder/'dates.json'), roads=osm['osm3s']['timestamp_osm_base'],
                   hydrants=read(folder/'water.json')['osm3s']['timestamp_osm_base'])
     for suffix, data in [('tiles', patches), ('records', dict(dates=stamps, rows=candidates))]:
         (CITY/('pilot-furniture-'+suffix+'.json')).write_text(

@@ -20,7 +20,11 @@ def fetch(*args):
 
 def download(folder):
     folder.mkdir(parents=True, exist_ok=True)
+    dates = {}
     for name, (uid, fields) in SOURCES.items():
+        url = API + 'resource_show?id=' + uid
+        stamp = fetch(url)['result']['last_modified']
+        dates[name] = stamp[:10]
         offset, rows = 0, []
         while True:
             page = fetch(API + 'datastore_search?' + urlencode(dict(resource_id=uid, fields=fields,
@@ -36,7 +40,10 @@ def download(folder):
                 break
             if not page['records']:
                 raise ValueError('incomplete data')
+        if not rows or fetch(url)['result']['last_modified'] != stamp:
+            raise ValueError('empty or changing dataset: '+name)
         (folder / (name+'.json')).write_text(json.dumps(rows))
+    (folder/'dates.json').write_text(json.dumps(dates))
     for name in ('roads', 'water'):
         result = fetch('--data-urlencode', 'data@'+str(HERE/(name+'.ql')), 'https://overpass-api.de/api/interpreter')
         if result.get('remark') or not result['elements']:
