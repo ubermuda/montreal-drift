@@ -47,9 +47,14 @@ Open the [Compendium](https://montreal-drift.pages.dev/compendium) or run `npm r
 
 1. **Check the location.** Start with **Ready** and try the starter command with `--dry`. An `fp:` query selects map geometry. Check the footprint and adjacent parts against the real site before drawing. An address can be a sample from a range. **Research** includes unverified leads that may share an address or refer to former buildings. **Site** needs a scope check before work begins.
 2. **Check for overlap.** Look for alternate names and nearby entrances. Review **Claimed**, **In game** and **Preview only** entries. Search [open issues and pull requests](https://github.com/ubermuda/montreal-drift/issues?q=is%3Aopen) before you claim anything.
-3. **Coordinate on GitHub.** **Claim on GitHub** opens a building form. **Discuss site** opens a free-text draft for other sites. Submit it to announce your plan. Include the Compendium link, location, references and intended scope. For a street or outdoor site, describe the segment or boundaries. To record the claim, open a pull request. For an existing [building or outdoor lead](docs/landmarks/README.md), set its status to **Claimed** and fill in **Owner**. For a generated site, add the entry ID and your GitHub username to [claims.tsv](docs/landmarks/claims.tsv). Use [one method per site](docs/landmarks/registry.md#reserve-work). The Compendium reflects project updates and cannot reserve a site in real time.
+3. **Announce your plan.** **Claim on GitHub** opens a building form. **Discuss site** opens a free-text draft. Submit the issue with the Compendium link, location, references, intended scope and who will do the work. A draft reserves nothing.
+4. **Record the claim.** Use [one method per site](docs/landmarks/registry.md#reserve-work). The Compendium reflects merged updates.
 
-For part of a street, put both cross streets, the Compendium link and who is taking the work in the issue. A street ID covers the entire street. Claim individual leads or footprints for your block and link the issue.
+   | What you found | Edit on `claim-my-site` |
+   | --- | --- |
+   | [Building](docs/landmarks/buildings.tsv) or [outdoor lead](docs/landmarks/outdoors.tsv) | Set **Status** to **Claimed** and **Owner** to your GitHub username |
+   | Generated site | Append the exact ID and your GitHub username separated by a tab in [claims.tsv](docs/landmarks/claims.tsv) |
+   | Part of a street | Give both cross streets in the issue. Claim the individual leads or footprints above. A street ID covers the whole street |
 
 **Keep the claim and the model separate.** On `claim-my-site`, commit just the tracker edit and [open the claim PR](#checks-and-a-pull-request). Once it merges, start a fresh model branch. In a fork, use GitHub’s **Sync fork** on `main`, then run the commands below. For an unclaimed game change, skip the claim PR and use a descriptive branch name.
 
@@ -58,7 +63,7 @@ git fetch origin main
 git switch -c model-my-site origin/main
 ```
 
-As the claimant, remove your generated claim when submitting the model. For a tracked lead, clear **Owner** and [refresh its status and preview link](docs/landmarks/README.md#start-here) in a follow-up PR after merge. If you stop early, release the claim and restore the previous status.
+Remove any generated claim in the model PR. After merge, [refresh the model list](docs/landmarks/README.md#start-here) in a follow-up PR. Update matching leads and clear **Owner**. If you stop early, release the claim and restore the previous status.
 
 ## A building
 
