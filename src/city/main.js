@@ -23,6 +23,7 @@ import { createGeysers } from './geyser.js';
 import { createFire } from './fire.js';
 import { createMeter } from './meter.js';
 import { createMinimap } from './minimap.js';
+import { createTeleport } from './teleport.js';
 import { createGps } from './gps.js';
 import { createModels, propMaterial, NAMES } from './models.js';
 import { BUILDINGS } from './registry.js';
@@ -90,9 +91,21 @@ async function drive() {
   let jolt = 0; let joltX = 0; let joltZ = 0;
   const loop = createLoop(STEP);
   const home = { x: num('x', city.spawn.x), z: num('z', city.spawn.z), heading: num('heading', city.spawn.heading) };
+  const now = {}; let spin = 0; let puff = 0; let puffs = 0; let named = 0;
+  function place({ x, z, heading, deck }) {
+    const fresh = { ...createCar(), x, z, heading, deck, travel: heading, camYaw: heading };
+    fresh.elevation = city.bridge.height(deck)(x, z); fresh.vy = 0; fresh.airborne = false;
+    copyCar(car, fresh); copyCar(prev, fresh);
+    city.solids.reset(); traffic.reset(car, params.traffic); heat.reset(); fire.clear(); meter.clear();
+    tracks.clear(); spray.clear(); chunks.clear(); loop.reset();
+    spin = puff = puffs = jolt = joltX = joltZ = 0; named = -Infinity; arriving = false;
+  }
+  const jump = createTeleport({ city, roads, traffic, scale, place });
+  const { resolveTeleport, teleport } = jump;
   const restart = () => {
-    for (const s of [car, prev]) copyCar(s, { ...createCar(), ...home, deck: city.bridge.spawn(home.x, home.z, home.heading), travel: home.heading, camYaw: home.heading });
-    city.solids.reset(); traffic.reset(car, params.traffic); heat.reset(); fire.clear(); meter.clear(); tracks.lift(); loop.reset(); jolt = 0; arriving = true;
+    jump.cancel();
+    place({ ...home, deck: city.bridge.spawn(home.x, home.z, home.heading) });
+    arriving = true;
   };
   const togglePanel = () => {
     const open = $('panel').hidden; $('panel').hidden = !open;
@@ -104,7 +117,7 @@ async function drive() {
   $('view').addEventListener('wheel', (e) => { e.preventDefault(); params.camDist = Math.min(20, Math.max(4, params.camDist + e.deltaY * 0.01)); panel.refresh('camDist'); }, { passive: false });
   restart();
   city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
-  const gps = createGps({ scene, scale, height: city.street, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
+  const gps = createGps({ resolveTeleport, teleport, cancelTeleport: jump.cancel, scene, scale, height: city.street, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
 
   let controls = input.read();
   const tick = () => {
@@ -125,7 +138,6 @@ async function drive() {
     car.camYaw = lag > 0 ? aim + (car.camYaw - aim) * Math.exp(-STEP / lag) : aim;
   };
 
-  const now = {}; let spin = 0; let puff = 0; let puffs = 0; let named = 0;
   /** Snow thrown up where the car hit something, a shake through the body, and the load off a tree. */
   function crash(hit) {
     const hard = Math.min(1, hit.power / 18); const yaw = car.heading + car.slide;
@@ -191,7 +203,7 @@ async function drive() {
     } else due = t;
     const dt = Math.max(0, (t - last) / 1000); last = t; if (dt > 0) times.push(dt * 1000);
     roads.update(car.x, car.z); const here = city.ready(car.x, car.z); if (arriving && here && roads.ready(car.x, car.z, 400)) { arriving = false; traffic.reset(car, params.traffic); }
-    const run = gps.typing || !here ? 0 : dt; // the city waits while an address is typed, and for the map on a slow connection
+    const run = gps.typing || jump.moving || !here ? 0 : dt; // the city waits while an address is typed, and for the map on a slow connection
     updateLive(car, Math.min(run, 0.1));
     controls = input.read(); draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
     const unit = traffic.responding;
@@ -203,5 +215,5 @@ async function drive() {
     }
   };
   renderer.setAnimationLoop(frame);
-  if (query.has('measure')) window.__city = { season, fire, heat, traffic, params, car, prev, city, renderer, scene, camera, render, frame, ready, draw: (time) => draw(1, 0, time), stop: () => renderer.setAnimationLoop(null) };
+  if (query.has('measure')) window.__city = { resolveTeleport, teleport, season, fire, heat, traffic, params, car, prev, city, renderer, scene, camera, render, frame, ready, draw: (time) => draw(1, 0, time), stop: () => renderer.setAnimationLoop(null) };
 }

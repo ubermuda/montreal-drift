@@ -99,6 +99,7 @@ export function createTracks(scene, height, max = 3000) {
     },
     /** Seconds, for cooling. */
     tick(time) { clock.value = time + 1; },
+    clear() { this.lift(); pos.fill(0); pa.needsUpdate = true; next = 0; },
     lift() { last[0] = last[1] = null; },
   };
 }
@@ -125,6 +126,7 @@ export function createSpray(scene, height, max = 420) {
   let next = 0;
   return {
     mat,
+    clear() { life.fill(0); next = 0; },
     emit(x, z, vx, vz, big) {
       const i = next; next = (next + 1) % max;
       pos.set([x + jitter() * 0.4, height(x, z) + 0.2, z + jitter() * 0.4], i * 3); vel.set([vx + jitter() * 2, 0.6 + Math.random() * 1.5, vz + jitter() * 2], i * 3);
@@ -150,6 +152,11 @@ export function createChunks(scene, height, max = 90) {
   const o = new THREE.Object3D(); o.scale.setScalar(0); o.updateMatrix(); for (let i = 0; i < max; i++) mesh.setMatrixAt(i, o.matrix);
   let next = 0;
   return {
+    clear() {
+      o.scale.setScalar(0); o.updateMatrix();
+      for (const [i, c] of list.entries()) { c.life = 0; mesh.setMatrixAt(i, o.matrix); }
+      mesh.instanceMatrix.needsUpdate = true; next = 0;
+    },
     emit(x, z, vx, vz, y = 0.15) {
       Object.assign(list[next], { life: 1.4, size: 0.04 + Math.random() ** 2 * 0.11, x, y, z, vx: vx + jitter() * 4, vy: 1.5 + Math.random() * 3, vz: vz + jitter() * 4, spin: jitter() * 16 }); next = (next + 1) % max;
     },
