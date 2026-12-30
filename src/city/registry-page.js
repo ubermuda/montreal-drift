@@ -2,7 +2,7 @@ import { choose } from './choose.js';
 import { starter, statuses } from './registry-filters.js';
 
 const repo = 'https://github.com/ubermuda/montreal-drift';
-const tracker = repo + '/tree/main/docs/landmarks';
+const tracker = repo + '/blob/main/docs/landmarks/registry.md';
 const $ = id => document.getElementById(id);
 const dialog = document.querySelector('dialog');
 const number = n => n.toLocaleString('en-CA');
@@ -204,8 +204,8 @@ function init({summary:{counts,categories,models,areas},notes}) {
         const reference = 'Registry entry ' + row.id + '\nhttps://montreal-drift.pages.dev/registry.html?id=' + encodeURIComponent(row.id);
         const issue = site ? { title:'Site: '+row.name, body:address+'\n\n'+reference+'\n\nProposed scope and site references:\n' }
           : { template:'building.yml', title:'Building: '+row.name, address, why:reference+'\n\nSite details and references:\n' };
-        body.push(element('p',site ? 'Describe the proposed work in a GitHub issue.' : 'Submit the issue to announce your claim. Submit the registry ID and your username in the claims table. Changes appear after a project update.'));
-        body.push(link('Claims table ↗',repo+'/blob/main/docs/landmarks/claims.tsv'));
+        body.push(element('p','Submit the issue to discuss scope. To record a claim, update the existing lead or add a generated site ID to the claims table in a pull request. Use one method per site.'));
+        body.push(link('How to record a claim ↗',tracker+'#reserve-work'));
         actions.prepend(link(site ? 'Discuss site ↗' : 'Claim on GitHub ↗',repo+'/issues/new?'+new URLSearchParams(issue),'primary'));
       }
     }

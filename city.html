@@ -13,6 +13,11 @@
   #credit a { color: inherit; }
   @media (max-width: 1050px) { #credit { right: auto; left: 16px; top: 96px; bottom: auto; max-width: calc(100% - 340px); text-align: left; } }
   body:has(#panel:not([hidden])) #credit { right: auto; left: 16px; top: 96px; bottom: auto; max-width: calc(100% - 340px); text-align: left; }
+  @media (max-width: 620px) {
+    #credit { top: 54px; left: auto; right: 12px; max-width: min(220px, 55vw); text-align: right; }
+    #credit a { white-space: nowrap; line-height: 2; }
+    body:has(#panel:not([hidden])) #credit { display: none; }
+  }
   #map { --size: clamp(150px, 26vw, 250px); position: fixed; left: 16px; bottom: 122px; width: var(--size); height: var(--size); padding: 0; overflow: hidden;
     border: 2px solid var(--cream); border-radius: 12px; background: #1d1740; cursor: pointer; box-shadow: 0 2px 10px #0006; }
   #map.big { --size: min(100vh - 180px, (100vw - 32px) / var(--shape)); width: calc(var(--size) * var(--shape)); z-index: 1; box-shadow: 0 8px 40px #000a; }
