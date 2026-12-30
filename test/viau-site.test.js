@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Group, MeshBasicMaterial } from 'three';
 import { terrain } from '../src/city/elevation.js';
-import { viauPlans } from '../src/city/viau-block.js';
+import { viauGround, position } from '../src/city/viau-grade.js';
+import { courtParking } from '../src/city/viau-yards.js';
+import { viauPlans, addViauBlock } from '../src/city/viau-block.js';
 import { outside } from '../src/city/plain.js';
 import { PROP, readTile } from '../src/city/format.js';
 import { createSolids } from '../src/city/solid.js';
@@ -44,7 +46,7 @@ test('Viau concrete and pavers follow grade across every outer tile seam', () =>
   }
   assert.ok(seams.size > 10);
   for (const [key, files] of seams) assert.ok(files.size >= 2, key);
-  assert.ok(triangles < 4000, String(triangles));
+  assert.ok(triangles < 10000, String(triangles));
   assert.equal(addViau(null, { file: '0_0.tile' }), undefined);
 });
 
@@ -140,4 +142,96 @@ test('The concrete approaches meet all 40 companion stoops on the shipped tiles'
   }
   assert.equal(total,40);
   for (const geo of geos) geo.dispose();
+});
+
+test('Viau garage and dropped kerbs only affect the intended block', () => {
+  const local = viauGround(ground);
+  const delta = (u,v) => local(...position(u,v))-ground(...position(u,v));
+  for (const u of [-100,0,40,176,305]) assert.equal(delta(u,0),0);
+  assert.equal(delta(90,40),.125);
+  assert.equal(delta(176,6),0);
+  assert.equal(delta(261.7,6),0);
+  assert.equal(delta(26,81.4),0);
+  assert.equal(delta(150,8),.125);
+  assert.ok(Math.abs(delta(176,14) + 1.225)<1e-8);
+  assert.equal(delta(179.2,14),.125);
+  for (let v=8.2;v<13.8;v+=.1) assert.ok(delta(176,v)>delta(176,v+.1));
+});
+
+test('Rendered ramps, kerbs and lane cuts match tyre heights without a tile download', () => {
+  const local = viauGround(ground);
+  for (const info of tiles) {
+    const group = new Group();
+    const geo = addViau(group,info,local,createSolids(),material,material);
+    const p = geo.attributes.position;
+    for (let i=0;i<geo.index.count;i+=3) {
+      let x=info.x,y=0,z=info.z;
+      for (let j=0;j<3;j++) {
+        const n=geo.index.getX(i+j);
+        x+=p.getX(n)/3;
+        y+=p.getY(n)/3;
+        z+=p.getZ(n)/3;
+      }
+      assert.ok(Math.abs(y-.008-local(x,z))<.002,info.file+' '+x+','+z);
+    }
+    geo.dispose();
+  }
+});
+
+test('All entrances, courts and driveways with the companion MTL-90 models', {skip:!root}, () => {
+  const local=viauGround(ground), solids=createSolids();
+  const walks=Object.values(paving).flat().filter(([k])=>k===4);
+  let ramps=0, upper=0, secondary=0, faces=0;
+  for(const info of tiles) {
+    const bytes=readFileSync(root+'/'+info.file);
+    const tile=readTile(Uint8Array.from(bytes).buffer);
+    const plans=viauPlans(info,tile);
+    courtParking(tile,info);
+    reserveViau(tile,info);
+    solids.addTile(tile,info.x,info.z);
+    const group=new Group();
+    addViau(group,info,local,solids,material,material,plans);
+    assert.ok(group.children.length<=2);
+    for(const {geometry:g} of group.children) faces+=(g.index?.count??g.attributes.position.count)/3;
+    addViauBlock(group,info,plans,local,solids,material);
+    for(const plan of plans) {
+      if (plan.upper) upper++;
+      if (plan.second) secondary++;
+      if (plan.garage || plan.site.ramp) {
+        ramps++;
+        const p=plan.front.point(plan.door-4,1);
+        assert.ok(solids.indoors(...p),plan.site.id);
+      }
+      if (!plan.site.steps) continue;
+      for(const [x,z] of [plan.landing,plan.upper,plan.second?.landing].filter(Boolean)) {
+        assert.ok(walks.some(([,r])=>outside(r,x,z)<=.001),plan.site.id);
+        assert.ok(!tile.props.some(p=>p.type<=PROP.LIT_TREE &&
+          Math.hypot(p.x+info.x-x,p.z+info.z-z)<.7),plan.site.id);
+      }
+    }
+  }
+  assert.deepEqual([ramps,upper,secondary],[4,7,4]);
+  assert.ok(faces<14000,String(faces));
+  for(const path of [
+    [[31,0],[31,35]], [[26,87],[26,51]], [[176,0],[176,11.7]], [[267,87],[267,36]],
+    [[261.8,0],[261.3,41.1]], [[261.3,41.1],[106,42.8]],
+    [[0,0],[304,0]], [[304,0],[303,87]], [[303,87],[-2.4,87]], [[0,0],[-2.4,87]],
+    [[31,35],[69,35]], [[26,51],[69,51]],
+  ]) {
+    for(const [a,b] of [path,[...path].reverse()]) {
+      const [x,z]=position(...a), [tx,tz]=position(...b);
+      const u=tx-x,v=tz-z,n=Math.hypot(u,v),yaw=Math.atan2(-u,-v);
+      const car=Object.assign(createCar(),{x,z,speed:16,heading:yaw,travel:yaw});
+      solids.reset();
+      solids.takeHit();
+      const step=STEP*16/3.6;
+      for(let i=0;i<n;i+=step) {
+        const prev={...car};
+        car.x+=u/n*step;
+        car.z+=v/n*step;
+        solids.move(car,prev,STEP);
+        assert.equal(solids.takeHit()?.kind,undefined,a+' to '+b);
+      }
+    }
+  }
 });
