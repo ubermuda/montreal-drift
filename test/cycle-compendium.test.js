@@ -70,6 +70,7 @@ test('one municipal feature can have several clipped parts without connecting ac
   assert.equal(row.id,'cycle:45');
   assert.deepEqual(row.provenance.partIds,['cycle:45','cycle:45:1']);
   assert.equal(row.provenance.metres,12);
+  assert.deepEqual(results(prepare(joined),{q:'cycle:45:1'}),joined);
   assert.equal(row.x,104);
   assert.equal(row.presence,'In game');
   assert.equal(cycleRows([start,end],area,s=>s.part ? 'Unknown' : 'Absent')[0].presence,'Unknown');
