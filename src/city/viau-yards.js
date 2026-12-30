@@ -72,6 +72,14 @@ export function drawYards(s,info,ground,corners,sizes) {
       if (high>.7) body(u,end,v-.36,v+.36);
     }
   }
+  // Flexible striped markers at the outer edges of the park cycle path.
+  for (const [u,v] of [[89,8.4],[93.5,8.4],[86.8,75.2],[91.4,75.2]]) {
+    if (!owns(info,u,v)) continue;
+    const y=h(u,v);
+    s.lathe(u,-v,[[.085,y],[.055,y+.55],[.055,y+.66],[.055,y+.74],[.055,y+.84],[0,y+.88]],
+      6,[iron,C.gold,iron,C.gold,iron]);
+    body(u-.07,u+.07,v-.07,v+.07);
+  }
   // The two courts have different driveways and a planted divider.
   hedge(23.6,72,42.4,1.08);
   for (const [u,v] of [[35,41],[50,43.7],[64,41],[129,50],[169,50]]) {

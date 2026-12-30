@@ -13,10 +13,10 @@ const pads = [
   [2575.9, -6453.67],
 ];
 
-// Five generic tile trees intersect the revised upper stairs or a doorway.
+// Six generic tile trees intersect the revised upper stairs or a doorway.
 // Keep them in the same planting strips. Never relocate inventory trees.
 const shifts = [
-  [201.6,8.2,199.8,8.5], [212,8,206.7,8.65], [227.6,8.1,230.2,8.5], [7.8,41.8,7.7,45.7], [257,8,252.7,8.45],
+  [201.6,8.2,199.8,8.5], [212,8,206.7,8.65], [227.6,8.1,230.2,8.5], [7.8,41.8,7.7,45.7], [257,8,252.7,8.45], [131.1,8.2,128.6,8.6],
 ];
 
 // Keep snow ridges and generated parking out of the marked crossings, including
