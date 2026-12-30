@@ -18,3 +18,12 @@ test('steering ignores hand tremor, scales gently and caps both directions', () 
   assert.equal(steering(80), 1);
   assert.equal(steering(-80), -1);
 });
+
+test('steering a wheel held upright in portrait and either landscape keeps the turn direction', () => {
+  // Same physical 20° right turn, encoded as device orientation angles
+  // on either side of the portrait Euler-angle discontinuity.
+  for (const [beta,gamma,rotation] of [[70,90,0],[110,-90,0],[20,-90,90],[-20,90,270],[-20,90,-90]]) {
+    assert.ok(tiltAngle(beta,gamma,rotation) < -19.99);
+    assert.ok(tiltAngle(-beta,-gamma,rotation) > 19.99);
+  }
+});
