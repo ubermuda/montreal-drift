@@ -146,7 +146,7 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     place.append(button(row.tenant || row.name,open));
     const address = row.address === row.name ? '' : row.address;
     const sign = row.tenant && row.tenant!==row.name ? 'Game sign · '+row.name : '';
-    const subtitle = [row.pilot && 'Saint-Denis · '+row.pilot,address,sign,row.businessType,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
+    const subtitle = [row.pilot && 'Saint-Denis · '+row.kind,address,sign,row.businessType,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
     if (subtitle) place.append(element('p',subtitle,'location'));
     const area = element('span',[row.category,row.area].filter(Boolean).join(' · '),'area');
     const action = row.slug ? link('Preview ↗','./preview.html?building='+encodeURIComponent(row.slug),'action')
@@ -321,13 +321,14 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
   }
   function details(row) {
     const body = [element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')),assessment(row)];
+    const source = row.provenance;
     if (row.pilot) {
-      body.push(element('p','Saint-Denis pilot · '+(row.pilot==='segment' ? 'Street segment' : 'Individual object')));
-      if (row.presence !== 'In game') body.push(element('p',row.presence==='Absent'
+      body.push(element('p','Saint-Denis pilot · '+(row.kind==='segment' ? 'Street segment' : 'Individual object')));
+      if (source?.placement) body.push(element('p',source.placement,'quiet'));
+      else if (row.presence !== 'In game') body.push(element('p',row.presence==='Absent'
         ? 'Unplaced. This record documents a feature outside the rendered layer.'
         : 'Placement in the game has not been confirmed.','quiet'));
     }
-    const source = row.provenance;
     if (row.tenant) {
       if (row.tenant!==row.name) body.push(element('p','In-game sign · '+row.name));
       body.push(element('p',[row.businessType,row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,

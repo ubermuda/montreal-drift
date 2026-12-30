@@ -32,7 +32,7 @@ export function prepare(rows) {
       if (row.status === 'In game') models.game++;
       if (row.status === 'Preview only') models.preview++;
     }
-    if (row.pilot) pilot[row.pilot]++;
+    if (row.pilot) pilot[row.kind]++;
     if (row.area) areas.add(row.area);
     if (row.businessType) businesses.add(row.businessType);
     const category = categories.get(row.category) ?? { total:0, game:0, ready:0, present:0, procedural:0 };
@@ -60,7 +60,8 @@ export function prepare(rows) {
     }
     const label = row.id.startsWith('fp:') && row.name.endsWith(row.id) ? 'Building' : row.name;
     const query = row.query === row.id ? '' : row.query;
-    return fold([row.pilot && 'Saint-Denis pilot '+row.pilot, label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
+    const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement].join(' ');
+    return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
       row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name].join(' '));
   });
   const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
@@ -74,7 +75,7 @@ export function results({entries,index,parts}, {q='',area,category,status,presen
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
   if (!pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   return entries.filter((row,i) =>
-    (!pilot || (pilot === 'all' ? row.pilot : row.pilot === pilot)) &&
+    (!pilot || (pilot === 'all' ? row.pilot : row.pilot && row.kind === pilot)) &&
     (!status || row.status === status) && (!category || row.category === category)
     && (!id || row.id.startsWith(id)) && (!area || row.area === area) && (!presence || row.presence === presence)
     && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)

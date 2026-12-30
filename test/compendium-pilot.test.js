@@ -38,7 +38,8 @@ test('a plex linked by footprint adds evidence and credits without another build
   assert.equal(base.presence,'In game');
   assert.deepEqual(base.components.at(-1),sign.components[0]);
   assert.deepEqual(base.contributors,credits);
-  assert.equal(base.pilot,'object');
+  assert.equal(base.pilot,'MTL-51');
+  assert.equal(base.kind,'object');
   assert.ok(!footprint.components.some(c=>c.id==='plate'));
 });
 

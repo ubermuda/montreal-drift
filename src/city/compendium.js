@@ -220,6 +220,10 @@ export async function loadPilots(modules) {
   const notes = [], unavailable = [];
   const batches = await Promise.all(Object.entries(pilotTypes).map(async ([key,prefix]) => {
     const load = modules['./pilot-'+key+'.js'];
+    if (!load) {
+      unavailable.push(prefix);
+      return [];
+    }
     try {
       const rows = await (await load()).loadPilotRows();
       const ids = new Set();
@@ -232,11 +236,11 @@ export async function loadPilots(modules) {
         }
         validateComponents(row);
         ids.add(row.id);
-        return { area:'', address:'', x:null, z:null, ...row, owner:'', query:'', slug:'', pilot:row.kind };
+        return { area:'', address:'', x:null, z:null, ...row, owner:'', query:'', slug:'', pilot:'MTL-51' };
       });
     } catch {
       unavailable.push(prefix);
-      if (load) notes.push('Could not load Saint-Denis '+key+'. Counts exclude that supplement.');
+      notes.push('Could not load Saint-Denis '+key+'. Counts exclude that supplement.');
       return [];
     }
   }));
@@ -259,5 +263,6 @@ export function mergePilot(rows, pilot) {
     if (!row) throw Error('Unknown pilot target '+item.targetId);
     extend(row,item);
     row.pilot = item.pilot;
+    row.kind = item.kind;
   }
 }
