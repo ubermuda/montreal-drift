@@ -30,32 +30,73 @@ def ground(x, z):
             + grid[j+int(b>=a), i+int(a>b)]*abs(a-b))/4
 
 
-info, status = [read(cache/f'station_{key}.json') for key in ('information', 'status')]
-stamp = datetime.fromtimestamp(status['last_updated'], timezone.utc)
-local = stamp.astimezone(ZoneInfo('America/Montreal'))
-if not '2026-11-16' <= local.date().isoformat() <= '2027-04-14':
-    raise ValueError('Use a winter observation. Review the operator dates before changing season.')
-if abs(info['last_updated']-status['last_updated']) > 600:
-    raise ValueError('Download both GBFS feeds together')
-states = {s['station_id']: s for s in status['data']['stations']}
+def winter():
+    info, status = [read(cache/f'station_{key}.json') for key in ('information', 'status')]
+    stamp = datetime.fromtimestamp(status['last_updated'], timezone.utc)
+    local = stamp.astimezone(ZoneInfo('America/Montreal'))
+    if not '2026-11-16' <= local.date().isoformat() <= '2027-04-14':
+        raise ValueError('Use a winter observation. Review the operator dates before changing season.')
+    if abs(info['last_updated']-status['last_updated']) > 600:
+        raise ValueError('Download both GBFS feeds together')
+    states = {s['station_id']: s for s in status['data']['stations']}
+    rows = []
+    for s in info['data']['stations']:
+        key = s['station_id']
+        state = states[key]
+        active = all(state[k] for k in ('is_installed', 'is_renting', 'is_returning'))
+        rows.append(dict(id=key, external_id=s['external_id'], code=s['short_name'], name=s['name'],
+                         lat=s['lat'], lon=s['lon'], capacity=s['capacity'], bikes=state['num_bikes_available'],
+                         active=active, docks=state['num_docks_available'], renting=bool(state['is_renting']),
+                         returning=bool(state['is_returning']), reported=state['last_reported']))
+    if len(rows) != len(status['data']['stations']):
+        raise ValueError('Inconsistent station IDs')
+    return dict(observed=stamp.isoformat(), season=['2026-11-16','2027-04-14'],
+                source='https://gbfs.velobixi.com/gbfs/2-2/fr/', stations=rows)
+
+
+def regular():
+    # CityBikes stores the operator's station_id in extra.uid as well as nuid.
+    # Each row is the last observation that day, not a simultaneous reading.
+    import duckdb
+    db = duckdb.connect()
+    db.read_parquet(str(cache/'oct-full.parquet')).create_view('history')
+    records = db.execute("""
+        select nuid,name,latitude,longitude,bikes,free,extra,timestamp from history
+        where timestamp >= '2026-10-15' and timestamp < '2026-10-16'
+        qualify row_number() over (partition by nuid order by timestamp desc)=1 order by nuid
+    """).fetchall()
+    rows = []
+    for key, name, lat, lon, bikes, docks, raw, stamp in records:
+        extra = json.loads(raw)
+        if key != extra['uid'] or extra['virtual']:
+            raise ValueError('Check operator ID or virtual station')
+        rows.append(dict(id=key, name=name, lat=lat, lon=lon, capacity=extra['slots'],
+                         bikes=bikes, docks=docks, observed=stamp.isoformat()))
+    return dict(source='https://data.citybik.es/dumps/by-network/2026/202610-bixi-montreal-stats.parquet',
+                stations=rows)
+
+
+archive = '--regular' in sys.argv
+out = regular() if archive else winter()
 rows, tiles = [], {}
-for s in info['data']['stations']:
-    key = s['station_id']
-    state = states[key]
-    x, y = project(s['lon'], s['lat'])
+for row in out['stations']:
+    x, y = project(row['lon'], row['lat'])
     x, z = round(x-ox, 2), round(oy-y, 2)
     tile = next((t for t in city['tiles'] if -125 <= x-t['x'] < 125 and -125 <= z-t['z'] < 125), None)
     if not tile:
-        raise ValueError(f'Station {key} outside the mapped area')
+        continue
     tiles[tile['file']] = tile
-    active = all(state[k] for k in ('is_installed', 'is_renting', 'is_returning'))
     label = min(city['labels'], key=lambda p: math.hypot(x-p[1], z-p[2]))[0]
-    rows.append(dict(id=key, external_id=s['external_id'], code=s['short_name'], name=s['name'], lat=s['lat'], lon=s['lon'],
-                     x=x, z=z, area=label, capacity=s['capacity'], bikes=state['num_bikes_available'],
-                     active=active, docks=state['num_docks_available'], renting=bool(state['is_renting']),
-                     returning=bool(state['is_returning']), reported=state['last_reported'], file=tile['file']))
-if not rows or len({r['id'] for r in rows}) != len(rows) or len(rows) != len(status['data']['stations']):
-    raise ValueError('Inconsistent station IDs')
+    row.update(x=x, z=z, file=tile['file'], area=label)
+    rows.append(row)
+print(len(out['stations'])-len(rows), 'outside playable tiles', flush=True)
+if not rows or len({r['id'] for r in rows}) != len(rows):
+    raise ValueError('Missing or duplicate station IDs')
+if '--tiles' in sys.argv:
+    for path in tiles:
+        if not (Path('public/city')/path).exists() and not (cache/path).exists():
+            print('https://montreal-drift.pages.dev/city/'+path)
+    sys.exit()
 
 # Build all site estimates offline. Missing outer tiles abort the update.
 result = subprocess.run(['node', 'tools/bixi-surfaces.mjs', str(cache)], check=True,
@@ -108,7 +149,8 @@ def fit(row, data, previous):
             segments.append((geo.LineString([a,b]).distance(point), math.atan2(b[1]-a[1], b[0]-a[0])))
     angle = min(segments, default=(0,0))[1]
     best, chosen = 13, None
-    offsets = sorted((math.hypot(a,b), a,b) for a in np.arange(-12,12.1,0.5) for b in np.arange(-12,12.1,0.5))
+    grid_steps = np.arange(-12,12.1,1 if archive else 0.5)
+    offsets = sorted((math.hypot(a,b), a,b) for a in grid_steps for b in grid_steps)
     for turn in (angle, angle+math.pi/2, angle+math.pi/4, angle-math.pi/4):
         u, v = math.cos(turn), math.sin(turn)
         for distance, a,b in offsets:
@@ -142,12 +184,12 @@ for line in lines:
     data = json.loads(line)
     previous = []
     for row in rows:
-        if row['file'] != data['file'] or not row['active']:
+        if row['file'] != data['file'] or not row.get('active',True):
             continue
         row['dock'] = fit(row, data, previous)
         if row['dock']:
             previous.append(geo.Point(*row['dock'][:2]).buffer(5))
-out = dict(observed=stamp.isoformat(), season=['2026-11-16','2027-04-14'],
-           source='https://gbfs.velobixi.com/gbfs/2-2/fr/', stations=sorted(rows, key=lambda r:r['id']))
+out['stations'] = sorted(rows, key=lambda r:r['id'])
 print(len(rows), 'stations,', sum(bool(r.get('dock')) for r in rows), 'placed')
-Path('src/city/bixi.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',',':'))+'\n')
+target = 'bixi-regular.json' if archive else 'bixi.json'
+Path('src/city', target).write_text(json.dumps(out, ensure_ascii=False, separators=(',',':'))+'\n')

@@ -5,6 +5,11 @@ import winter from './bixi.json' with { type: 'json' };
 export const offline = { ...winter, mode:'snapshot', updatedAt:Date.parse(winter.observed) };
 const key = 'montreal-drift.bixi.gbfs.2-2.fr.v1';
 const minute = 60000;
+// Registry workers have no localStorage. Keep the same short cache in memory.
+let lastPair;
+export async function regularNetwork() {
+  return (await import('./bixi-archive.js')).default;
+}
 const count = n => Number.isSafeInteger(n) && n >= 0 && n < 1000;
 
 // Cubic fit to EPSG:2950 (pyproj, 41 × 41 samples across the game extent).
@@ -26,7 +31,11 @@ export function parseBixi([info,status], now, mode, sites = winter.stations) {
     if (!Number.isSafeInteger(feed.last_updated) || age < -minute || age > maxAge ||
         !Array.isArray(feed.data?.stations) || !feed.data.stations.length || feed.data.stations.length > 3000) throw Error('Invalid or stale BIXI data');
   }
-  const locations = new Map(sites.map(s => [s.id,s]));
+  const locations = new Map();
+  for (const site of sites) {
+    if (!locations.has(site.id)) locations.set(site.id, []);
+    locations.get(site.id).push(site);
+  }
   const states = new Map(status.data.stations.map(s => [s.station_id,s]));
   const seen = new Set(), stations = [];
   for (const site of info.data.stations) {
@@ -37,12 +46,12 @@ export function parseBixi([info,status], now, mode, sites = winter.stations) {
         !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat-45.50125)>0.25 || Math.abs(lon+73.57125)>0.5 ||
         !Number.isSafeInteger(s.last_reported) || s.last_reported < 0 || s.last_reported > status.last_updated + 60) continue;
     seen.add(id);
-    if (!s.is_installed) continue;
+    if (s.is_installed !== 1 || ![0,1].includes(s.is_renting) || ![0,1].includes(s.is_returning)) continue;
     const { x,z } = project(lat,lon);
-    const old = locations.get(id);
+    const candidates = locations.get(id);
     // Don't move a collision box using unvalidated coordinates. New sites
     // still get counts, a map position and an inventory entry.
-    const fit = old && Math.hypot(old.x-x,old.z-z) <= 1 ? old : null;
+    const fit = candidates?.find(old => Math.hypot(old.x-x,old.z-z) <= 1);
     stations.push({ id, name, code:site.short_name ?? id, external_id:site.external_id, capacity, lat, lon, x, z,
       area:fit?.area ?? '', file:fit?.file, dock:fit?.dock, active:!!(s.is_renting || s.is_returning),
       renting:!!s.is_renting, returning:!!s.is_returning, reported:s.last_reported,
@@ -53,10 +62,14 @@ export function parseBixi([info,status], now, mode, sites = winter.stations) {
 }
 
 export async function readBixi({ fetcher = fetch, now = Date.now, signal, storage, sites } = {}) {
-  try { storage ??= globalThis.localStorage; } catch { /* private browsing */ }
+  if (!sites) {
+    try { sites = [...winter.stations, ...(await regularNetwork()).stations]; }
+    catch { sites = winter.stations; }
+  }
+  try { if (typeof window !== 'undefined') storage ??= window.localStorage; } catch { /* private browsing */ }
   let cached;
   try {
-    cached = parseBixi(JSON.parse(storage.getItem(key)),now(),'cached',sites);
+    cached = parseBixi(storage ? JSON.parse(storage.getItem(key)) : lastPair,now(),'cached',sites);
     if (now()-cached.updatedAt < minute) return cached;
   } catch { /* missing, stale or invalid */ }
   try {
@@ -69,7 +82,8 @@ export async function readBixi({ fetcher = fetch, now = Date.now, signal, storag
     }));
     const data = parseBixi(pair,now(),'live',sites);
     if (signal?.aborted) return offline;
-    try { storage.setItem(key,JSON.stringify(pair)); } catch { /* denied or full */ }
+    if (!storage) lastPair = pair;
+    try { storage?.setItem(key,JSON.stringify(pair)); } catch { /* denied or full */ }
     return data;
   } catch { return cached ?? offline; }
 }

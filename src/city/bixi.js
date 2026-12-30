@@ -32,7 +32,10 @@ function bicycle() {
   }
   return mergeGeometries([
     wheel(-0.43), wheel(0.52),
-    paint(new THREE.CylinderGeometry(0.24,0.24,0.085,10).rotateZ(Math.PI/2).translate(0,0.36,0.52),red),
+    paint(new THREE.CylinderGeometry(0.285,0.285,0.085,6,1,false,0,Math.PI)
+      .rotateZ(Math.PI/2).translate(0,0.33,0.52),red),
+    box(0.22,0.045,0.08,0,0.28,0.09,tyre),
+    bar(0.56,0.49,0.6,0.69,0.047,charcoal),
     bar(0.32,-0.43,1,-0.31,0.068,charcoal),
     bar(0.75,-0.35,0.31,0.09,0.1,steel),
     bar(0.31,0.09,0.88,0.22,0.057,steel),
@@ -146,10 +149,14 @@ export function createBixi(material, ground, scale, solids, sidewalks) {
       clear(tile);
       tiles.delete(info.file);
     },
-    replace(rows) {
+    replace(rows, car) {
       byFile = index(rows);
       for (const [file,tile] of tiles) {
-        const next = byFile.get(file) ?? [];
+        // A seasonal change must never create a new wall under the player.
+        // Reconsider skipped sites at the next refresh or tile load.
+        const next = (byFile.get(file) ?? []).filter(s => !car ||
+          Math.hypot(s.dock[0]*scale-car.x,s.dock[1]*scale-car.z) > 4*scale+3 ||
+          tile.items.some(({station}) => station.dock === s.dock));
         if (tile.items.length === next.length && next.every((s,i) => signature(s) === signature(tile.items[i].station))) continue;
         clear(tile);
         for (const r of tile.runs) sidewalks.add(r);

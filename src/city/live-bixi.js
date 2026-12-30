@@ -3,11 +3,13 @@ import { offline, readBixi } from './bixi-feed.js';
 // The shared live-data panel owns the switch and status text. No timers or
 // network requests while disabled. Refresh the nearest count at most 4 Hz.
 export function createLiveBixi({ city, report = () => {}, scale = 1, read = readBixi }) {
-  let data = offline, on = false, request, last = '', refresh = 0, scan = 0;
+  let data = offline, on = false, request, player, last = '', refresh = 0, scan = 0;
   function announce(message, state = data.mode) {
-    if (message === last) return;
-    last = message;
-    report({ state, message, updatedAt:data.updatedAt });
+    const updatedAt = state === 'off' || state === 'loading' ? null : data.updatedAt;
+    const key = message + updatedAt;
+    if (key === last) return;
+    last = key;
+    report({ state, message, updatedAt });
   }
   function summary(near) {
     const prefix = data.mode === 'live' ? 'Live' : data.mode === 'cached' ? 'Cached' : 'Snapshot';
@@ -18,11 +20,13 @@ export function createLiveBixi({ city, report = () => {}, scale = 1, read = read
   }
   async function poll() {
     const current = request = new AbortController();
-    const next = await read({ signal:current.signal });
+    let next;
+    try { next = await read({ signal:current.signal }); }
+    catch { next = offline; }
     if (request !== current) return;
     request = null;
     data = next;
-    city.bixi.replace(data.stations);
+    city.bixi.replace(data.stations, player);
     refresh = 60; scan = 0;
     summary();
   }
@@ -37,10 +41,11 @@ export function createLiveBixi({ city, report = () => {}, scale = 1, read = read
       request?.abort();
       request = null;
       data = offline;
-      city.bixi.replace(data.stations);
+      city.bixi.replace(data.stations, player);
       announce('Off', 'off');
     },
     update(car, dt) {
+      player = car;
       if (!on) return;
       refresh -= dt;
       if (refresh <= 0 && !request) void poll();
