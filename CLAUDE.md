@@ -2,7 +2,7 @@
 
 ## Git workflow
 
-Before editing files, create your own Git worktree with a new branch based on `main`.
+Before editing files, create your own Git worktree with a new branch based on freshly fetched `origin/main`.
 Make all changes and commits in that worktree. Leave the main checkout and other agents’ worktrees untouched.
 Open a pull request from your branch targeting `main`.
 
@@ -23,14 +23,14 @@ Follow [the topography checklist](CONTRIBUTING.md#include-the-topography-of-ever
 
 ## "Model the building at this address"
 
-1. `npm install`, then `npm run new -- "the address or name" --name "Its name" --author their-github-name`. Read what it says: outline, height, which street it faces.
-   If the front is wrong, delete the new folder and run it again with `--front north|east|south|west`.
+1. [Check for overlap](CONTRIBUTING.md#find-and-claim-a-place), run `npm ci` and try the query with `--dry` first. Then run `npm run new -- "the address or name" --name "Its name" --author their-github-name`. Read what it says: outline, height, which street it faces.
+   If the front is wrong, move your starter folder outside the checkout and run it again with `--front north|east|south|west`.
 2. Use the street-level references above to match the roofline, storeys, materials, window spacing, entrances and grade.
-3. Fill in `address` and `sources` in `building.json`. Leave `x`, `z`, `turn`, `height` and `outlines` alone: they are measured.
+3. Fill in `address`, `author` and `sources` in `building.json`. Leave `x`, `z`, `turn`, `height`, `outlines` and any `footprint` ID alone: they are measured.
 4. Write `model.js` with the tools in [docs/drawing.md](docs/drawing.md). [Maison Saint-Gabriel](buildings/maison-saint-gabriel/model.js) is a good example. Build walls from
    `outline`, so that what you see is what cars hit.
-5. `npm run check the-folder` until it passes.
-6. Look at it. Run `npm run dev` and take pictures of `/preview.html?building=the-folder`, from above and with "From the street". The check can't see
+5. Run `npm run check the-folder` until it passes. [Refresh the inventory and close the claim](CONTRIBUTING.md#checks-and-a-pull-request) in the playable model PR.
+6. Look at it. Run `npm run dev` and take pictures of `/preview.html?building=the-folder`, from above and with **Street**. Use **Before** and **Drive there** to check the replacement and collisions. The check can't see
    faces that flicker because they share a plane, windows floating off the wall, or a roof inside out. Compare each frontage from the same viewpoint as its real reference. Include the comparison in the pull request.
 7. Show the person a picture before opening a pull request.
 

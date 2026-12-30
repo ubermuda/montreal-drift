@@ -41,19 +41,18 @@ Use **Pick on map** for any point on the island. Drag to pan, scroll or pinch to
 
 Locally, run `npm run dev` and open `/compendium`. Search by place, business, BIXI station or contributor. The business filter covers storefronts, workshops, offices, commercial and industrial sites. Check whether a site is in the game and which details have been confirmed or estimated. Each entry links its sources and credits contributors by role. The inventory covers part of Montréal and includes research leads and individual station entrances. Old registry links still open the same entries. BIXI uses a packaged snapshot until you choose **Check live availability** on a station. That action contacts BIXI and leaves the local inventory unchanged.
 
-You need [Node](https://nodejs.org) 22 or newer. There is no big download: the map comes in as you look at it.
+[Start with the contributor guide](CONTRIBUTING.md). It covers forks, claims, street blocks and submissions. With [Node](https://nodejs.org) 24 (minimum 22.12), try this from the repository root.
 
-```
-npm install
-npm run new -- "Bain Schubert" --name "Bain Schubert"
+```sh
+npm ci
+npm run new -- "Bain Schubert" --dry
 npm run dev
 ```
 
-The second command finds the building on the map and makes a folder with its measured outline and height. The page it names
-shows your model in its real street and changes as you save. Before drawing, [review every requested frontage](CONTRIBUTING.md#review-every-requested-frontage) in real street-level photos. Include the [full site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, ramps and changes in street level.
+The dry run checks the footprint without creating a model. Open `/preview.html?building=cathedrale-christ-church` at the printed server URL to try an existing model.
+Before drawing, [review every requested frontage](CONTRIBUTING.md#review-every-requested-frontage) in real street-level photos. Include the [full site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, ramps and changes in street level.
 
-You don't have to write the model yourself. Open this folder in Claude Code or another coding assistant and say
-"model the building at 2146 place Dublin". [AGENTS.md](AGENTS.md) tells it how.
+If you use a coding assistant, give it [AGENTS.md](AGENTS.md), the claimed address or footprint ID and your references.
 
 ## Browse the models
 
