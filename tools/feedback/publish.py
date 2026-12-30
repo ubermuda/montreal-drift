@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
 REPO = 'ubermuda/montreal-drift'
 BRANCH = 'feedback-images'
@@ -24,6 +25,10 @@ def request(host, path, token, method, data=None, *, missing=False):
                      headers={'Authorization': 'Bearer ' + token, 'User-Agent': 'Montreal-Drift-Feedback',
                               'Content-Type': 'application/json', 'Accept': 'application/json'})
         response = conn.getresponse()
+        # The older deployed outbox rejects unknown actions. Leave the
+        # optional image queue alone until the matching backend is active.
+        if response.status == 400 and data == {'action': 'claimImage'}:
+            return None
         if response.status == 204 or (missing and response.status == 404):
             return None
         if response.status not in (200, 201):
@@ -83,15 +88,15 @@ def put_image(github, digest, image):
     verify_image(github('GET', contents), path, image)
 
 
-def previous_issues(github):
+def previous_issues(github, login='github-actions[bot]'):
     # A timed-out create or lost acknowledgement can leave a published issue.
     # Read all states directly, avoiding the search index and user-authored copies.
     known = {}
     page = 1
     while True:
-        rows = github('GET', '/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100&page=' + str(page))
+        rows = github('GET', f'/issues?state=all&creator={quote(login)}&per_page=100&page={page}')
         for issue in rows:
-            if 'pull_request' in issue or issue['user']['login'] != 'github-actions[bot]':
+            if 'pull_request' in issue or issue['user']['login'] != login:
                 continue
             match = re.search(r'<!-- mtl-feedback: (' + UUID + r') -->\Z', issue.get('body') or '')
             if match:
@@ -101,33 +106,73 @@ def previous_issues(github):
         page += 1
 
 
+def validate_claim(report):
+    key = report['id']
+    lease = report['lease']
+    body, title = report['body'], report['title']
+    if (report.get('publicConsent') is not True or not re.fullmatch(UUID, key)
+            or not re.fullmatch(UUID, lease) or not 0 < len(title.encode('utf-16-le')) <= 280
+            or len(body.encode()) > 49152 or not body.endswith('<!-- mtl-feedback: ' + key + ' -->')):
+        raise ValueError('Unapproved report')
+    return {'id': key, 'lease': lease}
+
+
+def attach(report, github):
+    digest, screenshot = report['imageDigest'], report['screenshot']
+    body = report['body']
+    if screenshot is not None or digest is not None:
+        if (not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest)
+                or f'https://raw.githubusercontent.com/{REPO}/{BRANCH}/{digest}.jpg' not in body):
+            raise ValueError('Unexpected screenshot reference')
+        image = decode(screenshot, digest)
+        if image is None:
+            return False
+        put_image(github, digest, image)
+    return True
+
+
+def publish_images(outbox, github):
+    # A signed claim only grants permission to publish its screenshot. Even a
+    # lost response from the user's issue POST must never cause a bot issue.
+    for _ in range(10):
+        report = outbox({'action': 'claimImage'})
+        if report is None:
+            return
+        receipt = validate_claim(report)
+        login, number = report['githubLogin'], report['issue']
+        if (report.get('imageOnly') is not True or not re.fullmatch('[a-zA-Z0-9-]{1,39}', login)
+                or type(number) is not int or number < 0 or not report['screenshot']):
+            raise ValueError('Invalid image claim')
+        if not number:
+            number = previous_issues(github, login).get(receipt['id'])
+            if not number:
+                continue  # Lease expiry permits later reconciliation, never another POST.
+        issue = github('GET', f'/issues/{number}', missing=True)
+        if (not issue or 'pull_request' in issue or issue['user']['login'] != login
+                or issue.get('body') != report['body']):
+            continue
+        if attach(report, github):
+            outbox({'action': 'ack', **receipt, 'issue': number})
+        else:
+            outbox({'action': 'reject', **receipt})
+
+
 def publish(outbox, github):
     known = None
     for _ in range(10):
         report = outbox({'action': 'claim'})
         if report is None:
             return
-        key = report['id']
-        lease = report['lease']
-        body, title = report['body'], report['title']
-        digest, screenshot = report['imageDigest'], report['screenshot']
-        if (report.get('publicConsent') is not True or not re.fullmatch(UUID, key)
-                or not re.fullmatch(UUID, lease) or not 0 < len(title.encode('utf-16-le')) <= 280
-                or len(body.encode()) > 49152 or not body.endswith('<!-- mtl-feedback: ' + key + ' -->')):
-            raise ValueError('Unapproved report')
-        receipt = {'id': key, 'lease': lease}
+        if any(field in report for field in ('githubLogin', 'issue', 'imageOnly')):
+            raise ValueError('Signed report in anonymous queue')
+        receipt = validate_claim(report)
+        key, title, body = receipt['id'], report['title'], report['body']
         if known is None:
             known = previous_issues(github)
         if key not in known:
-            if screenshot is not None or digest is not None:
-                if (not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest)
-                        or f'https://raw.githubusercontent.com/{REPO}/{BRANCH}/{digest}.jpg' not in body):
-                    raise ValueError('Unexpected screenshot reference')
-                image = decode(screenshot, digest)
-                if image is None:
-                    outbox({'action': 'reject', **receipt})
-                    continue
-                put_image(github, digest, image)
+            if not attach(report, github):
+                outbox({'action': 'reject', **receipt})
+                continue
             number = github('POST', '/issues', {'title': title, 'body': body})['number']
             if type(number) is not int or number < 1:
                 raise RuntimeError('Missing issue number')
@@ -151,6 +196,7 @@ def main():
 
     try:
         publish(outbox, github)
+        publish_images(outbox, github)
     except Exception:
         # Never print exception details, report text, leases or image bytes in CI.
         sys.exit('Publishing stopped. The next run will reconcile any unacknowledged issue.')

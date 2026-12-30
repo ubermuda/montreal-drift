@@ -134,6 +134,54 @@ class Publisher(unittest.TestCase):
         self.assertEqual(calls[8], ('GET', '/issues/27'))
         self.assertEqual(outbox.call_args_list[1].args[0]['issue'], 27)
 
+    def test_legacy_backend_cannot_trigger_signed_publication(self):
+        with patch.object(worker, 'HTTPSConnection') as conn:
+            conn.return_value.getresponse.return_value.status = 400
+            self.assertIsNone(worker.request('mock', '/outbox', 'fake', 'POST', {'action': 'claimImage'}))
+            with self.assertRaises(RuntimeError):
+                worker.request('mock', '/outbox', 'fake', 'POST', {'action': 'ack'})
+
+    def test_signed_images_never_enter_the_bot_creation_path(self):
+        report = dict(with_image(jpeg()), githubLogin='Player', issue=42, imageOnly=True)
+        gh = Mock()
+        with self.assertRaises(ValueError):
+            worker.publish(Mock(return_value=report), gh)
+        gh.assert_not_called()
+        with self.assertRaises(ValueError):
+            worker.publish_images(Mock(return_value={**report, 'imageOnly': False}), gh)
+        gh.assert_not_called()
+
+    def test_signed_images_require_exact_issue_and_recover_an_uncertain_number(self):
+        for number in (0, 42):
+            item = dict(with_image(jpeg()), githubLogin='Player', issue=number, imageOnly=True)
+            saved = dict(number=42, user={'login': 'Player'}, body=item['body'])
+            outbox = Mock(side_effect=[item, None, None])
+            github = Mock(side_effect=[saved] if number else [[saved], saved])
+            with patch.object(worker, 'put_image') as put:
+                worker.publish_images(outbox, github)
+                put.assert_called_once()
+                self.assertEqual(put.call_args.args[1], item['imageDigest'])
+            github.assert_called_with('GET', '/issues/42', missing=True)
+            self.assertTrue(all(call.args[0] == 'GET' for call in github.call_args_list))
+            self.assertEqual(outbox.call_args_list[0].args[0], {'action': 'claimImage'})
+            self.assertEqual(outbox.call_args_list[1].args[0],
+                             dict(action='ack', id=item['id'], lease=item['lease'], issue=42))
+
+    def test_missing_edited_or_unrelated_issues_do_not_release_screenshots(self):
+        item = dict(with_image(jpeg()), githubLogin='Player', issue=42, imageOnly=True)
+        saved = dict(number=42, user={'login': 'Player'}, body=item['body'])
+        for existing in [None, {**saved, 'pull_request': {}}, {**saved, 'body': 'edited'},
+                         {**saved, 'user': {'login': 'somebody'}}]:
+            outbox = Mock(side_effect=[item, None])
+            github = Mock(return_value=existing)
+            worker.publish_images(outbox, github)
+            github.assert_called_once_with('GET', '/issues/42', missing=True)
+            self.assertEqual(outbox.call_args_list[1].args[0], {'action': 'claimImage'})
+        github = Mock(return_value=[])
+        worker.publish_images(Mock(side_effect=[{**item, 'issue': 0}, None]), github)
+        self.assertEqual(github.call_count, 1)
+        self.assertEqual(github.call_args.args[0], 'GET')
+
     def test_append_without_force_and_reuse_an_existing_image(self):
         head = {'object': {'sha': 'old'}}
         parent = {'tree': {'sha': 'existing-tree'}}
