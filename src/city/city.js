@@ -132,6 +132,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     const began = performance.now(); const tile = readTile(buffer); const group = new THREE.Group(); group.position.set(info.x, 0, info.z);
     const geo = new THREE.BufferGeometry();
     applyFurniture(tile, info, furniture);
+    railway.reserve(tile, info, bridge.onDeck);
     park.apply(tile, info);
     sports.reserve(tile, info);
     parking(tile, info.x, info.z); // one ordered list for the instances and collision bodies

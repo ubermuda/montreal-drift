@@ -74,3 +74,20 @@ test('a bend keeps continuous shoulders with no extra area at the joint', () => 
   const { area } = tile(createRailway([bent],10,material),3);
   assert.ok(Math.abs(area-(4+Math.sqrt(10))*3.98)<.0001);
 });
+
+test('long spans stay on the ground across distant tiles and clear only generated obstacles', async () => {
+  const { PROP } = await import('../src/city/format.js');
+  const rails = createRailway([{ ...track,points:[[-830,5],[830,5]] }],10,material);
+  assert.ok(tile(rails,2,705));
+  const props = [
+    { type:PROP.CAR,x:0,z:1 },
+    { type:PROP.CONIFER,x:0,z:0 },
+    { type:PROP.CAR,x:0,z:4 },
+    { type:PROP.BARE_TREE,x:0,z:0,tree:{} },
+    { type:PROP.LAMP,x:0,z:0 },
+    { type:PROP.CAR,x:3,z:0 },
+  ];
+  const t = { props };
+  rails.reserve(t,{x:5,z:5},x=>x===8);
+  assert.deepEqual(t.props,props.slice(2));
+});

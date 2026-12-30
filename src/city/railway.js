@@ -1,7 +1,8 @@
 // Surface tracks in unscaled city metres. The tile owns the geometry, and
 // every tile shares one repeating material. No train or collision simulation.
 import * as THREE from 'three';
-import { UNIT } from './format.js';
+import { surfaceTrack } from './rail-presence.js';
+import { PROP, UNIT } from './format.js';
 import { railMaterial } from './railway-material.js';
 
 const HALF = 1.8; // estimated ballast shoulder
@@ -22,7 +23,7 @@ function* spans(points,size) {
 function indexTracks(rows, size) {
   const tiles = new Map();
   for (const row of rows) {
-    if (row.bridge || row.tunnel || Number(row.layer ?? 0) !== 0) continue;
+    if (!surfaceTrack(row)) continue;
     let previous, distance = 0;
     for (const [x,z,u,v] of spans(row.points,size)) {
       const length = Math.hypot(u-x,v-z);
@@ -119,6 +120,22 @@ function geometry(edges,info,data,faces) {
 export function createRailway(rows,size,material=railMaterial()) {
   const candidates = indexTracks(rows,size);
   return {
+    // Keep the original props and their collision bodies in sync. Only
+    // clear generated trees and parked cars at the level of the tracks.
+    reserve(tile,info,onDeck) {
+      const edges = candidates(info);
+      if (!edges) return;
+      tile.props = tile.props.filter(p => {
+        if (p.tree || (p.type!==PROP.CAR && p.type>PROP.LIT_TREE)) return true;
+        const x=info.x+p.x, z=info.z+p.z;
+        const radius = p.type===PROP.CAR ? 3 : 2;
+        return !edges.some(e => {
+          const u=x-e.x, v=z-e.z;
+          const along=Math.max(0,Math.min(e.length,u*e.dx+v*e.dz));
+          return (u-along*e.dx)**2+(v-along*e.dz)**2<radius*radius;
+        }) || onDeck(x,z);
+      });
+    },
     setSeason(state) { material.setSnow(state.snowCover>=.5); },
     add(group,info,data,faces) {
       const edges = candidates(info);
