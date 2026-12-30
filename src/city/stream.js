@@ -60,7 +60,15 @@ export function streamRoads(traffic, url, names = [], scale = 1) {
   const cells = new Map(names.map((name) => { const [i, j] = name.split('_').map(Number); return [name, { name, x: (i + 0.5) * 1000 * scale, z: -(j + 0.5) * 1000 * scale }]; }));
   return createStream({
     cells, size: 1000 * scale, fetch: 2200, near: 1700, far: 2800,
-    load: async ({ name }, signal) => { const r = await window.fetch(`${url}roads/${name}.json`, { signal }); return r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : null; },
+    load: async ({ name }, signal) => {
+      const r = await fetch(`${url}roads/${name}.json`, { signal });
+      // Only a missing file should remove a square from the map. Reject temporary errors and offline fallback pages.
+      if (r.status === 404 || r.status === 410) return null;
+      if (!r.ok || !r.headers.get('content-type')?.includes('json')) throw new Error(`roads/${name}.json: ${r.status}`);
+      const part = await r.json();
+      if (!part?.roads || !part.junctions) throw new Error(`Invalid road square: ${name}`);
+      return part;
+    },
     build: ({ name }, data) => { traffic.add(name, data); return name; }, drop: (name) => traffic.drop(name),
   });
 }
