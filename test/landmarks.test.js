@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LANDMARKS } from '../src/city/landmarks.js';
+import { Scene, Group, Fog, ShaderLib } from 'three';
+import { LANDMARKS, createLandmarks } from '../src/city/landmarks.js';
 
 const { landmarks } = JSON.parse(readFileSync('public/city/map.json'));
 
@@ -19,4 +20,58 @@ test('every landmark in the map has a model of a sensible size and weight', () =
     if (l.model === 'clock' || l.model === 'villemarie') continue; const reach = (k, side) => Math[side < 0 ? 'min' : 'max'](...[l.ring, ...(l.blocks ?? []).filter((b) => b[0] < 2).map((b) => b[2])].flat().map((p) => p[k])) * side;
     for (let i = 0; i < position.count; i++) if (position.getY(i) < 2) for (const [v, k] of [[position.getX(i), 0], [position.getZ(i), 1]]) for (const side of [1, -1]) assert.ok(v * side < reach(k, side) + 0.6, `${l.model} sticks out: ${v}`);
   }
+});
+
+test('Place Ville Marie hands off to a grounded shaft before its tile disappears', () => {
+  const site = landmarks.find(l => l.model === 'villemarie');
+  const scene = new Scene(), root = new Group();
+  scene.add(root);
+  scene.fog = new Fog(0x7d4a8e, 50, 480);
+  const show = createLandmarks(root, [site], 2, () => 33);
+  const tower = root.getObjectByName('villemarie');
+  const shaft = tower.getObjectByName('villemarie-shaft');
+  const beam = tower.children.find(c => c.material.isShaderMaterial);
+  const at = d => show(site.x*2+d, site.z*2, 480, 8, 7000);
+  assert.equal(shaft.visible, false, 'gallery keeps its own studio mesh');
+  at(80);
+  assert.equal(shaft.visible, false, 'mapped tile walls at street level');
+  at(360);
+  assert.ok(shaft.visible && shaft.material.opacity > 0 && shaft.material.opacity < 1);
+  at(480);
+  assert.equal(shaft.material.opacity, 1);
+  assert.equal(tower.position.y, 33);
+  shaft.geometry.computeBoundingBox();
+  const box = shaft.geometry.boundingBox;
+  assert.ok(box.min.y <= 0 && box.max.y >= 187 && box.max.y < beam.position.y);
+  assert.ok(shaft.geometry.attributes.position.count / 3 < 100);
+  at(1500);
+  assert.ok(shaft.visible && beam.visible && tower.visible);
+  assert.equal(beam.rotation.y, -2);
+  at(6300);
+  assert.ok(shaft.visible && !beam.visible, 'beam fades out first');
+  at(7000);
+  assert.ok(!tower.visible && !beam.visible && !shaft.visible);
+  scene.fog.far = 182;
+  at(300);
+  assert.ok(!tower.visible && !beam.visible, 'dense weather hides the beacon');
+});
+
+test('major silhouettes retain façades in haze while smaller landmarks stay local', () => {
+  const root = new Group();
+  const models = ['olympictower', 'stadium', 'cross', 'gauchetiere', 'ring'];
+  const sites = landmarks.filter(l => models.includes(l.model)).map(l => ({...l,x:0,z:0}));
+  const show = createLandmarks(root, sites);
+  show(3000, 0, 480, 1, 3500);
+  for (const name of models) assert.equal(root.getObjectByName(name).visible, name !== 'ring', name);
+  const tower = root.getObjectByName('gauchetiere');
+  const shader = { ...ShaderLib.lambert, uniforms: {} };
+  tower.material.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /facade\(diffuseColor/);
+  assert.match(shader.fragmentShader, /skylineRange/);
+  assert.equal(shader.uniforms.skylineRange.value, 3500);
+  show(4500, 0, 480, 1, 8000);
+  assert.ok(tower.visible);
+  assert.equal(shader.uniforms.skylineRange.value, 8000);
+  show(8100, 0, 480, 1, 8000);
+  assert.ok(root.children.every(mesh => !mesh.visible));
 });
