@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { createCar, copyCar, step, keepInside, STEP } from './physics.js';
+import { createCar, copyCar, roadKmh, step, keepInside, STEP } from './physics.js';
+import { chaseView } from './chase.js';
 import { createLoop } from './loop.js';
 import { defaults } from './params.js';
 import { createInput } from './input.js';
@@ -110,14 +111,15 @@ function draw(alpha, dt, time) {
   spray.update(dt); spray.mat.uniforms.h.value = (renderer.domElement.height * 0.5) / Math.tan((params.camFov * Math.PI) / 360);
 
   // Chase camera.
-  const dist = params.camDist + params.camPull * Math.min(1.8, Math.abs(now.speed) / 100);
-  camera.position.set(now.x + Math.sin(now.camYaw) * dist, params.camHeight, now.z + Math.cos(now.camYaw) * dist);
+  const kmh = roadKmh(now, params.worldScale);
+  const { dist, height: eyeHeight } = chaseView(params, now.speed, kmh);
+  camera.position.set(now.x + Math.sin(now.camYaw) * dist, eyeHeight, now.z + Math.cos(now.camYaw) * dist);
   camera.rotation.set(-0.06, now.camYaw, 0, 'YXZ');
   if (camera.fov !== params.camFov) { camera.fov = params.camFov; camera.updateProjectionMatrix(); }
   updateWorld(time, camera, now, renderer.getPixelRatio());
   renderer.render(scene, camera);
 
-  $('speed').textContent = Math.round(Math.abs(now.speed));
+  $('speed').textContent = Math.round(kmh);
   $('slide').textContent = `${Math.round(Math.abs(((yaw - now.travel) * 180) / Math.PI))}°`;
   $('turn').textContent = `${Math.round(Math.abs((now.yawRate * 180) / Math.PI))}°/s`;
 }

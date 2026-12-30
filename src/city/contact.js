@@ -1,5 +1,5 @@
 // Player suspension and flight. The horizontal arcade model still owns the tyres.
-import { step } from '../physics.js';
+import { groundSpeed, step } from '../physics.js';
 import { gradeForce, travelGrade } from './elevation.js';
 import { GRAVITY, reboundSpeed } from './gravity.js';
 
@@ -104,8 +104,7 @@ function land(car, old, height, dt, worldScale, stable) {
 // Call AFTER wall resolution and bridge.follow, on the selected road only.
 export function contact(car, old, height, dt, worldScale = 1) {
   const dx = car.x-old.x, dz = car.z-old.z, distance = Math.hypot(dx,dz);
-  const velocity = car.speed / 3.6 * worldScale;
-  const speed = Math.hypot(car.pushX - velocity*Math.sin(car.travel), car.pushZ - velocity*Math.cos(car.travel));
+  const speed = groundSpeed(car, worldScale);
   const corrected = distance > speed*dt + .025;
   let floor = height(car.x, car.z);
   const vy = old.vy, y = old.elevation + (vy - .5*GRAVITY*dt)*dt;

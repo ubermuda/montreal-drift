@@ -1,0 +1,133 @@
+import { applyVolume, createPlayer, formats } from './radio-player.js';
+import template from './radio.html?raw';
+import './radio.css';
+
+export function createRadio(params, panel) {
+  document.body.insertAdjacentHTML('beforeend', template);
+  const el = key => document.getElementById('radio-' + key);
+  const dialog = document.getElementById('radio');
+  const trigger = el('open'), stations = el('stations'), tracks = el('tracks');
+  const files = el('files'), volume = el('volume'), progress = dialog.querySelector('progress');
+  const alert = dialog.querySelector('[role=alert]');
+  const audio = new Audio();
+  const player = createPlayer(audio, render);
+  let previous, level, muted = false, audible = params.radioVolume || 60;
+
+  function syncVolume(force = false) {
+    if (!force && level === params.radioVolume) return;
+    level = params.radioVolume;
+    if (level) audible = level;
+    applyVolume(audio, level, muted);
+    volume.value = level;
+    dialog.querySelector('output').textContent = level + '%';
+    el('mute').textContent = audio.muted ? 'Unmute' : 'Mute';
+  }
+  function setVolume(value) {
+    params.radioVolume = value;
+    panel.refresh('radioVolume');
+    syncVolume(true);
+  }
+  volume.oninput = () => {
+    muted = false;
+    setVolume(volume.valueAsNumber);
+  };
+  el('mute').onclick = () => {
+    muted = !audio.muted;
+    if (!level) setVolume(audible);
+    else syncVolume(true);
+  };
+  syncVolume();
+
+  function addStation(show) {
+    el('player').hidden = show;
+    el('add').hidden = !show;
+    el('cancel').hidden = !player.station;
+    alert.textContent = show ? '' : player.error;
+  }
+
+  function render() {
+    const { station, track, playing, shuffle, error } = player;
+    if (previous !== station) {
+      previous = station;
+      stations.replaceChildren(...player.stations.map(s => new Option(s.name)));
+      stations.selectedIndex = player.stations.indexOf(station);
+      tracks.replaceChildren(...(station?.files || []).map(f => new Option(f.name)));
+      addStation(!station);
+    }
+    const label = trigger.querySelector('span');
+    label.textContent = error ? 'Track error' : playing ? track.name : 'Radio';
+    trigger.title = track ? station.name + ' · ' + track.name : 'Radio (J)';
+    trigger.classList.toggle('playing', playing);
+    alert.textContent = error;
+    if (!station) return;
+    tracks.selectedIndex = station.files.indexOf(track);
+    el('state').textContent = (playing ? 'NOW PLAYING' : 'PAUSED') + ' · ' +
+      (tracks.selectedIndex + 1) + ' / ' + station.files.length;
+    el('title-track').textContent = track.name;
+    el('play').textContent = playing ? 'Pause' : 'Play';
+    el('mix').setAttribute('aria-pressed', shuffle);
+    audio.ontimeupdate();
+  }
+
+  audio.ontimeupdate = () => {
+    progress.value = audio.duration ? audio.currentTime / audio.duration : 0;
+  };
+  files.accept = formats;
+  files.onchange = () => {
+    if (!files.files.length) return;
+    if (player.add(el('name').value, files.files)) {
+      el('name').value = '';
+      el('play').focus();
+    } else alert.textContent = 'Choose audio files such as MP3, WAV or M4A.';
+    files.value = '';
+  };
+  el('pick').onclick = () => files.click();
+  el('new').onclick = () => { addStation(true); el('name').focus(); };
+  el('cancel').onclick = () => { addStation(false); stations.focus(); };
+  el('remove').onclick = () => {
+    player.remove();
+    (player.station ? stations : el('name')).focus();
+  };
+  stations.onchange = () => player.select(stations.selectedIndex);
+  tracks.onchange = () => player.choose(tracks.selectedIndex);
+  el('prev').onclick = () => player.step(-1);
+  el('next').onclick = () => player.step(1);
+  el('play').onclick = player.toggle;
+  el('mix').onclick = player.mix;
+  addStation(true);
+
+  trigger.onclick = () => dialog.showModal();
+  trigger.onkeydown = event => {
+    if (event.code === 'Space' || event.code === 'Enter') event.stopPropagation();
+  };
+  el('close').onclick = () => dialog.close();
+  dialog.onclose = () => {
+    trigger.blur();
+    addStation(!player.station);
+  };
+  dialog.onclick = event => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+  };
+  function shortcut(event) {
+    if (event.repeat || event.isComposing || event.metaKey || event.altKey || event.ctrlKey ||
+      event.target.isContentEditable || event.target.closest?.('input:not([type=range]),textarea,#panel,#gps-find,dialog:not(#radio)')) return;
+    switch (event.code) {
+      case 'KeyJ': if (dialog.open) dialog.close(); else dialog.showModal(); break;
+      case 'KeyK': player.toggle(); break;
+      case 'BracketLeft': player.step(-1); break;
+      case 'BracketRight': player.step(1); break;
+      default: return;
+    }
+    event.preventDefault();
+  }
+  // Keep keyup bubbling so held driving keys released in the dialog don't stick.
+  dialog.onkeydown = event => { event.stopPropagation(); shortcut(event); };
+  window.addEventListener('keydown', shortcut);
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) player.pause();
+    else player.dispose();
+  });
+  return { syncVolume, get open() { return dialog.open; } };
+}

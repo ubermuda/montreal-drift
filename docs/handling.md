@@ -61,6 +61,8 @@ camera lag. If cornering feels late, lower "Camera lag" first.
 The wide view is what makes speed feel right. At 60° with the camera further back the car looked the same
 size, but the road moved past 1.8 times slower.
 
+Camera → Closer at speed eases the view up to 1.15 m forward and 0.5 m lower between 20 and 110 km/h. This makes the road edges pass faster on screen without changing the lens or the engine. Set it to zero for the original view. The effect tapers off for cameras already close to the car or the ground.
+
 ## Vehicle handling in the city
 
 Use `vehicleStats(name, params)` in `src/city/vehicle-stats.js` with a stable
@@ -97,7 +99,11 @@ In Chromium the car lifted near z = −950 m after 7.53 s at 85.3 km/h. It spent
 ![Flying over the Mount Royal slope](gravity/jump.jpg)
 ![Back on the slope](gravity/landing.jpg)
 
-The player uses a 120 Hz step. Gravity is 9.81 m/s² downwards. The selected bridge or terrain sampler supplies world metres, with the map scale already applied. The speedometer reads horizontal km/h. The Ground covered setting converts that speed into world travel. A signed grade g contributes −9.81 g / (1 + g²) m/s² in the horizontal travel direction. At low speed on grades over 1.8%, idle downhill motion uses reduced rolling resistance. The handbrake holds a stopped car. The flat handling lot keeps its previous controls.
+The player uses a 120 Hz step. Gravity is 9.81 m/s² downwards. The selected bridge or terrain sampler supplies world metres, with the map scale already applied. The speedometer shows horizontal travel in map km/h. Ground covered multiplies engine speed before any sideways collision velocity is added. The readout uses the length of that combined velocity, so it includes reverse and slides but ignores vertical flight, crash separation and teleport jumps. The optional `?scale=1.5` stretches 100 GPS metres into 150 world metres. At that scale, 90 km/h of engine speed with default tuning reads 60 km/h on the map.
+
+At default scale, 90 km/h covers 100 m in four seconds. Frames up to 250 ms run all the physics ticks due. Longer stalls are capped at 30 ticks per frame, so sustained rendering below 4 fps can still slow the simulation. GPS typing and loading pauses do not count as driving time.
+
+A signed grade g contributes −9.81 g / (1 + g²) m/s² in the horizontal travel direction. At low speed on grades over 1.8%, idle downhill motion uses reduced rolling resistance. The handbrake holds a stopped car. The flat handling lot keeps its previous controls.
 
 The model estimates the incoming tangent over the two halves of a 2.6 m wheelbase. Both must agree on slope direction. A fast crest releases the car when downward separation exceeds 1.6 m/s and projected clearance exceeds 12 cm after 120 ms. Sudden drops can release it immediately. These suspension thresholds, the vertical speed limit of 25 m/s and visual body compression up to 10.5 cm are gameplay estimates. This is a single wheel-plane model. Individual wheels do not have independent springs.
 

@@ -20,6 +20,19 @@ export const createCar = () => ({
   pushX: 0, pushZ: 0, spin: 0, // what a crash adds; step() ignores them, see city/solid.js
 });
 
+// Horizontal world metres per second, including momentum across the tyres.
+// Vertical flight and collision position corrections do not move the road past us.
+export function groundSpeed(car, worldScale) {
+  const rolling = car.speed / 3.6 * worldScale;
+  if (!car.pushX && !car.pushZ) return Math.abs(rolling);
+  return Math.hypot(car.pushX - rolling * Math.sin(car.travel), car.pushZ - rolling * Math.cos(car.travel));
+}
+
+// GPS and street distances use the original map metres, even in a stretched city.
+export function roadKmh(car, worldScale, mapScale = 1) {
+  return groundSpeed(car, worldScale) * 3.6 / mapScale;
+}
+
 export const copyCar = (to, from) => Object.assign(to, from);
 
 const ease = (from, to, time, dt) => to + (from - to) * Math.exp(-dt / Math.max(time, 1e-4));
