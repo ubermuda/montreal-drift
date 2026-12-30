@@ -2,6 +2,10 @@ import { createTouchControls } from './touch.js';
 import './touch.css';
 import { createMobileHud } from './mobile-hud.js';
 import './mobile-hud.css';
+import { bindDriveMenu } from './drive-menu.js';
+import './drive-menu.css';
+import { bindFullscreen } from './fullscreen.js';
+import './fullscreen.css';
 import { t as tr, onLanguageChange } from '../i18n.js';
 // The city page. The car, its controls and its numbers come straight from the handling prototype.
 // Drawn at one dot per CSS pixel and enlarged without smoothing: the chunky pixels are part of the look (?dots=2 for sharp).
@@ -189,9 +193,14 @@ async function drive() {
   const gps = createGps({ resolveTeleport, teleport, cancelTeleport: jump.cancel, scene, scale, height: city.street, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
 
   const overlayOpen = () => feedback?.open || radio.open || gps.typing || jump.moving || minimap.open ||
-    !$('panel').hidden || $('guide').matches(':popover-open') || $('attribution').matches(':popover-open');
+    !$('panel').hidden || $('guide').matches(':popover-open') || $('attribution').matches(':popover-open') ||
+    $('fullscreen-help').matches(':popover-open');
   const touch = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches
     ? createTouchControls({ dismiss: welcome.dismiss, blocked: overlayOpen }) : null;
+  if (touch) {
+    bindFullscreen($('fullscreen'), $('fullscreen-help'));
+    bindDriveMenu($('drive-menu'), $('drive-nav'));
+  }
   const mobileHud = touch && createMobileHud($('view'), overlayOpen);
   startDrive(query, jump, gps);
   let controls = input.read();

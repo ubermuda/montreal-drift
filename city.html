@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="media-src blob: https://radio.oldforge.tech/listen/global/radio.mp3 https://radio.oldforge.tech/listen/piano/radio.mp3 https://radio.oldforge.tech/listen/dub/radio.mp3 https://radio.oldforge.tech/listen/minimal/radio.mp3">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Montréal Drift">
+<link rel="manifest" href="/drift.webmanifest">
 <title>Montréal Drift</title>
 <meta name="description" content="Parcours Montréal en auto sous la neige et aide à recréer ton quartier. Un jeu gratuit dans ton navigateur, sur écran tactile, au clavier ou à la manette.">
 <link rel="canonical" href="https://montreal-drift.pages.dev/">
@@ -51,6 +55,7 @@
     <button type="button" id="request-place" disabled></button>
   </footer>
 </aside>
+<button type="button" id="drive-menu" aria-controls="drive-nav" aria-expanded="false" aria-label="Driving tools" data-fr-aria-label="Outils de conduite"></button>
 <nav id="drive-nav" aria-label="Driving tools" data-fr-aria-label="Outils de conduite">
   <button id="controls" type="button" popovertarget="guide" aria-label="Controls and links" data-fr-aria-label="Commandes et liens">
     <span data-fr="Commandes">Controls</span>
@@ -66,8 +71,16 @@
     <button id="hud-report" type="button" aria-haspopup="dialog" aria-label="Report a bug" data-fr-aria-label="Signaler un problème" title="Report a bug" data-fr-title="Signaler un problème">
       <span data-fr="Signaler un problème">Report a bug</span>
     </button>
+    <button type="button" id="fullscreen" hidden></button>
   </div>
 </nav>
+<aside id="fullscreen-help" popover aria-labelledby="fullscreen-heading">
+  <header>
+    <strong id="fullscreen-heading" data-fr="Plein écran">Fullscreen</strong>
+    <button type="button" popovertarget="fullscreen-help" popovertargetaction="hide" aria-label="Close" data-fr-aria-label="Fermer"></button>
+  </header>
+  <p role="status"></p>
+</aside>
 <aside id="guide" popover aria-label="Controls and links" data-fr-aria-label="Commandes et liens">
   <header><strong>Montréal Drift</strong><button type="button" id="guide-language"></button><button type="button" popovertarget="guide" popovertargetaction="hide" aria-label="Close controls" data-fr-aria-label="Fermer les commandes"></button></header>
   <button type="button" id="tilt" aria-describedby="touch-status"></button>
