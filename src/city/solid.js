@@ -9,6 +9,7 @@
 // which the tyres wear off within a moment. Away from any contact they are exactly 0 and the
 // car drives exactly as physics.js says.
 import { GRAVITY } from './gravity.js';
+import { GROUNDED, contact, slideDownhill, support } from './npc-gravity.js';
 import { advanceDebris, debrisSurface, restingAngle } from './debris.js';
 import { vehicleStats } from './vehicle-stats.js';
 import { PARKED, parkedStyle } from './civilian.js';
@@ -23,8 +24,6 @@ const DEEP = 0.6; // a corner further than this behind a wall belongs to some ot
 const REACH = 2.4; // no part of an ordinary car is further from its middle
 const HOP = 0.2; // longest move between two checks, metres
 const MAX_SPIN = 5;
-const FALL = 13; // m/s2, a little more than real: snappier
-const GROUNDED = { y: 0, vy: 0, roll: 0, rolling: 0, py: 0, proll: 0 }; // cars only leave the ground when a car on fire hits them
 const SETTLED = 60; // steps without really moving before a parked car rests
 
 /** How far a hit bounces back, and how much it drags along the surface. */
@@ -129,7 +128,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
     const v = Math.hypot(a.vx, a.vz) || 1; const dx = a.vx / v; const dz = a.vz / v; const side = (p.x - a.x) * -dz + (p.z - a.z) * dx < 0 ? -1 : 1;
     for (const turn of [1.1, -1.1, 0.3, -0.3, 1.9, -1.9, 3.1]) {
       const s = Math.sin(turn * side); const c = Math.cos(turn * side); p.dirX = dx * c - dz * s; p.dirZ = dz * c + dx * s;
-      if (![0.3, 0.65, 1].some((k) => indoors(p.x + p.dirX * g.tall * p.size * k, p.z + p.dirZ * g.tall * p.size * k))) break;
+      if (![0.3, 0.65, 1].some((k) => indoors(p.x + p.dirX * p.tall * k, p.z + p.dirZ * p.tall * k))) break;
     }
     const surface = surfaceAt(p.x,p.z);
     const push = torn ? .6 : .3;
@@ -158,7 +157,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
         p.tilt = Math.min(g.lies - .05, p.tilt + 1.2 * dt);
         continue;
       }
-      const length = g.tall * p.size;
+      const length = p.tall;
       p.rest = restingAngle(piece,p.dirX,p.dirZ,length,g.lies);
       // A uniform rod pivoting around its foot has angular acceleration 3g sin(theta) / 2L.
       p.turning += 1.5 * GRAVITY / length * Math.sin(p.tilt) * dt;
@@ -215,7 +214,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
   function toss(c, into, x, z) {
     if (into < FIRE.tosses || c.y > 0) return;
     const rx = Math.cos(me.yaw); const rz = -Math.sin(me.yaw); const side = (c.x - me.x) * rx + (c.z - me.z) * rz < 0 ? -1 : 1; const push = side * Math.min(6, 1 + into * 0.2);
-    c.vx += rx * push; c.vz += rz * push; c.vy = Math.min(7, 2.5 + into * 0.15); c.rolling = (((x - c.x) * Math.cos(c.yaw) - (z - c.z) * Math.sin(c.yaw) < 0 ? 1 : -1) * Math.PI * 2 * FALL) / (2 * c.vy);
+    c.vx += rx * push; c.vz += rz * push; c.vy = Math.min(7, 2.5 + into * 0.15); c.rolling = (((x - c.x) * Math.cos(c.yaw) - (z - c.z) * Math.sin(c.yaw) < 0 ? 1 : -1) * Math.PI * 2 * GRAVITY) / (2 * c.vy);
     c.y = 1e-3;
   }
 
@@ -284,8 +283,11 @@ export function createSolids(scale = 1, bridge, params = {}) {
     for (let i = cell(a.x - far); i <= cell(a.x + far); i++) for (let j = cell(a.z - far); j <= cell(a.z + far); j++) {
       // A copy of the list: a car pushed over the edge of its square and back would come up again and again, for ever.
       for (const b of [...(carGrid.get(key(i, j)) ?? [])]) {
-        if (b === a || (ramming && b.y > 0.8) || Math.hypot(b.x - a.x, b.z - a.z) > a.reach + b.reach) continue;
+        if (b === a || Math.hypot(b.x - a.x, b.z - a.z) > a.reach + b.reach) continue;
         if (bridge?.separated(a, b)) continue;
+        // Approximate vertical envelope. Parked meshes inherit the tile scale.
+        if (a.y - b.y > (ramming ? 0.8 : 1.45 * (b.home ? scale : 1)) ||
+            b.y - a.y > (ramming ? 0.8 : 1.45 * (a.home ? scale : 1))) continue;
         for (let k = 0; k < 4; k++) { corner(b, k, spot); post(a, b, spot.x, spot.z, ROUND, 'car'); }
         for (let k = 0; k < 4; k++) { corner(a, k, spot); post(b, a, spot.x, spot.z, ROUND, 'car'); }
       }
@@ -371,22 +373,29 @@ export function createSolids(scale = 1, bridge, params = {}) {
   function slideCars(dt) {
     // A copy of the list: cars that touch wake each other, and one woken again must wait for the next step.
     for (const c of [...awake]) {
-      c.px = c.x; c.pz = c.z; c.pyaw = c.yaw; c.py = c.y; c.proll = c.roll; c.stale = true; if (c.home) shoved.add(c);
+      c.px = c.x; c.pz = c.z; c.pyaw = c.yaw; c.stale = true; if (c.home) shoved.add(c);
+      if (c.floor === null) c.floor = support(bridge,c.deck)(c.x,c.z);
       const v = Math.hypot(c.vx, c.vz); const hops = Math.max(1, Math.ceil((v * dt) / HOP));
       for (let h = 0; h < hops; h++) {
         c.x += (c.vx * dt) / hops; c.z += (c.vz * dt) / hops; c.yaw += (c.w * dt) / hops;
         againstCity(c); againstCars(c);
       }
+      // The render deck plane extends past its edges. A loose vehicle
+      // leaving it must fall to the lower road instead of riding that plane.
+      if (c.deck && bridge?.onDeck && !bridge.onDeck(c.x/scale,c.z/scale,2)) c.deck = 0;
+      const height = support(bridge,c.deck);
+      contact(c,height,dt);
       if (c.y > 0) {
-        c.vy -= FALL * dt; c.y += c.vy * dt; c.roll += c.rolling * dt; c.still = c.jam = 0; put(carGrid, c);
-        if (c.y > 0) continue; Object.assign(c, { proll: c.proll - Math.sign(c.rolling) * Math.PI * 2, y: 0, vy: 0, roll: 0, rolling: 0 }); // the next step it slides
+        c.still = c.jam = 0; put(carGrid,c);
+        continue;
       }
+      if (bridge) slideDownhill(c,height,dt);
       const now = Math.hypot(c.vx, c.vz); const keep = now > 0 ? Math.max(0, now - 7 * c.stats.grip * surface * dt) / now : 0; c.vx *= keep; c.vz *= keep;
       c.w = Math.sign(c.w) * Math.max(0, Math.abs(c.w) - 7 * c.stats.grip * surface * dt); put(carGrid, c); knockCones(c);
       c.still = Math.hypot(c.x - c.px, c.z - c.pz) + Math.abs(c.yaw - c.pyaw) < 0.003 ? c.still + 1 : 0;
       // Wedged cars can shake against each other without getting anywhere: that counts as resting too.
       if (Math.hypot(c.x - c.jamX, c.z - c.jamZ) > 0.4) { c.jamX = c.x; c.jamZ = c.z; c.jam = 0; } else c.jam++;
-      if (settled(c)) { c.vx = c.vz = c.w = 0; awake.delete(c); }
+      if (settled(c)) { c.vx = c.vz = c.vy = c.w = 0; awake.delete(c); }
     }
   }
 
@@ -400,6 +409,7 @@ export function createSolids(scale = 1, bridge, params = {}) {
     let vx = dirX * car.speed * unit + car.pushX; let vz = dirZ * car.speed * unit + car.pushZ;
     const turn = car.spin * dt; const slide = car.slide;
     const w = car.yawRate + car.spin; const yaw = car.heading + slide + turn;
+    me.y = car.airborne ? Math.max(0,car.elevation - support(bridge,car.deck)(from.x,from.z)) : 0;
     Object.assign(me, { deck: car.deck, yaw, vx, vz, w });
     let mx = car.x - from.x + car.pushX * dt; let mz = car.z - from.z + car.pushZ * dt;
     const hops = Math.max(1, Math.ceil(Math.hypot(mx, mz) / HOP)); let x = from.x; let z = from.z; let hit = false;
@@ -447,13 +457,18 @@ export function createSolids(scale = 1, bridge, params = {}) {
           const style = parkedStyle(p.variant);
           const { hl, hw, mass, stats } = PARKED[style];
           const car = Object.assign(createBody(hl * scale, hw * scale, mass, stats), { x, z, style, yaw: p.turn - Math.PI / 2 });
-          car.home = { x, z, yaw: car.yaw }; Object.assign(car, { px: x, pz: z, pyaw: car.yaw, stale: false }); put(carGrid, car); cars.push(car); parked.push(car);
+          car.deck = bridge?.spawn?.(x,z,car.yaw);
+          car.home = { x, z, yaw: car.yaw, deck:car.deck }; Object.assign(car, { px: x, pz: z, pyaw: car.yaw, stale: false }); put(carGrid, car); cars.push(car); parked.push(car);
         } else if (p.type === PROP.CONE) {
           const surface = surfaceAt(x,z);
           const o = { home: { x, y:surface(x,z), z }, surface, size:p.scale*scale, dirX: 1, dirZ: 0, turn: p.turn, stale: false }; stand(o); put(coneGrid, o); cones.push(o); loose.push(o);
         } else if (POSTS[p.type]) {
           const [kind, radius] = POSTS[p.type]; const size = p.scale * scale; const o = { x, z, kind, type: p.type, radius: radius * size }; mine('posts', o)(cellAt(cell(x), cell(z)));
-          const g = GIVES[p.type]; if (g) { posts.set(p, Object.assign(o, upright, { size, turn: p.turn, at: g.at * p.scale, stale: false })); }
+          if (p.tree) {
+            o.tree = p.tree;
+            o.radius = 0.18 * p.tree.width * scale;
+          }
+          const g = GIVES[p.type]; if (g) { posts.set(p, Object.assign(o, upright, { size, tall:p.tree ? p.tree.height*scale : g.tall*size, turn: p.turn, at: g.at * p.scale, stale: false })); }
         }
       }
       streets.set(made, tile.streets.filter((t) => t[0]).map(([name, , width, line]) => ({ name, width: width * scale, line: line.map((v) => v * scale) })));
@@ -496,8 +511,8 @@ export function createSolids(scale = 1, bridge, params = {}) {
 
     /** Put everything back the way it was. */
     reset() {
-      for (const c of cars) if (c.x !== c.home.x || c.z !== c.home.z || c.yaw !== c.home.yaw) {
-        Object.assign(c, c.home, { vx: 0, vz: 0, w: 0, still: 0, ...GROUNDED, px: c.home.x, pz: c.home.z, pyaw: c.home.yaw, stale: true }); put(carGrid, c);
+      for (const c of cars) if (c.y || c.py || c.vy || c.rolling || awake.has(c) || c.x !== c.home.x || c.z !== c.home.z || c.yaw !== c.home.yaw) {
+        Object.assign(c, c.home, { vx: 0, vz: 0, w: 0, still: 0, jam: 0, ...GROUNDED, px: c.home.x, pz: c.home.z, pyaw: c.home.yaw, stale: true }); put(carGrid, c);
       }
       for (const o of cones) if (o.x !== o.home.x || o.z !== o.home.z || o.tilt !== 0) { stand(o); o.stale = true; put(coneGrid, o); }
       for (const p of hurt) Object.assign(p, upright, { stale: true });
@@ -522,7 +537,11 @@ export function createSolids(scale = 1, bridge, params = {}) {
     },
     indoors,
     /** Moving traffic (traffic.js) steers its own cars. join() adds one, or tells where it is now; from the first touch until it lies still, moving() is true and it slides like a parked car. */
-    join(c) { longest = Math.max(longest, c.reach); put(carGrid, c); knockCones(c); },
+    join(c, dt = 0) {
+      if (bridge) contact(c,support(bridge,c.deck),dt);
+      longest = Math.max(longest, c.reach); put(carGrid, c);
+      if (c.y < 0.9) knockCones(c);
+    },
     leave(c) { carGrid.get(c.cell)?.delete(c); c.cell = undefined; awake.delete(c); },
     shoved, // parked cars that are no longer where they were parked
     moving: (c) => awake.has(c) || flying.has(c) || swaying.has(c),

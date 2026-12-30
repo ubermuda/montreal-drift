@@ -14,14 +14,15 @@ import { createHalos, haloMaterial, poolMaterial } from './glow.js';
 import { createSurface } from './surface.js';
 import { sidewalkRuns } from './sidewalks.js';
 import { createSports } from './sports.js';
+import { createTreeModels } from './tree-models.js';
 import { applyFurniture, loadFurniture } from './furniture-tiles.js';
 import { createPark, loadPark } from './park.js';
 import { addParkAmenities } from './park-amenities-hook.js';
 import { createParking } from './parking.js';
 import parkingUrl from './parking.json?url';
 import { createSolids } from './solid.js';
+import { buildRadius, createStream } from './stream.js';
 import { dryGround } from './teleport.js';
-import { createStream } from './stream.js';
 import { createWreckage } from './wrecks.js';
 import { tumble } from './npc.js';
 import { addPlexApproach } from './plex-approaches.js';
@@ -67,11 +68,8 @@ function createShore(cells, tile, material) {
   const mesh = new THREE.Mesh(geo, material); mesh.scale.setScalar(1 / UNIT); mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
 }
 
-/** Metres around the car: where tiles are downloaded, built and dropped, if you can see this far. */
-const around = (see) => { const near = Math.max(1000, see + 300); return { fetch: Math.max(2000, near + 600), near, far: near + 400 }; };
-
 /** scale stretches the whole city, streets and buildings alike, around a car that keeps its size. */
-export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
+export async function loadCity(scene, { camera, url = '/city/', scale = 1, from = {}, onMap, params, plain = false, parkedDensity = 1 } = {}) {
   const [map, grid, clearances, profiles, finishes, network, furniture, parkData, fields] = await Promise.all([
     fetch(`${url}map.json`).then((r) => r.json()),
     fetch(gridUrl).then((r) => r.arrayBuffer()),
@@ -112,22 +110,13 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   if (!plain) addStationWalls(solids, UNIT);
   const stats = { loaded: 0, total: 0, slowest: 0 };
 
-  // All streamed tiles instance these same three tree geometries.
-  const trees = models.slice(0, 3).map(({ attributes: { color } }) => ({ color, original: color.array.slice() }));
+  const trees = createTreeModels(models, root, props, furniture);
   function setSeason(state) {
     surface.setSeason(state);
     sports.setSeason(state);
     cycles.setSeason(state);
     snowbank.visible = state.snowCover >= .5;
-    trees.forEach(({ color, original }, type) => {
-      const tint = type === 0 ? [.07, .28, .21] : state.foliage ? [.77, .23, .09] : [.19, .46, .21];
-      for (let i = 0; i < original.length; i += 3) {
-        // Only the blue-white snow faces, leaving bark and string lights alone.
-        if (original[i + 2] < .5 || original[i + 2] < original[i]) continue;
-        for (let k = 0; k < 3; k++) color.array[i + k] = original[i + k] * (state.snowCover + (1 - state.snowCover) * tint[k]);
-      }
-      color.needsUpdate = true;
-    });
+    trees.setSeason(state);
   }
   const drawWreck = createWreckage(root, props, scale, road);
   let signals = []; // traffic lights: { x, z, turn, post }, post.broken once knocked down
@@ -170,14 +159,20 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     const signs = addSigns?.(group, info, ground);
     const tracks = cycles.add(group, info, tile);
     for (const p of tile.props) if (p.type === PROP.SIGNAL) signals.push({ solid, post: posts.get(p), x: (info.x + p.x) * scale, z: (info.z + p.z) * scale, turn: p.turn });
+    trees.add(group, info, tile.props, posts, drawn, road);
     models.forEach((model, type) => {
-      const mine = tile.props.filter((p) => p.type === type); if (!mine.length) return;
+      const mine = tile.props.filter((p) => p.type === type && !p.tree); if (!mine.length) return;
       const many = new THREE.InstancedMesh(model, props, mine.length); many.receiveShadow = false; const where = { many, x: info.x, z: info.z };
       mine.forEach((p, i) => {
         const x = info.x + p.x, z = info.z + p.z;
-        place.position.set(p.x, road(x, z), p.z);
-        if (type === CAR) align(place, road, x, z, p.turn);
-        else place.rotation.set(0, p.turn, 0);
+        if (type === CAR) {
+          const height = bridge.height(parked[i].deck);
+          place.position.set(p.x, height(x*scale,z*scale)/scale, p.z);
+          align(place, height, x*scale, z*scale, p.turn);
+        } else {
+          place.position.set(p.x, road(x,z), p.z);
+          place.rotation.set(0, p.turn, 0);
+        }
         place.scale.setScalar(p.scale); place.updateMatrix(); many.setMatrixAt(i, place.matrix);
         if (type === PROP.CONE) drawn.set(loose[i], { many, i, x: info.x, z: info.z });
         const post = posts.get(p); if (post) drawn.set(post, { where, i });
@@ -204,6 +199,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     return { group, solid, info, runs, geo, own: [geo, banks, storefronts, tracks, signs, bridges, pitches, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
+    trees.drop(group);
     bixi.drop(info);
     for (const r of runs) sidewalks.delete(r);
     root.remove(group); for (const g of own) g?.dispose(); group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); // the shapes of the copies are shared, so those stay
@@ -212,6 +208,9 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   }
 
   const size = map.tileSize * scale; const nameOf = (x, z) => `${Math.floor(x / size)}_${Math.floor(-z / size)}`;
+  // Keep the whole ready square inside the build radius at every scale.
+  const minNear = Math.max(1000,buildRadius(size,size));
+  const around = (see) => { const near = Math.max(minNear, see + 300); return { fetch: Math.max(2000, near + 600), near, far: near + 400 }; };
   const cells = new Map(map.tiles.map((t) => [nameOf(t.x * scale, t.z * scale), { info: t, x: t.x * scale, z: t.z * scale }]));
   root.add(createShore(cells, map.tileSize, surface));
   const stream = createStream({
@@ -250,7 +249,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     /** Call every frame: brings in the tiles ahead, drops those behind, and hides the ones that the fog hides anyway. */
     update(x, z, see, carX = x, carZ = z) {
       stream.resize(around(see)); stream.update(carX, carZ); stats.total = stream.wanted(); if (filled && stream.ready(carX, carZ, Math.min(see, 480))) { filled(); filled = null; }
-      for (const { result: t } of stream.built.values()) t.group.visible = Math.hypot(t.x - x, t.z - z) < see + reach; showLandmarks(x, z, see, performance.now() / 1000); buildings.update(x, z, see, around(see).near);
+      for (const { result: t } of stream.built.values()) t.group.visible = Math.hypot(t.x - x, t.z - z) < see + reach; trees.update(camera); showLandmarks(x, z, see, performance.now() / 1000); buildings.update(x, z, see, around(see).near);
     },
     /** Redraw everything that was hit; alpha blends between the last two physics steps. */
     moveLoose(alpha, time) {
@@ -262,8 +261,12 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
         if (!c.stale) continue;
         const { many, i, x, z } = drawn.get(c); const still = !solids.moving(c); const a = still ? 1 : alpha; c.stale = !still;
         place.position.set((c.px + (c.x - c.px) * a) / scale - x, 0, (c.pz + (c.z - c.pz) * a) / scale - z);
-        place.position.y = road(x + place.position.x, z + place.position.z);
-        align(place, road, x + place.position.x, z + place.position.z, c.pyaw + (c.yaw - c.pyaw) * a + Math.PI / 2); if (c.py || c.y) tumble(place, c, a, 1 / scale); place.scale.setScalar(1); place.updateMatrix(); place.rotation.set(0, 0, 0); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
+        const height = bridge.height(c.deck);
+        const cx = (x + place.position.x)*scale, cz = (z + place.position.z)*scale;
+        place.position.y = height(cx,cz)/scale;
+        align(place, height, cx, cz, c.pyaw + (c.yaw - c.pyaw) * a + Math.PI / 2);
+        if (c.py || c.y) tumble(place, c, a, 1 / scale);
+        place.scale.setScalar(1); place.updateMatrix(); place.rotation.set(0, 0, 0); many.setMatrixAt(i, place.matrix); many.instanceMatrix.needsUpdate = true;
       }
       for (const o of solids.cones) {
         if (!o.stale) continue;

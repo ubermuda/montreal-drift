@@ -38,7 +38,7 @@ Within the pilot the overlay retires generated hydrants and replaces base trees 
 
 Use /city.html?x=-590&z=-2316.6&heading=0.992 and /city.html?x=-2260&z=-3400.7&heading=-2.15 for the two drive checks. Review the combined signs, buildings and cycling layout before extending the corridor.
 
-Across 43 affected tiles, counting just tree and hydrant models, instances fell from 4,800 to 3,928, batches from 171 to 161 and triangles from 818,414 to 680,420. Applying all patches took a median 2.23 ms over 101 local Node runs. This is tile preparation work, separate from frame time. In one Chrome view near Rachel with 31 tiles loaded, draws went from 166 to 161 and triangles from 549k to 506k. Traffic and streaming vary.
+See [tree profiles](tree-profiles.md) for current measurements. In the original pilot across 43 affected tiles, counting just tree and hydrant models, instances fell from 4,800 to 3,928, batches from 171 to 161 and triangles from 818,414 to 680,420. Applying all patches took a median 2.23 ms over 101 local Node runs. This is tile preparation work, separate from frame time. In one Chrome view near Rachel with 31 tiles loaded, draws went from 166 to 161 and triangles from 549k to 506k. Traffic and streaming vary.
 
 From the repository root use a matching existing tile directory with outer tiles, curl, Node and uv. No map rebuild is required. The scratch files hold dated municipal and OSM inputs. A new download changes dates and possibly counts. Inspect the resulting source IDs, changed clearances and screenshots before updating the tests.
 

@@ -1,6 +1,10 @@
 // Keeps the part of the map around the car in memory: fetches what comes near, builds it one piece at a time, drops what is
 // far behind. Used for the tiles (city.js) and for the streets that traffic drives on. No drawing and no clock in here.
 
+// ready() checks a square, but builds are selected by centre distance.
+// At large map scales even the nearest corner tile can otherwise be unreachable.
+export const buildRadius = (size, radius) => Math.ceil(Math.SQRT2 * (radius + size/2)) + 1;
+
 const AT_ONCE = 6; // downloads
 const AHEAD = 300; // metres: what lies in the direction of travel goes first
 
@@ -88,8 +92,10 @@ export function createStream({ cells, size, load, build, drop, ...reach }) {
 /** Feeds the streets around the car to the traffic. names: the squares there are, from map.json. */
 export function streamRoads(traffic, url, names = [], scale = 1) {
   const cells = new Map(names.map((name) => { const [i, j] = name.split('_').map(Number); return [name, { name, x: (i + 0.5) * 1000 * scale, z: -(j + 0.5) * 1000 * scale }]; }));
+  const size = 1000 * scale;
+  const near = Math.max(1700, buildRadius(size,400));
   return createStream({
-    cells, size: 1000 * scale, fetch: 2200, near: 1700, far: 2800,
+    cells, size, fetch: near+500, near, far: near+1100,
     load: async ({ name }, signal) => {
       const r = await fetch(`${url}roads/${name}.json`, { signal });
       // Only a missing file should remove a square from the map. Reject temporary errors and offline fallback pages.

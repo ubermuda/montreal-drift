@@ -164,7 +164,7 @@ export function setParkedShape(mesh, index, car) {
 }
 
 /** Cuts a model in two at a height: [what is left standing, with a splintered end, and the rest, standing on y = 0]. */
-function snap(model, cut, r, splinter) {
+export function snap(model, cut, r, splinter) {
   const p = model.attributes.position; const low = []; const high = [];
   // Triangles are kept whole. Those that cross the cut are squeezed to their own side of it.
   for (let i = 0; i < p.count; i += 3) { const y = [0, 1, 2].map((k) => p.getY(i + k)); if (Math.min(...y) < cut) low.push(i); if (Math.max(...y) > cut) high.push(i); }

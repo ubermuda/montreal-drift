@@ -29,7 +29,7 @@ async function show({ slug, info, landmark, steps }) {
   const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(); const { update: sky, setView } = createSky(scene); const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 1200);
   const resize = () => { renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
-  const city = isolated ? await (await import('./transit/studio.js')).studio(scene, chosen) : await loadCity(scene, { url: `${import.meta.env.BASE_URL}city/`, from: { x: info.x, z: info.z }, plain }); $('credit').textContent = `Map data ${city.map.attribution}`;
+  const city = isolated ? await (await import('./transit/studio.js')).studio(scene, chosen) : await loadCity(scene, { camera, url: `${import.meta.env.BASE_URL}city/`, from: { x: info.x, z: info.z }, plain }); $('credit').textContent = `Map data ${city.map.attribution}`;
   const land = city.land;
   const monument = landmark && scene.getObjectByName(landmark.model);
   if (monument) {

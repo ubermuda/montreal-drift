@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Group, MeshBasicMaterial, PerspectiveCamera } from 'three';
+import { TREE_PROFILES, TREE_RADII } from '../src/city/tree-silhouettes.js';
+import { estimateTree, treeProfile } from '../src/city/tree-profile.js';
+import { createTreeModels } from '../src/city/tree-models.js';
+import { loadPilotRows } from '../src/city/pilot-furniture.js';
+import { applyFurniture } from '../src/city/furniture-tiles.js';
+import patches from '../src/city/pilot-furniture-tiles.json' with { type:'json' };
+import { PROP, UNIT } from '../src/city/format.js';
+import { createSolids } from '../src/city/solid.js';
+import { createWreckage } from '../src/city/wrecks.js';
+
+test('survey records, estimated shapes and clearances agree for every placed tree', async () => {
+  const rows = (await loadPilotRows()).filter(r => r.id.startsWith('furniture:tree:'));
+  const placed = new Map(rows.filter(r => r.presence === 'In game').map(r => [r.x+','+r.z,r]));
+  assert.equal(placed.size,1284);
+  const profiles = new Set();
+  let limited = 0;
+  for (const info of JSON.parse(readFileSync('public/city/map.json')).tiles) {
+    const patch = patches[info.file.split('/').pop()];
+    if (!patch) continue;
+    const tile = { props:patch.remove.map(([type,x,z]) => ({ type, x:x/UNIT, z:z/UNIT })) };
+    applyFurniture(tile, info, patches);
+    assert.equal(tile.props.length,patch.add.length);
+    for (const [i,p] of tile.props.entries()) {
+      if (p.type === PROP.HYDRANT) continue;
+      const [,x,z,,latin,dhp,limit] = patch.add[i];
+      const row = placed.get(x+','+z);
+      assert.ok(placed.delete(x+','+z));
+      assert.ok(latin && dhp > 0);
+      assert.equal(row.provenance.latin,latin);
+      assert.equal(row.provenance.dhpCm,dhp);
+      assert.equal(row.provenance.profile,p.tree.profile);
+      assert.equal(row.provenance.estimatedHeight,p.tree.height);
+      assert.equal(row.components.find(c => c.id === 'silhouette').confidence,'Estimated');
+      assert.ok(p.tree.width * TREE_RADII[p.tree.profile] <= limit + 1e-6);
+      assert.ok(p.tree.height > 0 && p.tree.height <= 19);
+      if (p.tree.width < p.tree.spread) limited++;
+      profiles.add(p.tree.profile);
+    }
+  }
+  assert.deepEqual(profiles,new Set(TREE_PROFILES));
+  assert.equal(placed.size,0);
+  assert.equal(limited,118);
+});
+
+test('cultivars, large trunks and legacy records retain distinct sizing paths', () => {
+  assert.equal(treeProfile("Quercus palustris 'Green Pillar'"),'columnar');
+  assert.equal(treeProfile('Acer saccharinum'),'silverMaple');
+  assert.equal(treeProfile('Unknown'),'generic');
+  assert.ok(estimateTree('Acer',140,6).height > estimateTree('Acer',50,6).height);
+  const tile = { props:[] };
+  applyFurniture(tile,{ file:'a',x:0,z:0 },{ a:{ add:[[PROP.BARE_TREE,0,0,1.1]],remove:[] } });
+  assert.equal(tile.props[0].tree,undefined);
+  assert.equal(tile.props[0].scale,1.1);
+});
+
+test('instanced trees survive camera culling, season changes, breakage, reset and unloading', () => {
+  const root = new Group(), material = new MeshBasicMaterial(), group = new Group();
+  const scale = 1.25;
+  root.scale.setScalar(scale);
+  const info = { file:'a',x:125,z:-125 };
+  const data = { a:{ add:[[PROP.BARE_TREE,125,-125,1,'Acer saccharinum',80,4]],remove:[] } };
+  const tile = { props:[],ringSizes:[],corners:[],streets:[] };
+  applyFurniture(tile,info,data);
+  const solids = createSolids(scale), { posts } = solids.addTile(tile,info.x,info.z);
+  const p = tile.props[0], post = posts.get(p);
+  assert.equal(post.radius,.18*p.tree.width*scale);
+  assert.equal(post.tall,p.tree.height*scale);
+  const trees = createTreeModels([],root,material,data), drawn = new Map();
+  const road = () => 3;
+  trees.setSeason({ snowCover:0, foliage:1 });
+  trees.add(group,info,tile.props,posts,drawn,road);
+  trees.update();
+  const [mesh] = root.children;
+  const { where } = drawn.get(post);
+  const original = where.matrix.clone();
+  assert.deepEqual(original.elements.slice(12,15),[125,3,-125]);
+  const color = mesh.geometry.attributes.color.array, autumn = color.slice();
+  trees.setSeason({ snowCover:1 });
+  assert.notDeepEqual(color,autumn);
+  trees.setSeason({ snowCover:0, foliage:1 });
+  assert.deepEqual(color,autumn);
+  const camera = new PerspectiveCamera();
+  camera.position.set(post.x,10,post.z-100);
+  trees.update(camera);
+  assert.equal(mesh.count,0);
+  camera.lookAt(post.x,10,post.z);
+  trees.update(camera);
+  assert.equal(mesh.count,1);
+  const draw = createWreckage(root,material,scale,road);
+  solids.hurt.add(post);
+  post.damage = .6;
+  draw(post,where,1,0);
+  assert.equal(where.matrix.determinant(),0);
+  const pieces = () => root.children.filter(m => m !== mesh && m.visible);
+  assert.equal(pieces().length,1);
+  Object.assign(post,{ broken:true,rest:1.24,previousAltitude:3*scale,altitude:3*scale,dirX:1,dirZ:0,fx:post.x,fz:post.z,pfx:post.x,pfz:post.z,tilt:.5 });
+  draw(post,where,1,0);
+  assert.equal(pieces().length,2);
+  for (const m of pieces()) assert.ok(m.instanceMatrix.array.slice(0,16).every(Number.isFinite));
+  solids.reset();
+  draw(post,where,1,0);
+  assert.equal(pieces().length,0);
+  assert.ok(original.elements.every((v,i) => Math.abs(v-where.matrix.elements[i]) < 1e-6));
+  trees.drop(group);
+  trees.update();
+  assert.equal(mesh.visible,false);
+});
