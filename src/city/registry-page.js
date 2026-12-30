@@ -385,12 +385,10 @@ function init({summary:{counts,categories,models,areas,businesses,pilot},notes})
     }
     if (row.tenant) {
       if (row.tenant!==row.name) body.push(element('p','In-game sign · '+row.name));
-      const type = { bank:'Bank branch · Succursale', caisse:'Credit union · Caisse', atm:'ATM · Guichet automatique' }[row.bankKind];
-      body.push(element('p',[type || row.businessType,!type && row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
+      body.push(element('p',[!row.bankKind && row.businessType,row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
         source?.snapshot && 'Map snapshot · '+dateText(source.snapshot)].filter(Boolean).join(' · ')));
-      body.push(element('p',row.businessType === 'Former tenant' ? 'Historical listing. Centre Hortense-Duclos occupies this address.' :
-        row.bankKind ? 'Entrance position and current services are unverified.' :
-        'Current occupancy and entrance location need verification.','quiet'));
+      body.push(element('p',row.occupancyNote || (row.bankKind ? 'Entrance position and current services are unverified.' :
+        'Current occupancy and entrance location need verification.'),'quiet'));
       if (source?.position) body.push(element('p','Location · '+source.position+(source.areaEstimated ? ' · Approximate area' : ''),'quiet'));
       if (source?.addressSource && source.addressSource!==source.url) {
         body.push(element('h4','Address source'),references([source.addressSource]));

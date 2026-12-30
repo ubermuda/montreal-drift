@@ -86,7 +86,10 @@ test('the packaged bank lookup accounts for each source, branch, caisse and mach
     [['caisse','credit union'],r=>r.kind==='caisse'],
     [['BMO','Banque de Montréal','Bank of Montreal'],r=>r.brand==='BMO'],
     [['BNC','National Bank'],r=>r.brand==='Banque Nationale'],
-    [['TD'],r=>r.brand==='TD'],
+    [['RBC','Royal Bank','Banque Royale du Canada'],r=>r.brand==='RBC'],
+    [['TD','TD Canada Trust'],r=>r.brand==='TD'],
+    [['ATM TD','Guichet TD'],r=>r.brand==='TD' && r.kind==='atm'],
+    [['CIBC','C I B C'],r=>r.brand==='CIBC'],
   ];
   for (const [names,match] of queries) {
     const expected = banks.filter(match).map(r=>r.id).sort();
@@ -95,5 +98,15 @@ test('the packaged bank lookup accounts for each source, branch, caisse and mach
       assert.equal(actual.length,expected.length,q);
       assert.deepEqual(actual,expected,q);
     }
+  }
+});
+
+test('bank source attribution survives an unavailable store snapshot', async()=>{
+  const {inventory,notes}=await retailRows([],{...modules,'./bank-index.js':()=>import('../src/city/bank-index.js')});
+  assert.deepEqual(notes,[]);
+  assert.ok(inventory.length);
+  for (const row of inventory) {
+    assert.ok(row.sources.some(s=>s.includes('ODbL') || s.includes('CC BY')));
+    assert.equal(row.contributors.length,0);
   }
 });

@@ -1,20 +1,7 @@
 // Compendium worker only. The bank index owns identity, the renderer owns signs.
 import { validateComponents } from './compendium.js';
 
-const terms = {
-  bank:'bank banks banque banques branch branches succursale succursales',
-  caisse:'bank banks banque banques branch branches succursale succursales caisse caisses populaire credit union coopérative',
-  atm:'atm atms guichet guichets automatique automatiques cash machine distributeur billets gab',
-};
-const names = {
-  BMO:'Bank of Montreal Banque de Montréal',
-  RBC:'Royal Bank of Canada Banque Royale du Canada',
-  TD:'TD Canada Trust Toronto Dominion',
-  CIBC:'Canadian Imperial Bank of Commerce Banque Canadienne Impériale de Commerce',
-  'Banque Nationale':'National Bank of Canada BNC NBC',
-  'Banque Scotia':'Scotiabank Bank of Nova Scotia',
-  'Banque Laurentienne':'Laurentian Bank',
-};
+const types = { bank:'Bank branch · Succursale', caisse:'Credit union · Caisse', atm:'ATM · Guichet automatique' };
 
 async function coverage(modules, notes) {
   const signs = new Map();
@@ -41,7 +28,7 @@ export async function bankRows(inventory, modules, notes) {
   if (old >= 0) {
     const row = inventory[old];
     const title = 'Former tenant · ' + row.tenant;
-    inventory[old] = { ...row, tenant:title, name:title, businessType:'Former tenant',
+    inventory[old] = { ...row, tenant:title, name:title, businessType:'Former tenant', occupancyNote:'Historical listing. Centre Hortense-Duclos occupies this address.',
       sources:[...row.sources, 'docs/banks.md · Former branch at 5599 rue Laurendeau',
         'https://www.portailconstructo.com/actualites/inauguration_centre_hortense_duclos'] };
   }
@@ -57,7 +44,7 @@ export async function bankRows(inventory, modules, notes) {
     const owners = new Map(), ids = new Set();
     for (const bank of banks) {
       if (!bank.id.startsWith('store:') || ids.has(bank.id) || !bank.name ||
-          !Object.hasOwn(terms,bank.kind) || !bank.sources?.length ||
+          !Object.hasOwn(types,bank.kind) || !bank.sources?.length ||
           !Number.isFinite(bank.x) || !Number.isFinite(bank.z)) throw Error('Invalid bank');
       ids.add(bank.id);
       for (const url of bank.sources) {
@@ -85,7 +72,10 @@ export async function bankRows(inventory, modules, notes) {
       const signId = keys.find(key => signs.has(key));
       const sign = signs.get(signId);
       const sources = [...new Set([...bank.sources,...group.flatMap(r => r.sources)])];
-      if (!first) sources.push('© OpenStreetMap contributors (ODbL 1.0) · src/city/banks.json');
+      if (!first) {
+        if (sources.some(s=>s.startsWith('https://www.openstreetmap.org/'))) sources.push('© OpenStreetMap contributors (ODbL 1.0)');
+        if (sources.some(s=>s.startsWith('https://donnees.montreal.ca/'))) sources.push('Ville de Montréal (CC BY 4.0)');
+      }
       sources.push('docs/banks.md · Snapshot and matching method');
       const components = [...(first?.components || [])];
       if (aliases.length) components.push({ id:'bank-match', name:'Bank record reconciliation', fidelity:'Unknown',
@@ -98,10 +88,10 @@ export async function bankRows(inventory, modules, notes) {
       }
       const row = {
         query:'', slug:'', owner:'', ...first, id, aliases, x,z, address, area, category:'Storefronts',
-        tenant:name, name:sign?.name || name, brand, bankKind:kind, businessType:'Banks and ATMs', storeType:kind,
+        tenant:name, name:sign?.name || name, brand, bankKind:kind, businessType:'Banks and ATMs', storeType:types[kind],
         status:sign ? 'In game' : 'Research', presence:sign ? 'In game' : complete ? 'Absent' : 'Unknown',
         fidelity:sign ? 'Procedural' : 'Unknown', components, sources, contributors:first?.contributors || [],
-        businessTerms:[terms[kind],names[brand],...group.map(r=>[r.tenant,r.brand,r.address].join(' '))].join(' '),
+        businessTerms:group.map(r=>[r.tenant,r.brand,r.address].join(' ')).join(' '),
       };
       validateComponents(row);
       other.push(row);

@@ -1,3 +1,5 @@
+import { bankIntent, bankBrand } from './gps-banks.js';
+
 export const statuses = {
   'Ready': ['#ffba73', 'A starter query is available. Confirm the footprint, address and access routes before claiming.'],
   'Research': ['#bda2ff', 'Unverified lead. Check current maps and photos for renamed, shared or demolished sites before claiming.'],
@@ -100,6 +102,14 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const query = fold(match ? q.replace(match,'') : q);
   const stations = !id && !brand && fuel.test(query);
   const bankDirectory = !id && query === 'banks and atms';
+  const bank = !id && !bankDirectory && !stations && !brand && query && bankIntent(query);
+  const bankWords = bank && bank.filter.split(' ').filter(Boolean);
+  function matchesBank(row, text) {
+    if (row.name !== row.tenant && fold(row.name) === query) return true;
+    if (bank.brand && bankBrand(fold(row.brand || row.tenant)) !== bank.brand) return false;
+    if (bank.kind === 'branches' ? row.bankKind === 'atm' : bank.kind && row.bankKind !== bank.kind) return false;
+    return bankWords.every(word => text.includes(word));
+  }
   const words = id || bankDirectory ? [] : (stations ? query.replace(fuel,'') : query).split(' ').filter(Boolean);
   const grocery = !brand && !stations && groceryQueries.get(words.join(' '));
   const paved = words.includes('paved');
@@ -120,18 +130,12 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
     && (!rev || row.provenance.rev)
     && (!paved || row.provenance?.surface !== 'unpaved')
     && (!railCodes.length || row.category !== 'Railway tracks' || railCodes.every(code => (' '+index[i]+' ').includes(' '+code+' ')))
-    && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
-  // Keep institutions ahead of area names and unrelated tenants. For a
-  // generic type lookup, distinguish cash machines from staffed branches.
-  if (words.some(w => /^(banks?|banques?|caisses?|atms?|guichets?|gab|rbc|td|cibc|bmo|bnc|nbc|desjardins|scotiabank)$/.test(w))) {
-    const branches = /^(banks?|banques?)$/.test(query);
-    const atm = /^(atms?|guichets?( automatiques?)?|gab)$/.test(query);
-    const caisse = /^caisses?$/.test(query);
-    const bmo = /^(banque de|bank of) montreal$/.test(query);
-    const relevant = row => row.bankKind && (!branches || row.bankKind !== 'atm') &&
-      (!atm || row.bankKind === 'atm') && (!caisse || row.bankKind === 'caisse') && (!bmo || row.brand === 'BMO');
-    const first = matches.filter(relevant);
-    if ((first.length && category === 'Storefronts') || business === 'Banks and ATMs') return first;
+    && (bank && row.bankKind ? matchesBank(row,index[i])
+      : words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word))));
+  // Preserve global hits like Cinéma Banque Scotia behind the matched branches.
+  if (bank) {
+    const first = matches.filter(row => row.bankKind);
+    if (first.length && category === 'Storefronts') return first;
     if (first.length) return first.concat(matches.filter(row => !row.bankKind));
   }
   if (words.some(w => /^(library|libraries|bibliotheques?|museums?|musees?|banq|mbam|mmfa|mumaq)$/.test(w))) {
