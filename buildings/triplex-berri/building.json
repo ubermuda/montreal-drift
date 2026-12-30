@@ -1,0 +1,43 @@
+{
+  "name": "Triplex Berri",
+  "address": "3883–3887 Rue Berri",
+  "author": "claude-force-one",
+  "sources": [
+    "© OpenStreetMap contributors (ODbL), Ville de Montréal addresses and heights (CC BY 4.0), Natural Resources Canada. Game map checked 2026-12-30. Address range 3883–3887 falls in the L-shaped outline.",
+    "GD Immobilier, listing 23141679 viewed 2026-12-30, photographs 1–2 and 52–55. Stone front, dormers, paired doors, iron stair, garden fence, rear galleries and spiral. https://gdimmobilier.com/fr/inscriptions/triplex-a-vendre-le-plateau-mont-royal-montreal--5858282",
+    "Estimated finishes, opening positions, eaves, stair dimensions, tread counts, railing patterns and deck levels. The lane and street use the existing terrain. The photographs do not resolve every riser or rear opening. No unverified ramp added."
+  ],
+  "x": -106.14,
+  "z": -2190.14,
+  "turn": -2.0887,
+  "height": 10.3,
+  "outlines": [
+    [
+      [
+        9.31,
+        4.37
+      ],
+      [
+        9.31,
+        -3.24
+      ],
+      [
+        -9.21,
+        -4.37
+      ],
+      [
+        -9.31,
+        0.13
+      ],
+      [
+        -2.84,
+        0.54
+      ],
+      [
+        -3.03,
+        3.8
+      ]
+    ]
+  ],
+  "foundation": true
+}
