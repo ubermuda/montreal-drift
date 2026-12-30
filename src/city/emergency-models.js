@@ -41,7 +41,7 @@ function rearMarkings(x, y, width) {
 }
 
 function chassis({ hl, hw }, axles, r) {
-  const parts = [box(hl * 2, 0.25, hw * 2 - 0.06, 0, r + 0.12, 0, tyre),
+  const parts = [box(hl * 2 - 0.08, 0.25, hw * 2 - 0.06, 0, r + 0.12, 0, tyre),
     box(0.1, 0.16, hw * 2, hl - 0.05, r + 0.08, 0, chrome),
     box(0.1, 0.16, hw * 2, -hl + 0.05, r + 0.08, 0, chrome)];
   for (const x of axles) for (const s of sides) {
@@ -112,6 +112,7 @@ function fire(kind) {
     box(7.76, 0.14, 2.32, 0, 1.52, 0, white),
     lettering('INCENDIE', 2.52, 1.24, 1.16, 0.047, white),
     ...rearMarkings(-3.916, 1.11, 0.72),
+    ...sides.map(s => box(0.04, 0.16, 0.43, -3.9, 2.54, s * 0.86, red)),
     lettering('INCENDIE', 0, 2.16, 0.01, 0.037, white).rotateY(-Math.PI / 2).translate(-3.9, 0, 0),
     box(4.75, 0.1, 1.91, -1.4, 2.74, 0, white)];
   for (const s of sides) {
@@ -138,3 +139,27 @@ function vehicle(kind) {
 export const fleetModels = Object.fromEntries(EMERGENCY.map(kind => [
   kind.name, { make: () => vehicle(kind), lamps: kind.lamps },
 ]));
+
+// Reuse the headlight and halo batches. The roof and rear lenses follow the
+// vehicle's full transform, including the slope of the road.
+export function createBeacons(lamps, halos) {
+  const local = new THREE.Matrix4(), world = new THREE.Matrix4(), color = new THREE.Color();
+  function lens(matrix, [x, y, z], side, rear, hex, level) {
+    local.makeScale(rear ? 0.9 : 6, 1.1, rear ? 1.25 : 1.2).setPosition(x, y, side * z);
+    world.multiplyMatrices(matrix, local);
+    lamps.setMatrixAt(lamps.count, world);
+    lamps.setColorAt(lamps.count++, color.setHex(hex).multiplyScalar(level));
+    const size = 1.5 + level;
+    halos.setMatrixAt(halos.count, local.makeScale(size, size, size).copyPosition(world));
+    halos.setColorAt(halos.count++, color.setHex(hex, THREE.LinearSRGBColorSpace).multiplyScalar(level));
+  }
+  return (matrix, kind, time, flash) => {
+    const pulse = flash ? Math.sin(2 * Math.PI * 1.4 * time) : 0;
+    for (const side of sides) {
+      const hex = side > 0 && kind.name === 'police' ? 0x367eff : 0xff2139;
+      const level = 0.78 + 0.67 * pulse * side;
+      lens(matrix, kind.bar, side, false, hex, level);
+      if (kind.rear) lens(matrix, kind.rear, side, true, hex, level);
+    }
+  };
+}

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { InstancedMesh, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EMERGENCY, createDispatch, yieldSpeed } from '../src/city/emergency.js';
-import { fleetModels } from '../src/city/emergency-models.js';
+import { createBeacons, fleetModels } from '../src/city/emergency-models.js';
 import { sirenTone } from '../src/city/sirens.js';
 
 test('three fixed liveries fit their collision bodies and reach the pavement', () => {
@@ -76,4 +77,24 @@ test('siren sweeps are distinct, bounded, muted at zero and fade with distance',
     assert.equal(tone(145, 100).gain, 0);
   }
   assert.equal(peaks.size, 3);
+});
+
+test('moving lights stay on the vehicle and the steady mode stops oscillation', () => {
+  const lamps = new InstancedMesh(undefined, undefined, 4);
+  const halos = new InstancedMesh(undefined, undefined, 4);
+  const draw = createBeacons(lamps, halos);
+  const matrix = new Matrix4().makeRotationZ(0.15).setPosition(42, 2, -7);
+  for (const kind of EMERGENCY) {
+    function show(time, flash) {
+      lamps.count = halos.count = 0;
+      draw(matrix, kind, time, flash);
+      assert.equal(lamps.count, kind.rear ? 4 : 2);
+      assert.equal(halos.count, lamps.count);
+      assert.ok(lamps.instanceMatrix.array.every(Number.isFinite));
+      assert.ok(Math.abs(lamps.instanceMatrix.array[12] - 42) < kind.hl);
+      return [...lamps.instanceColor.array];
+    }
+    assert.deepEqual(show(0, false), show(0.2, false));
+    assert.notDeepEqual(show(0, true), show(0.2, true));
+  }
 });
