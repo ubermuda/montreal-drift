@@ -54,9 +54,11 @@ function index(rows, source) {
 
 function nearest(rows, filter, kind, x, z, named = false) {
   const words = filter.split(' ').filter(w=>w && !/^(de|du|des|la|le|les|l|d|rue|avenue|boulevard|near|me|nearby)$/.test(w));
+  const banner = words.find(w=>['metro','iga','provigo','aw','secondcup'].includes(w));
   const matches = [];
   for (const row of rows) {
     if (kind === 'groceries' ? row.kind === 'depanneur' : kind && row.kind !== kind) continue;
+    if (banner && !(row.banner || row.title).split(' ').includes(banner)) continue;
     if (named && row.title !== filter && !row.title.startsWith(filter+' ')) continue;
     if (!words.every(word=>row.terms.some(t=>t.startsWith(word)))) continue;
     const away = Math.hypot(row.x-x,row.z-z);

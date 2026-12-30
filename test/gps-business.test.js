@@ -58,6 +58,11 @@ test('the Metro grocery banner and métro stops stay distinguishable', async () 
   assert.deepEqual(await ids('metro peel'),['metro:peel']);
   assert.deepEqual(await ids('Metro supermarket'),['store:3']);
   assert.deepEqual(await ids('métro plus'),['store:3']);
+  const withSimilar = businessSearch(()=>[],[],{grocery:async()=>[
+    ...groceries, shop('other','Dépanneur Metropolis',1,'depanneur'),
+    shop('street','Corner shop',2,'depanneur',''),
+  ]});
+  assert.deepEqual((await withSimilar('Metro',0,0)).map(r=>r.id),['store:3']);
   const mixed = await lookup('Metro',0,0);
   assert.match(mixed[0].note,/Supermarket/);
   assert.match(mixed[1].note,/Métro station/);
