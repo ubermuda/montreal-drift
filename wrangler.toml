@@ -1,0 +1,9 @@
+name = "montreal-drift"
+compatibility_date = "2026-12-28"
+pages_build_output_dir = "./dist"
+
+# Preview and local builds must never have access to submitted reports.
+[[env.production.d1_databases]]
+binding = "FEEDBACK_DB"
+database_name = "montreal-drift-feedback"
+database_id = "d4d51dea-fe03-4376-a194-905c4f57c5fe"

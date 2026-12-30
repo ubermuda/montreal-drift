@@ -6,3 +6,8 @@ data
 
 # Most of the map: see "The whole island" in tools/map/README.md
 public/city/outer
+
+# Local Pages emulator state and secrets
+.wrangler/
+.dev.vars*
+.env*
