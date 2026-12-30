@@ -9,6 +9,12 @@ Go and play it. Our code, models and art are our own, and the people behind Toro
 The streets, the outlines and nearly all the heights are real. Most of the buildings are still plain blocks. We want the
 island to feel like the actual Montreal, in our own art style, and that takes people who know their street.
 
+## GPS
+
+Press **G** or click **GPS**. Search for an address, street or place. Choose **Navigate** or press Enter to follow a route. Choose **Teleport** to preview a road landing, then **Confirm teleport** to move the car. Check the distance from your pick before confirming. A successful jump ends your route and keeps your settings.
+
+Use **Pick on map** for any point on the island. Drag to pan, scroll or pinch to zoom, then click or tap. With the map focused, use the arrow keys to pan (hold Shift for small steps), **+** and **−** to zoom, **Home** to fit the island and **Enter** to select the centre. **Back** returns to search. **Escape** cancels. **M** still cycles the driving map.
+
 ## Add your building
 
 [Open the Compendium](https://montreal-drift.pages.dev/compendium) or browse the [source lists](docs/landmarks/README.md). Filter by area and choose **Ready** for a starter query. Open a place to check existing work, copy a test command or start a GitHub claim. **Copy link** shares your filters or the selected entry.
