@@ -53,7 +53,7 @@ test('a failed supplement leaves independent fields, model evidence and the offl
   const {rows:outdoorRows,notes} = await loadOutdoorInventory({
     './park-inventory.js':async () => { throw Error(); },
     './sports-inventory.js':loader([field]),
-    './park-amenities.js':loader([{ ...field,id,contributors:[{name:'OpenStreetMap contributors', role:'Footprint (ODbL)'}] }]),
+    './park-amenities.js':loader([{ ...field,id }]),
   });
   assert.equal(notes.length,1);
   const entries = [...input.entries,{slug:id.slice(6),kind:'Buildings',info:{name:'Théâtre',x:10,z:-2691,outlines:[]}}];
@@ -62,8 +62,8 @@ test('a failed supplement leaves independent fields, model evidence and the offl
   assert.equal(theatre.length,1);
   assert.ok(theatre[0].sources.includes(sources[0]));
   assert.equal(theatre[0].name,'Théâtre');
-  assert.ok(theatre[0].sources.some(line => line.includes('OpenStreetMap')));
-  assert.equal(theatre[0].contributors.length,0);
+  assert.equal(theatre[0].relatedSites[0].id,'lead:L678');
+  assert.equal(rows.find(row=>row.id==='lead:L678').relatedSites[0].id,id);
   assert.ok(rows.some(row=>row.id===field.id));
   assert.ok(rows.some(row=>row.id==='lead:L678'));
 });

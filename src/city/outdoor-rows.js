@@ -9,28 +9,13 @@ const supplements = [
   ['sports-inventory', 'sport:'],
 ];
 
-// Providers are sources. Only contributor handles belong in the credits lists.
-function attribute(row) {
-  const sources = new Set(row.sources);
-  function credits(list) {
-    return list.filter(person => {
-      if (person.name !== 'OpenStreetMap contributors') return true;
-      sources.add('© OpenStreetMap contributors · ' + person.role);
-      return false;
-    });
-  }
-  const contributors = credits(row.contributors);
-  const components = row.components.map(c => ({ ...c, contributors:credits(c.contributors) }));
-  return { ...row, contributors, components, sources:[...sources] };
-}
-
 export async function loadOutdoorInventory(modules) {
   const notes = [], unavailable = [];
   const batches = await Promise.all(supplements.map(async ([name, prefix]) => {
     const load = modules['./' + name + '.js'];
     if (!load) return [];
     try {
-      const rows = (await (await load()).loadOutdoorRows()).map(attribute);
+      const rows = await (await load()).loadOutdoorRows();
       const seen = new Set();
       for (const row of rows) {
         if (!row.id || seen.has(row.id) || !row.name || !row.category || !row.sources.length ||
@@ -89,11 +74,21 @@ export function mergeOutdoorRows(leads, models, inventory, areaFor) {
       continue;
     }
     extend(target,item);
+    if (item.address && (!target.address || target.address.startsWith('x '))) target.address = item.address;
     if (!target.slug && item.presence === 'In game') {
       target.status = target.owner ? target.status : item.status;
       target.presence = item.presence;
       target.fidelity = item.fidelity;
     }
+  }
+  // These buildings have their own gallery records and contribution histories.
+  const park = sites.get('lead:L678');
+  for (const slug of ['theatre-de-verdure','chalet-du-parc-la-fontaine']) {
+    const building = models.get(slug);
+    if (!park || !building) continue;
+    (park.relatedSites ??= []).push({ id:building.id,name:building.name });
+    building.relatedSites = [{ id:park.id,name:park.name }];
+    building.outdoorTerms = park.name;
   }
   return { added, aliases };
 }

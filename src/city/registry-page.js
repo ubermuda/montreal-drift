@@ -311,6 +311,13 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
   function details(row) {
     const body = [element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')),assessment(row)];
     const source = row.provenance;
+    if (row.relatedSites) {
+      const related = element('div','','actions');
+      for (const {id,name} of row.relatedSites) {
+        related.append(button(name, () => change({ id, component:'' })));
+      }
+      body.push(element('h3','Related sites'),related);
+    }
     if (row.tenant) {
       if (row.tenant!==row.name) body.push(element('p','In-game sign · '+row.name));
       body.push(element('p',[row.businessType,row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
