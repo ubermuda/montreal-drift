@@ -4,6 +4,8 @@
 
 ## Data contract
 
+For GPS use `await loadFuelSearch()` from `src/city/fuel-search.js`. It returns `{id,name,brand,address,area,x,z,kind:'fuel'}` records from an independent compressed snapshot. It caches the decoded rows and returns an empty list on failure so other GPS results stay available. Regenerate with `node tools/fuel-search.mjs` after changing either inventory.
+
 `src/city/fuel-inventory.js` exports `await loadFuel(stores?)`. Pass the existing store array to avoid a second decode. Without an argument it uses the packaged store inventory. Merge the returned records into the business list by **id**. The source is an existing tenant or its recorded duplicate. No nearest-name joins or new ID namespace are involved.
 
 Each row retains the business ID, real name, brand, address, area, x, z, provenance, contributors, components and sources. Missing addresses stay empty. The additions are `kind: 'fuel'`, `category: 'Fuel stations'` and evidence components. A rendered site has `modeled: true`, `status: 'In game'`, `presence: 'In game'` and `fidelity: 'Procedural'`. Real names belong to search and the Compendium. The in-world labels use fictional names and the project's stroke lettering.
@@ -27,6 +29,7 @@ From the repository root use Python with pyproj and Shapely 2. Save raw data and
 ```sh
 curl -fsSL --data-urlencode data@tools/fuel.ql https://overpass-api.de/api/interpreter -o /tmp/fuel-osm.json
 python3 tools/fuel.py /tmp/fuel-osm.json /tmp/fuel-tiles --fetch
+node tools/fuel-search.mjs
 node --test test/fuel.test.js
 ```
 

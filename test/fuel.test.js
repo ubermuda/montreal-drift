@@ -6,6 +6,7 @@ import { createCar, copyCar, step, STEP } from '../src/physics.js';
 import { defaults } from '../src/params.js';
 import { createSolids } from '../src/city/solid.js';
 import { createFuel } from '../src/city/fuel.js';
+import { loadFuelSearch } from '../src/city/fuel-search.js';
 import { loadFuel } from '../src/city/fuel-inventory.js';
 import { loadStores } from '../src/city/store-inventory.js';
 import data from '../src/city/fuel.json' with {type:'json'};
@@ -19,6 +20,9 @@ const blank=()=>({props:[],streets:[],ringSizes:[],corners:[]});
 test('fuel extends the original business rows, including merged convenience stores',async()=>{
   const stores=await loadStores();
   const rows=await loadFuel(stores);
+  const index=await loadFuelSearch();
+  assert.equal(index,await loadFuelSearch());
+  assert.deepEqual(index,rows.map(({id,name,brand,address,area,x,z,kind})=>({id,name,brand,address,area,x,z,kind})));
   const byId=new Map(stores.map(r=>[r.id,r]));
   assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
   assert.ok(rows.length>=214);
