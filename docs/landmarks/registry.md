@@ -1,5 +1,7 @@
 # Contributor registry
 
+See the [Compendium guide](compendium.md) to document a component, cite evidence and record contributor roles.
+
 Start with **Ready** for a building starter. **Research** means someone still needs to verify the site, even when a geometry query is available. **Site** marks outdoor or infrastructure work that may require game code. **Claimed** shows who is working on it. **In game** includes playable models and implemented storefronts. **Preview only** means a model is isolated from the driving map.
 
 ## Pick a footprint

@@ -85,8 +85,8 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   const bounds = { x0: span('x', -1), z0: span('z', -1), x1: span('x', 1), z1: span('z', 1) }; // metres, before any stretching
   const drawnMap = onMap?.(bounds, map); // draws each tile on the minimap as it arrives
   const showLandmarks = createLandmarks(root, map.landmarks, scale, ground); createStores(root, url, ground); const buildings = createBuildings(root, scale, plain, ground);
-  drawCrossings(root, bridge);
   const models = createModels(); const surface = createSurface(); const props = propMaterial(); const pools = poolMaterial(); const halos = haloMaterial(); const snowbank = bankMaterial();
+  drawCrossings(root, bridge, surface.deckMaterial);
   const pool = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const solids = createSolids(scale, bridge, params);
   const sidewalks = new Set();
@@ -95,6 +95,21 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
   if (!plain) addStationWalls(solids, UNIT);
   const stats = { loaded: 0, total: 0, slowest: 0 };
 
+  // All streamed tiles instance these same three tree geometries.
+  const trees = models.slice(0, 3).map(({ attributes: { color } }) => ({ color, original: color.array.slice() }));
+  function setSeason(state) {
+    surface.setSeason(state);
+    snowbank.visible = state.snowCover >= .5;
+    trees.forEach(({ color, original }, type) => {
+      const tint = type === 0 ? [.07, .28, .21] : state.foliage ? [.77, .23, .09] : [.19, .46, .21];
+      for (let i = 0; i < original.length; i += 3) {
+        // Only the blue-white snow faces, leaving bark and string lights alone.
+        if (original[i + 2] < .5 || original[i + 2] < original[i]) continue;
+        for (let k = 0; k < 3; k++) color.array[i + k] = original[i + k] * (state.snowCover + (1 - state.snowCover) * tint[k]);
+      }
+      color.needsUpdate = true;
+    });
+  }
   const drawWreck = createWreckage(root, props, scale, road);
   let signals = []; // traffic lights: { x, z, turn, post }, post.broken once knocked down
   const drawn = new Map(); // where each parked car, cone, lamp and tree sits among the copies
@@ -182,7 +197,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
 
   const reach = size * 0.75;
   return {
-    map, spawn, bridge, street, land, solids, sidewalks, bixi, stats, rest, buildings, get signals() { return signals; },
+    setSeason, map, spawn, bridge, street, land, solids, sidewalks, bixi, stats, rest, buildings, get signals() { return signals; },
     /** For measuring: load everything within r metres of a place, wherever the car is. */
     fill,
     /** Is there enough of the city around this place to drive on? */
