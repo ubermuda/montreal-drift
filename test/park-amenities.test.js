@@ -61,16 +61,16 @@ test('drive both ways between stage and seating, hit each face and unload the fa
   const inside = x => solids.indoors(...toWorld(stage,[x,0]));
   assert.ok(inside(30) && !inside(23.14) && inside(8));
   const params = defaults();
-  function drive(start, direction) {
-    const [x,z] = toWorld(stage,[start,0]);
-    const heading = stage.turn - direction*Math.PI/2;
+  function drive(start, direction, building = stage, lateral = 0) {
+    const [x,z] = toWorld(building,[start,lateral]);
+    const heading = building.turn - direction*Math.PI/2;
     const car = {...createCar(),x,z,heading,travel:heading,speed:25}, prev = createCar();
     let limit = start;
     for (let i=0; i<180; i++) {
       copyCar(prev,car);
       step(car,{throttle:1,brake:0,steer:0,drift:false},params);
       solids.move(car,prev,STEP);
-      const [r] = toModel(stage,[car.x,car.z]);
+      const [r] = toModel(building,[car.x,car.z]);
       if (direction*(r-limit)>0) limit = r;
     }
     return limit;
@@ -79,6 +79,13 @@ test('drive both ways between stage and seating, hit each face and unload the fa
   assert.ok(front > 22 && front < 26, front);
   assert.ok(back > 42.8 && back < 46, back);
   assert.ok(apron > 9 && apron < 13, apron);
+  const entrance = drive(15,-1,chalet), rear = drive(-26,1,chalet);
+  assert.ok(entrance > 4 && entrance < 8, entrance);
+  assert.ok(rear < -17 && rear > -21, rear);
+  for (const lateral of [-32.1,31]) {
+    const approach = drive(25,-1,chalet,lateral);
+    assert.ok(approach > 18 && approach < 24, approach);
+  }
   root.remove(group);
   assert.ok(!inside(30) && inside(8));
   for (const sign of [-1,1]) assert.ok(!solids.indoors(...stair(sign)));
