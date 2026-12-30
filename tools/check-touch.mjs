@@ -43,12 +43,23 @@ try {
     return {x:Math.round(b.x+b.width/2), y:Math.round(b.y+b.height/2),id};
   };
   const dispatch = (type,...touchPoints) => cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  for (const selector of ['#view','#hud','#controls','#sources','#map']) {
+    assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).touchAction), 'manipulation', selector);
+  }
   const gas = await point('[data-drive=throttle]',1);
   const drift = await point('[data-drive=drift]',2);
   const left = await point('[data-drive=left]',3);
   const right = await point('[data-drive=right]',4);
   const brake = await point('[data-drive=brake]',5);
   const moved = () => page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const scale = () => page.evaluate(()=>visualViewport.scale);
+  const initialScale = await scale();
+  for (const {x,y} of [gas, {x:192,y:315}]) {
+    await page.touchscreen.tap(x,y);
+    await page.touchscreen.tap(x,y);
+  }
+  await moved();
+  assert.equal(await scale(),initialScale);
   const start = await page.evaluate(()=>[__city.car.x, __city.car.z, __city.car.heading]);
   await dispatch('touchStart',gas);
   await dispatch('touchStart',gas,left);
@@ -116,8 +127,23 @@ try {
   await dispatch('touchEnd');
   await page.locator('#toggle').tap();
   await page.evaluate(()=>__city.renderer.setAnimationLoop(__city.frame));
-  for (const [width,height] of [[320,568],[390,844],[844,390],[568,320],[1024,768]]) {
+  for (const [width,height] of [[320,568],[390,844],[844,390],[568,320],[720,310],[1024,768]]) {
     await page.setViewportSize({width,height});
+    for (const language of ['en','fr']) {
+      const labels = await page.evaluate(lang=>{
+        if (!document.documentElement.lang.startsWith(lang)) document.querySelector('#guide-language').click();
+        return [...document.querySelectorAll('#touch-drive button')].map(el=>{
+          const box = el.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(el.lastChild);
+          const text = range.getBoundingClientRect();
+          return {label:el.textContent, name:el.getAttribute('aria-label'), action:getComputedStyle(el).touchAction,
+            size:Math.min(box.width,box.height), padding:Math.min(text.left-box.left,box.right-text.right)};
+        });
+      },language);
+      assert.deepEqual(labels.slice(2).map(b=>b.label), language==='fr' ? ['Frein','Drift','Gaz'] : ['Brake','Drift','Gas']);
+      for (const b of labels) assert.ok(b.name && b.size >= 47 && b.action==='none' && (!b.label || b.padding >= 5), JSON.stringify({width,language,b}));
+    }
     assert.ok(await page.evaluate(() => {
       const rects = [...document.querySelectorAll('#touch-drive button, #map, #sources, .rate, #street')].map(el => el.getBoundingClientRect());
       return rects.every((a,i) => a.left >= 0 && a.right <= innerWidth && a.bottom <= innerHeight && a.top >= 0
