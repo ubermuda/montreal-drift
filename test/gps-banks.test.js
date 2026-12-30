@@ -58,3 +58,16 @@ test('packaged bank destinations retain their IDs and map coordinates for GPS', 
     assert.ok(matches.some(m=>inventory.some(r=>r.id === m.id && r.brand === brand)),brand);
   }
 });
+
+test('the former 5599 Laurendeau location stays out of nearby results even in fallback', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { places } = JSON.parse(await readFile(new URL('../public/city/gps.json',import.meta.url),'utf8'));
+  const { loadBanks } = await import('../src/city/bank-index.js');
+  for (const bank of [loadBanks,async()=>[]]) {
+    const search = businessSearch(()=>[],places,{bank});
+    for (const query of ['banks','caisses','ATM','Desjardins']) {
+      const results = await search(query,-1326.9,4348.8);
+      assert.ok(results.every(r=>r.away > 10 && !/5599 rue Laurendeau/i.test(r.note)));
+    }
+  }
+});
