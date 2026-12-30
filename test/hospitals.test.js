@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import visible from '../src/city/hospital-entrances.json' with { type:'json' };
 import { loadHospitals } from '../src/city/hospitals.js';
 import { mergeHospitals } from '../src/city/hospital-rows.js';
-import { hospitalSearch } from '../src/city/gps-hospitals.js';
+import { businessSearch } from '../src/city/gps-business.js';
+import { hospitalSearch, withHospitals } from '../src/city/gps-hospitals.js';
 import { prepare, results } from '../src/city/registry-filters.js';
 import { unpack, createRouter } from '../src/city/route.js';
 import { createSearch } from '../src/city/places.js';
@@ -69,4 +70,12 @@ test('hospital search preserves ordinary queries and accepts English and French'
   assert.equal(find('Montreal Children’s Hospital',0,0)[0].id,'hospital:51223279');
   assert.equal(find('hôpitaux',0,0)[0].id,find('hospital',0,0)[0].id);
   assert.equal(find('CHUM',0,0).filter(r=>r.label==='CHUM').length,0);
+});
+
+test('GPS worker composition retains business lookup and packaged hospital results', async () => {
+  const search = businessSearch(await withHospitals(base,data),data.places,{});
+  assert.equal((await search('CHUM urgence',0,0))[0].id,chum+':chum-1001-sanguinet');
+  assert.equal((await search('Montreal General Hospital',0,0))[0].id,'hospital:51248219');
+  assert.equal((await search('1455 peel',0,0))[0].label,'1455 Rue Peel');
+  assert.ok((await search('supermarket',0,0)).some(hit=>hit.note.includes('Supermarket')));
 });
