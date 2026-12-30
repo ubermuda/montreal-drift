@@ -53,3 +53,41 @@ test('bank data and coverage failures keep the remaining inventory usable',async
   assert.equal(inventory.find(r=>r.id===branch.id).presence,'In game');
   assert.match(notes[0],/coverage incomplete/);
 });
+
+test('the packaged bank lookup accounts for each source, branch, caisse and machine once', async()=>{
+  const bankModule = () => import('../src/city/bank-index.js');
+  const banks = await (await bankModule()).loadBanks();
+  const {inventory,notes} = await retailRows(stores,{...modules,'./bank-index.js':bankModule});
+  assert.deepEqual(notes,[]);
+  const rows = inventory.filter(row=>row.bankKind);
+  assert.equal(rows.length,banks.length);
+  const keys = inventory.flatMap(row=>[row.id,...(row.aliases||[])]);
+  const unique = new Set(keys);
+  assert.equal(keys.length,unique.size);
+  for (const store of stores) assert.ok(unique.has(store.id),store.id);
+  const data = prepare(inventory);
+  for (const bank of banks) {
+    const row = data.byId.get(bank.id);
+    assert.equal(row.tenant,bank.name);
+    assert.ok(bank.sources.every(url=>row.sources.includes(url)));
+    assert.ok(row.status && row.presence && row.sources.some(s=>s.includes('ODbL') || s.includes('CC BY')));
+    for (const key of row.aliases) assert.equal(data.byId.get(key),row);
+  }
+  assert.equal(data.byId.get('store:osm:node:4478241626').id,'store:osm:node:9165820500');
+  const queries = [
+    [['bank','banques'],r=>r.kind!=='atm'],
+    [['ATM','guichet automatique','GAB'],r=>r.kind==='atm'],
+    [['caisse','credit union'],r=>r.kind==='caisse'],
+    [['BMO','Banque de Montréal','Bank of Montreal'],r=>r.brand==='BMO'],
+    [['BNC','National Bank'],r=>r.brand==='Banque Nationale'],
+    [['TD'],r=>r.brand==='TD'],
+  ];
+  for (const [names,match] of queries) {
+    const expected = banks.filter(match).map(r=>r.id).sort();
+    for (const q of names) {
+      const actual = results(data,{category:'Storefronts',q}).map(r=>r.id).sort();
+      assert.equal(actual.length,expected.length,q);
+      assert.deepEqual(actual,expected,q);
+    }
+  }
+});

@@ -76,7 +76,10 @@ export async function bankRows(inventory, modules, notes) {
       const sign = signs.get(signId);
       const sources = [...new Set([...bank.sources,...group.flatMap(r => r.sources)])];
       if (!first) sources.push('© OpenStreetMap contributors (ODbL 1.0) · src/city/banks.json');
+      sources.push('docs/banks.md · Snapshot and matching method');
       const components = [...(first?.components || [])];
+      if (aliases.length) components.push({ id:'bank-match', name:'Bank record reconciliation', fidelity:'Unknown',
+        confidence:'Estimated', evidence:['docs/banks.md · Likely matches from the mapped and municipal records.', ...aliases], contributors:[] });
       if (!first) components.push({ id:'location', name:'Mapped location', fidelity:'Unknown', confidence:'Estimated',
         evidence:sources, contributors:[] });
       if (sign && sign.file === './bank-frontages.js') {

@@ -99,7 +99,8 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   const fuel = /\b(?:gas(?:oline)? stations?|fuel(?: stations?)?|stations? (?:service|d essence|essence)|postes? d essence|essence|gas)\b/;
   const query = fold(match ? q.replace(match,'') : q);
   const stations = !id && !brand && fuel.test(query);
-  const words = id ? [] : (stations ? query.replace(fuel,'') : query).split(' ').filter(Boolean);
+  if (!id && query === 'banks and atms') business = 'Banks and ATMs';
+  const words = id || query === 'banks and atms' ? [] : (stations ? query.replace(fuel,'') : query).split(' ').filter(Boolean);
   const grocery = !brand && !stations && groceryQueries.get(words.join(' '));
   const paved = words.includes('paved');
   // Short rail names must not match Westmount (STM), Outremont (REM) or ferroviaire (VIA).
@@ -124,12 +125,13 @@ export function results({entries,index,parts,byId}, {q='',area,category,status,p
   if (words.some(w => /^(banks?|banques?|caisses?|atms?|guichets?|gab|rbc|td|cibc|bmo|bnc|nbc|desjardins|scotiabank)$/.test(w))) {
     const branches = /^(banks?|banques?)$/.test(query);
     const atm = /^(atms?|guichets?( automatiques?)?|gab)$/.test(query);
-    const relevant = row => row.bankKind && (!branches || row.bankKind !== 'atm') && (!atm || row.bankKind === 'atm');
+    const caisse = /^caisses?$/.test(query);
+    const bmo = /^(banque de|bank of) montreal$/.test(query);
+    const relevant = row => row.bankKind && (!branches || row.bankKind !== 'atm') &&
+      (!atm || row.bankKind === 'atm') && (!caisse || row.bankKind === 'caisse') && (!bmo || row.brand === 'BMO');
     const first = matches.filter(relevant);
-    if (first.length) {
-      if (category === 'Storefronts' || business === 'Banks and ATMs') return first;
-      return first.concat(matches.filter(row => !row.bankKind));
-    }
+    if ((first.length && category === 'Storefronts') || business === 'Banks and ATMs') return first;
+    if (first.length) return first.concat(matches.filter(row => !row.bankKind));
   }
   if (words.some(w => /^(library|libraries|bibliotheques?|museums?|musees?|banq|mbam|mmfa|mumaq)$/.test(w))) {
     const sites = matches.filter(row => row.cultureTerms);
