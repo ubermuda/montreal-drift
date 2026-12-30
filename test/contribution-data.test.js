@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
+import { loadPilots } from '../src/city/compendium.js';
 import { assembleRegistry, decodeIndex } from '../src/city/contribution-rows.js';
 import { catalog } from '../src/city/catalog.js';
 import { transit } from '../src/city/transit/network.js';
@@ -23,7 +24,12 @@ if (existsSync('src/city/bixi-inventory.js')) inventory.push(...await (await imp
 const cycles = await (await import('../src/city/cycle-network.js')).loadCycleNetwork();
 const cyclePresence = existsSync('src/city/cycle-presence.js') ?
   (await import('../src/city/cycle-presence.js')).cyclePresence : undefined;
-const input = { entries,map,index,inventory,cycles,cyclePresence,stores:STOREFRONTS,
+const pilot = await loadPilots({
+  './pilot-furniture.js':()=>import('../src/city/pilot-furniture.js'),
+  './pilot-plexes.js':()=>import('../src/city/pilot-plexes.js'),
+  './pilot-signs.js':()=>import('../src/city/pilot-signs.js'),
+});
+const input = { pilot:pilot.rows,entries,map,index,inventory,cycles,cyclePresence,stores:STOREFRONTS,
   bridges:JSON.parse(readFileSync('src/city/bridges.json')),buildings:read('buildings'),outdoors:read('outdoors'),claims:read('claims') };
 
 test('the committed offline index covers this manifest and GPS file', () => {
@@ -51,6 +57,21 @@ test('fresh clone covers all live previews, claims and stores without counting e
     ids.add(row.id);
   }
   const byId = id => rows.find(row => row.id===id);
+  assert.deepEqual(pilot.notes,[]);
+  assert.equal(byId('model:triplex-berri').pilot,'MTL-51');
+  assert.equal(rows.filter(r=>r.pilot).length,pilot.rows.length);
+  for (const item of pilot.rows.filter(r=>r.targetId)) {
+    assert.ok(!ids.has(item.id));
+    assert.ok(byId(item.targetId).components.some(c=>c.id==='approach'));
+  }
+  assert.equal(rows.filter(r=>r.id.startsWith('bixi:')).length,inventory.filter(r=>r.id.startsWith('bixi:')).length);
+  for (const prefix of ['sign:', 'furniture:']) {
+    const group = rows.filter(r=>r.id.startsWith(prefix));
+    const placed = group.find(r=>r.presence==='In game');
+    assert.ok(placed.contributors.some(c=>c.role.includes('placement code')));
+    assert.ok(placed.components.some(c=>c.confidence==='Estimated' && c.contributors.length));
+    assert.ok(group.some(r=>r.presence==='Absent' && !r.contributors.length));
+  }
   const cathedral = byId('model:cathedrale-christ-church');
   assert.equal(cathedral.fidelity,'Hand-modelled');
   assert.equal(cathedral.presence,'In game');

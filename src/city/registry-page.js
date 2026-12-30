@@ -45,7 +45,7 @@ async function copy(trigger,text) {
 }
 
 const worker = new Worker(new URL('./registry-worker.js',import.meta.url), { type:'module' });
-function init({summary:{counts,categories,models,areas,businesses},notes}) {
+function init({summary:{counts,categories,models,areas,businesses,pilot},notes}) {
   for (const note of notes.filter(note => note.includes('unavailable') || note.startsWith('Could not load'))) {
     $('statuses').before(element('p',note,'notice'));
   }
@@ -106,13 +106,23 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
     selectors[key] = choose($(key),label,choices,'',value => change({[key]:value}));
   }
 
+  const pilotButtons = new Map();
+  const pilotLabels = { all:'Saint-Denis pilot', object:'Objects', segment:'Segments' };
+  for (const [key,label] of Object.entries(pilotLabels)) {
+    const title = key === 'all' ? label + (pilot.segment ? '' : ' · '+number(pilot.object)+' objects')
+      : label+' · '+number(pilot[key]);
+    const control = button(title,() => change({pilot:state.pilot === key ? '' : key}));
+    pilotButtons.set(key,control);
+    $('pilot').append(control);
+  }
+
   function read() {
     const params = new URLSearchParams(location.search);
     const valid = (key,set) => set.has(params.get(key)) ? params.get(key) : '';
     const filters = {};
     for (const [key,options] of Object.entries(optionsByKey)) filters[key] = valid(key,new Set(options.slice(1)));
     return { ...filters, q:params.get('q') || '', status:valid('status',statusButtons), area:valid('area',new Set(areas)),
-      category:valid('category',categories), page:Math.max(1,parseInt(params.get('page'),10)||1), id:params.get('id') || '',
+      pilot:valid('pilot',pilotButtons), category:valid('category',categories), page:Math.max(1,parseInt(params.get('page'),10)||1), id:params.get('id') || '',
       component:params.get('id') ? params.get('component') || '' : '' };
   }
   function save(method) {
@@ -137,7 +147,7 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
     place.append(button(row.tenant || row.name,open));
     const address = row.address === row.name ? '' : row.address;
     const sign = row.tenant && row.tenant!==row.name ? 'Game sign · '+row.name : '';
-    const subtitle = [address,sign,row.businessType,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
+    const subtitle = [row.pilot && 'Saint-Denis · '+row.kind,address,sign,row.businessType,row.status==='Claimed' && row.owner && 'Claimed by '+row.owner].filter(Boolean).join(' · ');
     if (subtitle) place.append(element('p',subtitle,'location'));
     const area = element('span',[row.category,row.area].filter(Boolean).join(' · '),'area');
     const action = row.slug ? link('Preview ↗','./preview.html?building='+encodeURIComponent(row.slug),'action')
@@ -160,6 +170,11 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
     if (areaSelect.value !== state.area) areaSelect.set(state.area);
     for (const [key,b] of statusButtons) b.setAttribute('aria-pressed',String(key===state.status));
     for (const [key,b] of categoryButtons) b.setAttribute('aria-pressed',String(key===state.category));
+    $('pilot').hidden = !pilot.object && !pilot.segment && !state.pilot;
+    for (const [key,b] of pilotButtons) {
+      b.hidden = key !== 'all' && !pilot.segment && state.pilot !== key;
+      b.setAttribute('aria-pressed',String(key===state.pilot));
+    }
     save(method);
     clearTimeout(timer);
     $('list').setAttribute('aria-busy','true');
@@ -177,7 +192,7 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
         element('code',state.id),button('Retry',() => location.reload(),'primary'));
     }
     save('replaceState');
-    const label = state.business || state.category || 'All categories';
+    const label = state.business || state.category || pilotLabels[state.pilot] || 'All categories';
     $('count').textContent = label + ' · ' + number(count) + (count===1 ? ' result' : ' results');
     const hints = {
       Footprints:'Each outline is a candidate. Verify the map geometry and check adjoining parts before claiming.',
@@ -188,12 +203,13 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
       'Cycling segments':'Each result represents one municipal segment. A route can include many segments. Search a street, REV, winter or a facility type.',
       BIXI:'Station data comes from a snapshot. Dock shapes and orientation may be estimates.',
     };
-    const hint = state.business ? 'Check business records and current occupancy. One address can have several tenants.'
+    const hint = state.pilot ? 'Sherbrooke to Jean-Talon, nearby cross streets and residential blocks. Use Presence to filter out unplaced records.'
+      : state.business ? 'Check business records and current occupancy. One address can have several tenants.'
       : state.status ? statuses[state.status][1] : hints[state.category];
     $('hint').textContent = state.confidence
       ? 'At least one component has this accuracy rating. Other parts may differ.'
       : hint || 'Choose Ready for a starter query. Research entries need a location check.';
-    $('clear').hidden = !state.q && !state.status && !state.category && !state.area && !Object.keys(selectors).some(k=>state[k]);
+    $('clear').hidden = !state.pilot && !state.q && !state.status && !state.category && !state.area && !Object.keys(selectors).some(k=>state[k]);
     $('list').replaceChildren(...rows.map(rowView));
     $('empty').hidden = count > 0;
     $('page').textContent = state.page + ' / ' + pages;
@@ -311,6 +327,15 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
   function details(row) {
     const body = [element('p',[row.category,row.area,row.address!==row.name && row.address].filter(Boolean).join(' · ')),assessment(row)];
     const source = row.provenance;
+    if (row.pilot) {
+      body.push(element('p','Saint-Denis pilot · '+(row.kind==='segment' ? 'Street segment' : 'Individual object')));
+      if (source?.placement || source?.reason) {
+        body.push(element('p',source.placement || 'Unplaced · '+source.reason,'quiet'));
+      }
+      else if (row.presence !== 'In game') body.push(element('p',row.presence==='Absent'
+        ? 'Unplaced. This record documents a feature outside the rendered layer.'
+        : 'Placement in the game has not been confirmed.','quiet'));
+    }
     if (row.tenant) {
       if (row.tenant!==row.name) body.push(element('p','In-game sign · '+row.name));
       body.push(element('p',[row.businessType,row.storeType?.replaceAll('_',' '),row.brand!==row.tenant && row.brand,
@@ -350,7 +375,7 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
       body.push(element('p','This feature is part of the city scene. Look for it in the game near the listed area.'));
       actions.append(link('Open game ↗',document.querySelector('.game').href,'primary'));
     } else {
-      const site = row.status==='Site' || /^(bixi|store):/.test(row.id);
+      const site = (row.pilot && !row.query) || row.status==='Site' || /^(bixi|store):/.test(row.id);
       const query = new URLSearchParams({ q:'is:open "' + (row.tenant || row.name) + '"' });
       body.push(link('Check open issues and pull requests ↗',repo+'/issues?'+query));
       if (!site && row.query && (row.status==='Ready' || row.query.startsWith('fp:'))) {
@@ -405,7 +430,7 @@ function init({summary:{counts,categories,models,areas,businesses},notes}) {
   dialog.oncancel = e => { e.preventDefault(); dismiss(); };
   $('search').oninput = e => change({ q:e.target.value },'replaceState');
   $('share').onclick = e => copy(e.currentTarget,location.href);
-  $('clear').onclick = () => { change({q:'',status:'',category:'',area:'',presence:'',fidelity:'',confidence:'',business:''}); $('search').focus(); };
+  $('clear').onclick = () => { change({q:'',pilot:'',status:'',category:'',area:'',presence:'',fidelity:'',confidence:'',business:''}); $('search').focus(); };
   function turn(delta) {
     focusResults = true;
     change({page:state.page+delta});
