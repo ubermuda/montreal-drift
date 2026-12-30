@@ -1,3 +1,5 @@
+import { lineLocation } from './line-location.js';
+
 // Worker only. Count source features, including those clipped into several
 // pieces at tile boundaries. Never send full line geometry to the page.
 const kinds = {
@@ -6,31 +8,11 @@ const kinds = {
 };
 const empty = Object.freeze([]);
 const round = n => Math.round(n * 10) / 10;
-const distance = ([x,z],[u,v]) => Math.hypot(u-x,v-z);
-
-function location(parts, id) {
-  let metres = 0;
-  for (const {points} of parts) {
-    for (let i=1; i<points.length; i++) metres += distance(points[i-1],points[i]);
-  }
-  if (!Number.isFinite(metres) || metres <= 0) throw Error('Invalid cycling geometry ' + id);
-  let remaining = metres / 2;
-  for (const {points} of parts) {
-    for (let i=1; i<points.length; i++) {
-      const length = distance(points[i-1],points[i]);
-      if (length >= remaining) {
-        const [x,z] = points[i-1], [u,v] = points[i], t = remaining / length;
-        return { x:round(x + (u-x)*t), z:round(z + (v-z)*t), metres:round(metres) };
-      }
-      remaining -= length;
-    }
-  }
-}
 
 function entry(id, parts, areaFor, cyclePresence) {
   const s = parts[0];
   const { name, kind, rev, winter, source, sourceId, typeLabel, subtypeLabel, separatorLabel } = s;
-  const {x,z,metres} = location(parts,id);
+  const {x,z,metres} = lineLocation(parts,id);
   const inferred = !sourceId && kind === 'protected';
   const label = kinds[kind] + (inferred ? ' (estimated)' : '');
   const states = parts.map(p=>cyclePresence(p));

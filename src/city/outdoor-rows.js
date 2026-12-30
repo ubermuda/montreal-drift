@@ -7,6 +7,7 @@ const supplements = [
   ['park-inventory', 'park:'],
   ['park-amenities', 'amenity:'],
   ['sports-inventory', 'sports:'],
+  ['rail-inventory', 'rail:'],
 ];
 
 export async function loadOutdoorInventory(modules) {
