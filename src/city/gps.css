@@ -37,7 +37,8 @@
 .gps-chart i::after { transform: rotate(90deg); }
 .gps-tools { position: absolute; top: 10px; right: 10px; display: grid; gap: 5px; }
 #gps-find .gps-tools button { padding: 3px 8px; background: var(--ui-bg,#191725); }
-#gps-find .gps-tools button:nth-child(-n+2) { font-size: 20px; }
+#gps-find :is(#gps-nearby button, #gps-list, #gps-stop, .gps-bar button:not(:last-child)) .ui-icon { margin-right: 5px; }
+#gps-find .gps-bar button:last-child { min-width: 40px; }
 .gps-north { position: absolute; left: 10px; top: 10px; padding: 5px; background: var(--ui-bg,#191725); border-radius: var(--radius); pointer-events: none; }
 .gps-legend { margin-top: 10px; gap: 16px; font-size: 12px; }
 .gps-legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff5073; margin-right: 5px; }
@@ -84,6 +85,6 @@
 #gps-sign small { grid-column: 2; font-size: 12px; color: var(--ui-muted,#c5bfd1); }
 #gps-sign small:empty { display: none; }
 #gps-open:focus-visible { outline: 2px solid var(--ui-accent,#ffbd85); outline-offset: 2px; }
-#map .pin svg { left: -13px; top: -29px; width: 26px; height: 31px; fill: var(--ui-accent,#ffbd85); stroke: #191725; stroke-width: 1.5; }
+#map .pin svg { position: absolute; left: -13px; top: -24px; fill: var(--ui-accent,#ffbd85); stroke: #191725; stroke-width: 1.5; }
 #map .pin circle { fill: #191725; stroke: none; }
 #map .pin[hidden] { display: none; }

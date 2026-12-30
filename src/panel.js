@@ -1,9 +1,15 @@
+import { ClipboardPaste, Copy, RadioTower, RotateCcw, Snowflake } from 'lucide';
+import { icon } from './icons.js';
 import { LIVE_GROUP, PARAMS, available, defaults, clean } from './params.js';
 
 const STORE = 'drift-tuning-v1';
 const caps = [0, 60, 30];
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
-const button = (textContent, onclick) => el('button', { type: 'button', textContent, onclick });
+function button(textContent, onclick, glyph) {
+  const control = el('button', { type: 'button', textContent, onclick });
+  if (glyph) control.prepend(icon(glyph, 14));
+  return control;
+}
 
 /** The same live object is shared with simulation and rendering, including after a reset. */
 export function createPanel(root, params, settings, city = false) {
@@ -28,7 +34,7 @@ export function createPanel(root, params, settings, city = false) {
     const text = JSON.stringify(values(), null, 1);
     try { await navigator.clipboard.writeText(text); note.textContent = 'Values copied.'; }
     catch { prompt('Copy these values', text); }
-  });
+  }, Copy);
   const paste = button('Paste', () => {
     const text = prompt('Paste copied values');
     if (!text) return;
@@ -39,8 +45,8 @@ export function createPanel(root, params, settings, city = false) {
       for (const key of liveKeys) data[key] = params[key];
       apply(data);
     } catch { note.textContent = 'Check the pasted values and try again.'; }
-  });
-  bar.append(copy, paste, button('Reset all', () => apply(base)));
+  }, ClipboardPaste);
+  bar.append(copy, paste, button('Reset all', () => apply(base), RotateCcw));
   const search = el('input', { type: 'search', placeholder: 'Find a setting…' });
   search.setAttribute('aria-label', 'Find a setting');
   const top = el('div', { className: 'tools' });
@@ -64,7 +70,7 @@ export function createPanel(root, params, settings, city = false) {
     note.textContent = value ? 'Check each source below for availability.' : 'Winter dusk restored.';
     save();
   }
-  preset.append(button('Live Montréal', () => setPreset(1)), button('Winter dusk', () => setPreset(0)));
+  preset.append(button('Live Montréal', () => setPreset(1), RadioTower), button('Winter dusk', () => setPreset(0), Snowflake));
 
   function apply(data) {
     read(data);
@@ -95,7 +101,7 @@ export function createPanel(root, params, settings, city = false) {
     const input = live ? el('input', { id, type: 'checkbox' }) : el('input', { id, type: 'range', min, max, step });
     const output = el('output');
     output.htmlFor.add(id);
-    const reset = button('↺', () => { params[key] = initial; refresh(key); input.focus(); });
+    const reset = button('', () => { params[key] = initial; refresh(key); input.focus(); }, RotateCcw);
     row.append(el('label', { htmlFor: id, textContent: name }));
     if (live) {
       row.classList.add('live');

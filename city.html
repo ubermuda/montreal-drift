@@ -12,19 +12,17 @@
 <canvas id="view"></canvas>
 <nav id="drive-nav" aria-label="Driving tools">
   <button id="controls" type="button" popovertarget="guide" aria-label="Controls and links">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16"/></svg>
     <span>Controls</span>
   </button>
   <div id="tools">
     <div id="keys"></div>
     <button id="toggle" type="button" aria-expanded="false" aria-controls="panel" aria-keyshortcuts="T" aria-label="Tuning">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
-      <span>Tuning</span>
+        <span>Tuning</span>
     </button>
   </div>
 </nav>
 <aside id="guide" popover aria-label="Controls and links">
-  <header><strong>Montréal Drift</strong><button type="button" popovertarget="guide" popovertargetaction="hide" aria-label="Close controls">×</button></header>
+  <header><strong>Montréal Drift</strong><button type="button" popovertarget="guide" popovertargetaction="hide" aria-label="Close controls"></button></header>
   <dl>
     <dt>Drive / brake</dt><dd><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></dd>
     <dt>Steer</dt><dd><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></dd>
@@ -38,7 +36,7 @@
     <dt>Tuning</dt><dd><kbd>T</kbd></dd>
   </dl>
   <p>Drive with a keyboard or standard gamepad. Scroll over the city to adjust the camera.</p>
-  <nav aria-label="Explore Montréal Drift"><a href="./gallery.html" target="_blank" rel="noopener">Model gallery ↗</a><a href="./compendium" target="_blank" rel="noopener">Compendium ↗</a></nav>
+  <nav aria-label="Explore Montréal Drift"><a href="./gallery.html" target="_blank" rel="noopener">Model gallery</a><a href="./compendium" target="_blank" rel="noopener">Compendium</a></nav>
   <details><summary>Gamepad</summary><p>Left stick or D-pad to steer. Right trigger to drive, left to brake. A / Cross to drift, B / Circle for nitro, X / Square for the horn and Y / Triangle to restart.</p></details>
   <details><summary>Performance</summary><div id="perf"></div></details>
 </aside>
@@ -48,9 +46,9 @@
 <div id="heat"></div>
 <button id="sources" aria-label="© OpenStreetMap and map sources" type="button" popovertarget="attribution">© OpenStreetMap<span> · Sources</span></button>
 <aside id="attribution" popover aria-label="Map sources">
-  <header><strong>Map sources</strong><button type="button" popovertarget="attribution" popovertargetaction="hide" aria-label="Close sources">×</button></header>
+  <header><strong>Map sources</strong><button type="button" popovertarget="attribution" popovertargetaction="hide" aria-label="Close sources"></button></header>
   <div id="credit">Heavily inspired by <a href="https://torontodrift.gg" target="_blank" rel="noopener">Toronto Drift</a></div>
-  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap copyright ↗</a>
+  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap copyright</a>
 </aside>
 <script type="module" src="/src/city/main.js"></script>
 </body>

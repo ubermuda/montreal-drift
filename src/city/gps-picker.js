@@ -1,3 +1,5 @@
+import { ArrowLeft, ArrowUp, Car, Map as MapIcon, MapPin, Minus, Navigation, Plus, RotateCw } from 'lucide';
+import { iconMarkup } from '../icons.js';
 import { createGpsMap } from './gps-map.js';
 
 export function createPicker({ box, search, input, minimap, car, roads, resolveTeleport, teleport, cancelTeleport, go, close, arrived }) {
@@ -5,27 +7,27 @@ export function createPicker({ box, search, input, minimap, car, roads, resolveT
   pane.id = 'gps-picker'; pane.hidden = true;
   pane.innerHTML = `
     <div class="gps-bar">
-      <button type="button" class="back">‹ Back</button><strong>Island map</strong>
+      <button type="button" class="back">${iconMarkup(ArrowLeft)} Back</button><strong>Island map</strong>
       <button type="button" class="cancel">Cancel</button>
     </div>
     <div class="gps-chart">
       <canvas tabindex="0" aria-label="Island map" aria-describedby="gps-help"></canvas>
       <i aria-hidden="true"></i>
       <div class="gps-tools">
-        <button type="button" aria-label="Zoom in">+</button>
-        <button type="button" aria-label="Zoom out">−</button>
-        <button type="button">Island</button>
-        <button type="button">Car</button>
+        <button type="button" aria-label="Zoom in">${iconMarkup(Plus, 19)}</button>
+        <button type="button" aria-label="Zoom out">${iconMarkup(Minus, 19)}</button>
+        <button type="button">${iconMarkup(MapIcon)} Island</button>
+        <button type="button">${iconMarkup(Car)} Car</button>
       </div>
-      <span class="gps-north">↑ N</span>
+      <span class="gps-north">${iconMarkup(ArrowUp)} N</span>
     </div>
     <div class="gps-legend"><span>Car</span><span>Pick</span><span>Landing</span></div>
     <p id="gps-help">Tap to pick, drag to pan, scroll or pinch to zoom. Arrow keys pan, +/− zoom, Enter picks the centre.</p>
     <div class="gps-readout" role="status"><strong></strong><span></span></div>
     <div class="gps-actions">
-      <button type="button" class="navigate">Navigate</button>
-      <button type="button" class="retry" hidden>Retry landing</button>
-      <button type="button" class="confirm">Confirm teleport</button>
+      <button type="button" class="navigate">${iconMarkup(Navigation)} Navigate</button>
+      <button type="button" class="retry" hidden>${iconMarkup(RotateCw)} Retry landing</button>
+      <button type="button" class="confirm">${iconMarkup(MapPin)} Confirm teleport</button>
     </div>`;
   box.append(pane);
   const find = selector => pane.querySelector(selector);
