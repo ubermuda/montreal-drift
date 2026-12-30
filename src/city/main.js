@@ -1,3 +1,4 @@
+import { t as tr, onLanguageChange } from '../i18n.js';
 // The city page. The car, its controls and its numbers come straight from the handling prototype.
 // Drawn at one dot per CSS pixel and enlarged without smoothing: the chunky pixels are part of the look (?dots=2 for sharp).
 // Address options: ?scale=1.2 widens the city, ?models shows the model line-up, ?x=&z=&heading= picks a start, ?fire relights the car whenever it goes out.
@@ -123,7 +124,17 @@ async function drive() {
   const geysers = createGeysers(scene, city.street); const heat = createHeat(city.bridge); heat.always = query.has('fire'); const fire = createFire(scene, body, (x, z) => car.airborne ? car.elevation : height(x, z)); const meter = createMeter($('heat'));
   const speed = $('speed'), street = $('street');
   let shownSpeed = 0;
-  $('credit').append(` · Map data ${city.map.attribution}`);
+  const credit = document.createTextNode('');
+  $('credit').append(credit);
+  function updateCredit() {
+    const attribution = city.map.attribution;
+    credit.data = tr(' · Map data ' + attribution, ' · Données cartographiques ' + attribution
+      .replace('OpenStreetMap contributors', 'les contributeurs d’OpenStreetMap')
+      .replace('Building heights:', 'Hauteur des bâtiments :')
+      .replace('Natural Resources Canada', 'Ressources naturelles Canada'));
+  }
+  updateCredit();
+  onLanguageChange(updateCredit);
 
   let arriving = true; // put down somewhere new: traffic appears once its streets are here
   let jolt = 0; let joltX = 0; let joltZ = 0;
@@ -282,7 +293,7 @@ async function drive() {
     sirens(unit, unit && KINDS[unit.kind].name, car, run > 0);
     if (t - shown > 500 && times.length) {
       const { calls, triangles } = renderer.info.render;
-      $('perf').textContent = `${Math.round((times.length * 1000) / times.reduce((a, b) => a + b, 0))} fps  worst frame ${Math.max(...times).toFixed(0)} ms\n${calls} draws  ${(triangles / 1000).toFixed(0)}k triangles  ${city.stats.loaded}/${city.stats.total} tiles`;
+      $('perf').textContent = `${Math.round((times.length * 1000) / times.reduce((a, b) => a + b, 0))} ${tr('fps  worst frame','ips  image la plus lente')} ${Math.max(...times).toFixed(0)} ms\n${calls} ${tr('draws','appels de rendu')}  ${(triangles / 1000).toFixed(0)}k triangles  ${city.stats.loaded}/${city.stats.total} ${tr('tiles','tuiles')}`;
       times = []; shown = t;
     }
   };

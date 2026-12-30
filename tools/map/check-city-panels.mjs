@@ -30,6 +30,7 @@ try {
     return route.abort();
   });
   await page.addInitScript(() => {
+    localStorage.setItem('drift-welcome-language','en');
     window.open = url => { window.externalPlayer = url; };
     window.Audio = class {
       constructor() { window.tuner = this; }

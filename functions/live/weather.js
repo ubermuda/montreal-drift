@@ -6,6 +6,8 @@ export function observation(data, now) {
   const c = data?.properties?.currentConditions;
   const sample = { at: Date.parse(c?.timestamp?.en), condition: c?.condition?.en, temp: c?.temperature?.value?.en };
   if (data?.id !== 'qc-147' || c?.station?.code?.en !== 'yul' || !usable(sample, now)) return null;
+  const fr = c.condition.fr;
+  if (typeof fr === 'string' && fr.trim() && fr.length < 100) sample.conditionFr = fr;
   return sample;
 }
 

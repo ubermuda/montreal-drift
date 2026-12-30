@@ -117,6 +117,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
 .city #attribution .repo { margin: 0 14px 0 auto; padding-block: 8px; font-size: 14px; }
 .city [popover] header { display: flex; justify-content: space-between; align-items: center; font-size: 17px; }
 .city [popover] button { background: none; border: none; border-radius: 8px; margin: -5px -10px -5px 0; width: 42px; height: 42px; font-size: 23px; }
+.city #guide-language { margin: 0 8px 0 auto; width: auto; padding-inline: 6px; font-size: 14px; color: var(--ui-accent); }
 .city #guide dl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 7px; }
 .city #guide :is(dt, summary, nav a) { display: flex; align-items: center; gap: 8px; }
 .city #guide dt .ui-icon { color: var(--ui-muted); }
@@ -201,7 +202,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f4f; col
   .city #panel { width: calc(100vw - 2 * var(--edge)); }
   .city #drive-nav #toggle span { display: none; }
 }
-@media (max-width: 600px) {
+@media (max-width: 850px) {
   .city #hud-report { min-width: 44px; }
   .city #hud-report span { display: none; }
 }

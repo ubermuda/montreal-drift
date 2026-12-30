@@ -25,15 +25,19 @@ export function createLiveBuses({ traffic, report = () => {}, scale = traffic.sc
   let timer, expiry, request, disposed = false;
   let state = { mode: 'off', reason: '', count: 0, updatedAt: null };
   let vehicles = [], roads, lastX = Infinity, lastZ = 0;
-  function announce(message) {
-    report({ state: state.mode, message, updatedAt: state.updatedAt });
+  function announce(message, fr) {
+    report({ state: state.mode, message, fr, updatedAt: state.updatedAt });
   }
   function fallback(reason, mode = 'simulated') {
     clearTimeout(expiry);
     vehicles = [];
     traffic.setLiveBuses(null);
     state = { mode, reason, count: 0, updatedAt: null };
-    announce(reason ? 'STM · simulated buses · ' + reason : 'Off');
+    const fr = {
+      invalid:'données invalides', stale:'données périmées', 'no fresh vehicles':'aucune position récente',
+      loading:'chargement', 'not configured':'source non configurée',
+    }[reason] ?? 'données indisponibles';
+    announce(reason ? 'STM · simulated buses · ' + reason : 'Off', reason ? 'STM · autobus simulés · ' + fr : 'Désactivé');
   }
   function apply(feed) {
     clearTimeout(expiry);
@@ -43,7 +47,7 @@ export function createLiveBuses({ traffic, report = () => {}, scale = traffic.sc
       vehicles = rows;
       roads = null;
       state = { mode: 'live', reason: '', count: rows.length, updatedAt: feed.timestamp * 1000 };
-      announce('STM · ' + rows.length + ' reports · estimated motion');
+      announce('STM · ' + rows.length + ' reports · estimated motion', 'STM · positions reçues : ' + rows.length + ' · déplacements estimés');
       const until = Math.min(feed.timestamp, ...rows.map(r => r.timestamp)) + 90;
       expiry = setTimeout(() => apply(feed), Math.ceil((until - time) * 1000));
     } catch (e) { fallback(e.message); }

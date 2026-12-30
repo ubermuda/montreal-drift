@@ -1,8 +1,16 @@
+import { isFrench, onLanguageChange } from '../i18n.js';
 import { createConditions, montrealTime } from './conditions.js';
 
-export function statusText({ message, updatedAt }, now) {
+export function statusText({ message, fr, updatedAt }, now) {
+  const french = !!fr && isFrench();
+  if (french) message = fr;
   if (!Number.isFinite(updatedAt)) return message;
   const minutes = Math.floor((now - updatedAt) / 60000);
+  if (french) {
+    const age = minutes < 0 ? 'heure dans le futur' : minutes < 1 ? 'à l’instant'
+      : minutes >= 1440 ? 'il y a ' + Math.floor(minutes / 1440) + ' j' : 'il y a ' + minutes + ' min';
+    return `${message} · ${montrealTime(updatedAt, true)} (${age})`;
+  }
   const age = minutes < 0 ? 'future timestamp' : minutes < 1 ? 'just now'
     : minutes >= 1440 ? Math.floor(minutes / 1440) + ' d ago' : minutes + ' min ago';
   return `${message} · ${montrealTime(updatedAt)} (${age})`;
@@ -16,13 +24,13 @@ export function optionalLayer(key, load, context, report) {
     if (!enabled || failed) return;
     failed = true;
     try { layer?.setEnabled(false); } catch { /* an optional layer must not stop the game */ }
-    report(key, { message: 'Unavailable · Using default simulation' });
+    report(key, { message: 'Unavailable · Using default simulation', fr: 'Indisponible · Simulation par défaut' });
   }
   async function start() {
     if (loading) return;
     if (!layer) {
       loading = true;
-      status({ message: 'Loading…' });
+      status({ message: 'Loading…', fr: 'Chargement…' });
       try {
         const create = await load();
         if (!enabled) return;
@@ -63,7 +71,14 @@ export function createLiveSettings(context, panel, setConditions) {
       season.setWeather(sample);
       previous = sample;
     }
-    if (sample) return `${season.road} · estimated grip ×${season.gripMultiplier.toFixed(2)}`;
+    if (sample) {
+      const road = { dry:'sèche', snow:'enneigée', wet:'mouillée', ice:'glacée' }[season.road];
+      const grip = season.gripMultiplier.toFixed(2);
+      return {
+        message: `${season.road} · estimated grip ×${grip}`,
+        fr: `Chaussée ${road} · adhérence estimée ×${grip.replace('.', ',')}`,
+      };
+    }
   }, report);
   const layers = [
     optionalLayer('liveTraffic', async () => (await import('./live-traffic.js')).createLiveTraffic, context, report),
@@ -72,6 +87,9 @@ export function createLiveSettings(context, panel, setConditions) {
     optionalLayer('liveAircraft', async () => (await import('./live-aircraft.js')).createLiveAircraft, context, report),
   ];
   let next = 0;
+  onLanguageChange(() => {
+    for (const [key, status] of statuses) panel.status(key, statusText(status, Date.now()));
+  });
   return (car, dt) => {
     conditions(params);
     season.update(car, dt);

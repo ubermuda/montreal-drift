@@ -84,7 +84,8 @@ export function createLiveAircraft({ scene, camera, city, report = () => {}, sca
     if (reported === (updatedAt ?? state)) return;
     reported = updatedAt ?? state;
     const message = state === 'off' ? 'Aircraft off' : snapshot ? 'Live · ' + source + ' · estimated positions' : simulation;
-    report({ state, message, updatedAt });
+    const fr = state === 'off' ? 'Avions désactivés' : snapshot ? 'En direct · ' + source + ' · positions estimées' : 'YUL · vols simulés (estimations)';
+    report({ state, message, fr, updatedAt });
   }
 
   function setEnabled(enabled) {

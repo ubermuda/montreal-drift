@@ -1,3 +1,5 @@
+import { t, onLanguageChange, translate } from './i18n.js';
+import { groupsFr, settingsFr } from './params-fr.js';
 import { ChevronRight, ClipboardPaste, Copy, RadioTower, RotateCcw, Snowflake, Sun } from 'lucide';
 import { icon } from './icons.js';
 import { LIVE_GROUP, PARAMS, available, defaults, clean } from './params.js';
@@ -5,6 +7,12 @@ import { LIVE_GROUP, PARAMS, available, defaults, clean } from './params.js';
 const STORE = 'drift-tuning-v1';
 const caps = [0, 60, 30];
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
+function bilingual(node, fr) {
+  node.dataset.fr = fr;
+  return node;
+}
+
+const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function button(textContent, onclick, glyph) {
   const control = el('button', { type: 'button', textContent, onclick });
   if (glyph) control.prepend(icon(glyph, 14));
@@ -21,22 +29,24 @@ export function createPanel(root, params, settings, city = false) {
   };
   try { read(JSON.parse(localStorage.getItem(STORE))); } catch { /* storage blocked or corrupt */ }
   const values = () => ({ ...params, cap: settings.cap });
-  const note = el('small', { textContent: 'Changes save automatically.' });
+  const note = el('small');
+  const saved = () => t('Changes save automatically.', 'Les réglages s’enregistrent automatiquement.');
+  note.textContent = saved();
   note.setAttribute('role', 'status');
   function save() {
     // Save overrides only, so new defaults still reach existing players.
     const changes = Object.entries(values()).filter(([key, value]) => value !== (base[key] ?? 0));
     try { localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(changes))); }
-    catch { note.textContent = 'Storage blocked. Changes last until reload.'; }
+    catch { note.textContent = t('Storage blocked. Changes last until reload.', 'Stockage bloqué. Les réglages seront perdus au rechargement.'); }
   }
   const bar = el('div', { className: 'bar' });
   const copy = button('Copy values', async () => {
     const text = JSON.stringify(values(), null, 1);
-    try { await navigator.clipboard.writeText(text); note.textContent = 'Values copied.'; }
-    catch { prompt('Copy these values', text); }
+    try { await navigator.clipboard.writeText(text); note.textContent = t('Values copied.', 'Valeurs copiées.'); }
+    catch { prompt(t('Copy these values', 'Copie ces valeurs'), text); }
   }, Copy);
   const paste = button('Paste', () => {
-    const text = prompt('Paste copied values');
+    const text = prompt(t('Paste copied values', 'Colle les valeurs copiées'));
     if (!text) return;
     try {
       const data = JSON.parse(text);
@@ -44,13 +54,15 @@ export function createPanel(root, params, settings, city = false) {
       // Pasting another player's tuning must never opt this browser into remote requests.
       for (const key of conditions) data[key] = params[key];
       apply(data);
-    } catch { note.textContent = 'Check the pasted values and try again.'; }
+    } catch { note.textContent = t('Check the pasted values and try again.', 'Vérifie les valeurs collées et réessaie.'); }
   }, ClipboardPaste);
-  bar.append(copy, paste, button('Reset all', () => apply(base), RotateCcw));
+  bar.append(bilingual(copy, 'Copier'), bilingual(paste, 'Coller'), bilingual(button('Reset all', () => apply(base), RotateCcw), 'Réinitialiser'));
   const search = el('input', { type: 'search', placeholder: 'Find a setting…' });
   search.setAttribute('aria-label', 'Find a setting');
   const top = el('div', { className: 'tools' });
-  top.append(el('h2', { textContent: 'Tuning' }), bar, note, search);
+  search.dataset.frPlaceholder = 'Chercher un réglage…';
+  search.dataset.frAriaLabel = 'Chercher un réglage';
+  top.append(bilingual(el('h2', { textContent: 'Tuning' }), 'Réglages'), bar, note, search);
   root.append(top);
   const fps = el('div', { className: 'caps' });
   fps.setAttribute('role', 'group');
@@ -59,6 +71,8 @@ export function createPanel(root, params, settings, city = false) {
     settings.cap = cap; showCap(); save();
   }));
   const showCap = () => choices.forEach((b,i) => b.setAttribute('aria-pressed', String(caps[i] === settings.cap)));
+  fps.dataset.frAriaLabel = 'Limite d’images par seconde';
+  choices.forEach((choice, i) => bilingual(choice, caps[i] ? caps[i] + ' ips' : 'Sans limite'));
   fps.append(...choices);
   root.append(fps);
   showCap();
@@ -66,19 +80,19 @@ export function createPanel(root, params, settings, city = false) {
   const conditions = Object.keys(PARAMS).filter(key => PARAMS[key][0] === LIVE_GROUP);
   const liveKeys = conditions.filter(key => key !== 'sunny');
   const preset = el('div', { className: 'caps presets' });
-  const presetSearch = 'live montréal live montreal sunny montréal sunny montreal summer midday dry winter dusk';
+  const presetSearch = 'live montreal sunny montreal summer midday dry winter dusk montreal en direct montreal au soleil ete midi sec soir d’hiver crepuscule';
   function setPreset(mode) {
     params.sunny = Number(mode === 'sunny');
     for (const key of liveKeys) params[key] = Number(mode === 'live' && available(key));
     for (const key of liveKeys) rows.get(key).show();
-    note.textContent = mode === 'live' ? 'Check each source below for availability.'
-      : params.sunny ? 'Summer midday · Clear sky · Dry roads' : 'Winter dusk restored.';
+    note.textContent = mode === 'live' ? t('Check each source below for availability.', 'Vérifie la disponibilité de chaque source ci-dessous.')
+      : params.sunny ? t('Summer midday · Clear sky · Dry roads', 'Midi en été · Ciel dégagé · Chaussée sèche') : t('Winter dusk restored.', 'Soir d’hiver rétabli.');
     save();
   }
   const liveButton = button('Live Montréal', () => setPreset('live'), RadioTower);
   const sunButton = button(PARAMS.sunny[1], () => setPreset('sunny'), Sun);
   const winterButton = button('Winter dusk', () => setPreset('winter'), Snowflake);
-  preset.append(liveButton, sunButton, winterButton);
+  preset.append(bilingual(liveButton, 'Montréal en direct'), bilingual(sunButton, settingsFr.sunny[0]), bilingual(winterButton, 'Soir d’hiver'));
   function showPreset() {
     const offline = liveKeys.every(key => !params[key]);
     liveButton.setAttribute('aria-pressed', String(liveKeys.every(key => !!params[key] === available(key))));
@@ -90,12 +104,12 @@ export function createPanel(root, params, settings, city = false) {
     read(data);
     rows.forEach(row => row.show());
     showCap();
-    note.textContent = data === base ? 'Defaults restored.' : 'Values applied.';
+    note.textContent = data === base ? t('Defaults restored.', 'Réglages par défaut rétablis.') : t('Values applied.', 'Valeurs appliquées.');
     save();
   }
   function refresh(key) {
     rows.get(key)?.show();
-    note.textContent = key === 'parkedDensity' ? 'Reload to update curb parking.' : 'Changes save automatically.';
+    note.textContent = key === 'parkedDensity' ? t('Reload to update curb parking.', 'Recharge la page pour actualiser le stationnement.') : saved();
     save();
   }
   for (const [key, [group, name, initial, min, max, step, hint]] of Object.entries(PARAMS)) {
@@ -119,7 +133,8 @@ export function createPanel(root, params, settings, city = false) {
     const output = el('output');
     output.htmlFor.add(id);
     const reset = button('', () => { params[key] = initial; refresh(key); input.focus(); }, RotateCcw);
-    row.append(el('label', { htmlFor: id, textContent: name }));
+    const [labelFr, hintFr] = settingsFr[key];
+    row.append(bilingual(el('label', { htmlFor: id, textContent: name }), labelFr));
     if (live) {
       row.classList.add('live');
       input.setAttribute('role', 'switch');
@@ -129,19 +144,21 @@ export function createPanel(root, params, settings, city = false) {
     } else {
       reset.setAttribute('aria-label', 'Reset ' + name + ' to ' + initial);
       reset.title = 'Reset to ' + initial;
+      reset.dataset.frAriaLabel = 'Rétablir « ' + labelFr + ' » à ' + initial;
+      reset.dataset.frTitle = 'Rétablir à ' + initial;
       input.oninput = () => { params[key] = input.valueAsNumber; refresh(key); };
       input.onpointerup = () => input.blur();
       input.ondblclick = () => { reset.click(); input.blur(); };
       row.append(output, reset, input);
     }
     if (hint) {
-      row.append(el('small', { id: id + '-help', textContent: hint }));
+      row.append(bilingual(el('small', { id: id + '-help', textContent: hint }), hintFr));
       input.setAttribute('aria-describedby', id + '-help');
     }
     if (key === 'liveWeather') {
       const source = el('small');
-      source.append('Data Source: ', el('a', { href: 'https://eccc-msc.github.io/open-data/en/licence/',
-        target: '_blank', rel: 'noopener noreferrer', textContent: 'Environment and Climate Change Canada' }));
+      source.append(bilingual(el('span', { textContent: 'Data Source: ' }), 'Source : '), bilingual(el('a', { href: 'https://eccc-msc.github.io/open-data/en/licence/',
+        target: '_blank', rel: 'noopener noreferrer', textContent: 'Environment and Climate Change Canada' }), 'Environnement et Changement climatique Canada'));
       row.append(source);
     }
     if (live) row.append(output);
@@ -158,16 +175,21 @@ export function createPanel(root, params, settings, city = false) {
       row.classList.toggle('changed', params[key] !== initial);
       reset.disabled = params[key] === initial;
       const changed = details.querySelectorAll('.changed').length;
-      title.textContent = changed ? group + ' · ' + changed + ' changed' : group;
+      title.textContent = t(group, groupsFr[group]) + (changed ? ' · ' + changed + t(' changed', changed === 1 ? ' modifié' : ' modifiés') : '');
     };
-    rows.set(key, { row, show, output, text: [group, name, hint, key, live ? presetSearch : ''].join(' ').toLowerCase() });
+    rows.set(key, { row, show, output, text: normalize([group, name, hint, key, groupsFr[group], labelFr, hintFr, live ? presetSearch : ''].join(' ')) });
     show();
   }
   const empty = el('p', { textContent: 'No settings found.', hidden: true });
-  root.append(empty);
+  root.append(bilingual(empty, 'Aucun réglage trouvé.'));
+  translate(root);
+  onLanguageChange(() => {
+    note.textContent = saved();
+    rows.forEach(row => row.show());
+  });
   let previous;
   search.oninput = () => {
-    const q = search.value.trim().toLowerCase();
+    const q = normalize(search.value.trim());
     if (q && !previous) previous = new Set([...groups.values()].filter(d => d.open));
     let matches = 0;
     for (const { row, text } of rows.values()) {
@@ -180,7 +202,7 @@ export function createPanel(root, params, settings, city = false) {
     }
     if (!q) previous = null;
     preset.hidden = !!q && !presetSearch.includes(q);
-    fps.hidden = !!q && !'frame rate cap fps uncapped'.includes(q);
+    fps.hidden = !!q && !'frame rate cap fps uncapped limite images par seconde ips sans limite'.includes(q);
     empty.hidden = matches > 0 || !fps.hidden;
     root.scrollTop = 0;
   };

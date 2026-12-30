@@ -4,7 +4,10 @@ const MINUTE = 60000, POLL = 15 * MINUTE, MAX_AGE = 120 * MINUTE;
 const clock = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Toronto', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
 });
-export const montrealTime = time => clock.format(time);
+const clockFr = new Intl.DateTimeFormat('fr-CA', {
+  timeZone: 'America/Toronto', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+});
+export const montrealTime = (time, french = false) => (french ? clockFr : clock).format(time);
 
 // NOAA approximation, UTC and east-positive longitude. World axes are east, up, south.
 // https://gml.noaa.gov/grad/solcalc/solareqns.PDF
@@ -55,15 +58,26 @@ export function createConditions(apply, report) {
     const sun = clockOn ? solarPosition(now) : sunny ? midday : null;
     const surface = apply(sun, weather ?? (sunny ? summer : null));
     const light = sun?.y > 0 ? 'Daylight' : sun?.y > -.1 ? 'Twilight' : 'Night';
-    report('liveTime', clockOn ? { message: montrealTime(now) + ' · ' + light + ' (estimated)' } : null);
+    const lightFr = { Daylight:'Jour', Twilight:'Crépuscule', Night:'Nuit' }[light];
+    report('liveTime', clockOn ? {
+      message: montrealTime(now) + ' · ' + light + ' (estimated)',
+      fr: montrealTime(now, true) + ' · ' + lightFr + ' (estimation)',
+    } : null);
     const fallback = sunny ? 'Sunny Montréal' : 'Default snow';
     let message = (pending ? 'Checking station…' : 'Weather unavailable') + ' · ' + fallback;
+    let fr = (pending ? 'Vérification de la station…' : 'Météo indisponible') + ' · ' + (sunny ? 'Montréal au soleil' : 'Neige par défaut');
     if (weather) {
       const label = failed ? 'Update failed · Cached' : cached ? 'Cached' : 'Observed';
       message = `${label} · Montréal-Trudeau · ${weather.condition} · ${weather.temp} °C`;
-      if (surface) message += ` · ${surface}`;
+      const labelFr = failed ? 'Échec de la mise à jour · En cache' : cached ? 'En cache' : 'Observation';
+      const condition = weather.conditionFr ? weather.conditionFr + ' · ' : '';
+      fr = `${labelFr} · Montréal-Trudeau · ${condition}${weather.temp.toLocaleString('fr-CA')} °C`;
+      if (surface) {
+        message += ' · ' + (surface.message ?? surface);
+        fr += ' · ' + (surface.fr ?? surface);
+      }
     }
-    report('liveWeather', enabled ? { message, updatedAt: weather?.at } : null);
+    report('liveWeather', enabled ? { message, fr, updatedAt: weather?.at } : null);
   }
 
   async function refresh() {

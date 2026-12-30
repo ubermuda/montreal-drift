@@ -1,3 +1,4 @@
+import { t, onLanguageChange, setLanguage } from '../i18n.js';
 import { Bookmark, Copy, ExternalLink, Gamepad2, Keyboard, Mail, MapPinPlus, Share2, X } from 'lucide';
 import { icon } from '../icons.js';
 import './welcome.css';
@@ -30,7 +31,6 @@ export function setupWelcome(query) {
   const card = get('welcome'), menu = get('show-welcome'), manual = get('manual-copy');
   let copy = fr, unavailable = false, seen = false;
   try {
-    if (localStorage.getItem('drift-welcome-language') === 'en') copy = en;
     seen = localStorage.getItem('drift-welcome-seen') === '1';
   } catch { /* The welcome works without persistent storage. */ }
 
@@ -40,6 +40,10 @@ export function setupWelcome(query) {
   for (const key of keys) if (query.has(key)) url.searchParams.set(key, query.get(key));
   manual.value = url.href;
   function render() {
+    copy = t(en, fr);
+    const switcher = get('guide-language');
+    switcher.textContent = t('Français', 'English');
+    switcher.lang = get('language').lang = t('fr-CA', 'en');
     get('hud-contribute').querySelector('span').textContent = copy.cta;
     card.lang = menu.lang = get('hud-contribute').lang = copy === fr ? 'fr-CA' : 'en';
     get('language').textContent = copy === fr ? 'EN' : 'FR';
@@ -92,11 +96,8 @@ export function setupWelcome(query) {
     help.hidden = !help.hidden;
     get('save').setAttribute('aria-expanded', String(!help.hidden));
   };
-  get('language').onclick = () => {
-    copy = copy === fr ? en : fr;
-    render();
-    try { localStorage.setItem('drift-welcome-language',card.lang); } catch { /* private mode */ }
-  };
+  onLanguageChange(render);
+  get('guide-language').onclick = get('language').onclick = () => setLanguage(t('fr', 'en'));
   menu.onclick = () => {
     get('guide').hidePopover();
     card.hidden = false;

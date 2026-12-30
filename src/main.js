@@ -1,3 +1,4 @@
+import { t as tr } from './i18n.js';
 import * as THREE from 'three';
 import { createCar, copyCar, roadKmh, step, keepInside, STEP } from './physics.js';
 import { chaseView } from './chase.js';
@@ -33,15 +34,15 @@ addEventListener('resize', resize); resize();
 const panel = createPanel($('panel'), params, settings);
 const togglePanel = () => {
   const open = $('panel').hidden; $('panel').hidden = !open;
-  $('toggle').textContent = open ? 'Hide sliders (T)' : 'Show sliders (T)';
+  $('toggle').textContent = open ? tr('Hide sliders (T)', 'Masquer les réglages (T)') : tr('Show sliders (T)', 'Afficher les réglages (T)');
   $('toggle').setAttribute('aria-expanded', String(open)); $('toggle').blur(); resize();
 };
 $('toggle').onclick = togglePanel;
 if (innerWidth < 480) togglePanel(); // phones only: half a laptop screen still needs the sliders
 
 const PROMPTS = {
-  keyboard: [['W', 'drive'], ['S', 'brake'], ['A D', 'steer'], ['Space', '+ turn: drift'], ['R', 'restart'], ['T', 'sliders']],
-  gamepad: [['RT', 'drive'], ['LT', 'brake'], ['Left stick', 'steer'], ['A', 'drift'], ['Y', 'restart']],
+  keyboard: [['W', tr('drive', 'accélérer')], ['S', tr('brake', 'freiner')], ['A D', tr('steer', 'tourner')], [tr('Space', 'Espace'), tr('+ turn: drift', '+ virage pour déraper')], ['R', tr('restart', 'recommencer')], ['T', tr('sliders', 'réglages')]],
+  gamepad: [['RT', tr('drive', 'accélérer')], ['LT', tr('brake', 'freiner')], [tr('Left stick', 'Manche gauche'), tr('steer', 'tourner')], ['A', tr('drift', 'déraper')], ['Y', tr('restart', 'recommencer')]],
 };
 const showPrompts = (device) => {
   $('keys').replaceChildren(...PROMPTS[device].map(([k, t]) => {
@@ -142,7 +143,7 @@ renderer.setAnimationLoop((t) => {
   if (t - shown > 500 && times.length) {
     const sum = times.reduce((a, b) => a + b, 0);
     const { calls, triangles } = renderer.info.render;
-    $('perf').textContent = `${Math.round((times.length * 1000) / sum)} fps  worst frame ${Math.max(...times).toFixed(0)} ms\n${calls} draws  ${(triangles / 1000).toFixed(0)}k triangles`;
+    $('perf').textContent = `${Math.round((times.length * 1000) / sum)} ${tr('fps  worst frame','ips  image la plus lente')} ${Math.max(...times).toFixed(0)} ms\n${calls} ${tr('draws','appels de rendu')}  ${(triangles / 1000).toFixed(0)}k triangles`;
     times = []; shown = t;
   }
 });
