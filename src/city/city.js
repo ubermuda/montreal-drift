@@ -35,6 +35,7 @@ import { createCycleTracks } from './cycle-tracks.js';
 import { loadCycleNetwork } from './cycle-network.js';
 import { createBixi } from './bixi.js';
 import { createFuel } from './fuel.js';
+import { reserveViau, addViau } from './viau-site.js';
 import { reserveHospitalAccess } from './hospital-entrances.js';
 import { createSigns } from './pilot-sign-mesh.js';
 import { buildTileStores, createStores } from './stores.js';
@@ -146,8 +147,9 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     cycles.reserve(tile, info);
     fuel.reserve(tile, info);
     const access = reserveHospitalAccess(hospital, tile, info);
+    const crossing = reserveViau(tile,info);
     const heads = tile.props.filter((p) => p.type === LAMP).map((p) => ({ x: p.x + Math.cos(p.turn) * LAMP_HEAD.out, y: LAMP_HEAD.up, z: p.z - Math.sin(p.turn) * LAMP_HEAD.out, size: 5, hex: 0xffa050 }));
-    const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
+    const [whole, banks] = splitBanks(tile, heads, (x, z) => access?.(x, z) || crossing?.(x, z) || bridge.onDeck(info.x + x, info.z + z, 2)); const index = hidePlain(tile.verts, whole, info.x, info.z, buildings.on(info.x, info.z, map.tileSize)); // without the blocks that buildings/ replaces
     const storefronts = buildTileStores(info, tile.verts, index, ground);
     if (storefronts) group.add(new THREE.Mesh(storefronts, props));
     const finish = finishRoad(info, tile.streets);
@@ -168,6 +170,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     if (!plain) addPlexApproach(group, info, ground, solids, props);
     const bridges = park.crossings(group, info, tile, ground, props);
     const amenities = addParkAmenities(group, info, ground, solids, props);
+    const viau = addViau(group,info,ground,solids,props,surface);
     const pitches = sports.add(group, info, tile);
     const forecourts = fuel.add(group, info, tile, ground, props);
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
@@ -214,7 +217,7 @@ export async function loadCity(scene, { camera, url = '/city/', scale = 1, from 
     group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     root.add(group); drawnMap?.addTile(tile, info.x, info.z, map.tileSize);
     stats.loaded++; stats.slowest = Math.max(stats.slowest, performance.now() - began);
-    return { group, solid, info, runs, geo, own: [geo, rails, banks, storefronts, tracks, signs, bridges, pitches, forecourts, ...amenities], x: info.x * scale, z: info.z * scale };
+    return { group, solid, info, runs, geo, own: [geo, viau, rails, banks, storefronts, tracks, signs, bridges, pitches, forecourts, ...amenities], x: info.x * scale, z: info.z * scale };
   }
   function drop({ group, solid, info, runs, own }) {
     trees.drop(group);
