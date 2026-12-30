@@ -295,14 +295,24 @@ function apartments(t,p,h,s,ground){
 
 // August ivy at 1249–1257. Woody leaders remain in snow. Leaf clusters
 // contract around their stems with the same weather signal as city trees.
-function ivy(s,t,p,h) {
+function ivy(s,t,p,h,openings) {
   const {L,at,face}=t;
   const mirror=key(p)==='1qb1ouk';
   const seed=mirror?19:8;
   const x=u=>mirror?L-u:u;
+  // Test entire face bounds in the same wall coordinates as pane(). A leaf
+  // contracts toward its base, so clearing the full extent covers all seasons.
+  const clear=pts=>{
+    const left=Math.min(...pts.map(a=>a[0])),right=Math.max(...pts.map(a=>a[0]));
+    const bottom=Math.min(...pts.map(a=>a[1])),top=Math.max(...pts.map(a=>a[1]));
+    return left>0 && right<L && !openings.some(([l,r,b,t])=>left<=r && right>=l && bottom<=t && top>=b);
+  };
   function cane(a,b,r){
     const edge=([u,y,d],k)=>[x(u+k*r),y,d];
-    face([edge(a,-1),edge(a,1),edge(b,1),edge(b,-1)],0x48313b);
+    const pts=[edge(a,-1),edge(a,1),edge(b,1),edge(b,-1)];
+    if(!clear(pts))return false;
+    face(pts,0x48313b);
+    return true;
   }
   function leaves(u,y,d,i,j){
     const origin=at(x(u),y,d);
@@ -312,33 +322,47 @@ function ivy(s,t,p,h) {
     // leaves attached in snow without a second seasonal mesh or texture.
     for(let k=0;k<6;k++){
       const a=angle+1.047*k+.54*chance(i,j,k);
-      const length=.18+.24*chance(u+k,seed,y), width=.072+.062*chance(k,y,u);
-      const depth=.04+.12*chance(seed,k,i);
-      const point=(f,b,r)=>at(x(u+f*length*Math.cos(a)-b*width*Math.sin(a)),
-        y+f*(length*Math.sin(a)-.09)+b*width*Math.cos(a),d+r*depth);
+      const length=.12+.15*chance(u+k,seed,y), width=.048+.045*chance(k,y,u);
+      const depth=.018+.071*chance(seed,k,i);
+      const point=(f,b,r)=>[x(u+f*length*Math.cos(a)-b*width*Math.sin(a)),
+        y+f*(length*Math.sin(a)-.056)+b*width*Math.cos(a),d+r*depth];
       const tip=point(1,.04,1),shrink=.55+.43*chance(u,k,y);
+      const wings=[point(.43,-1,.08),point(.43,1,.67)];
+      if(!clear([[x(u),y],tip,...wings])) continue;
       for(const side of [-1,1]){
         const colour=palette[(k+j+i+side)%palette.length];
-        s.face([origin,point(.43,side,side<0?.08:.67),tip],[p.front.nx,0,p.front.nz],colour,0,
+        s.face([origin,at(...wings[side<0?0:1]),at(...tip)],[p.front.nx,0,p.front.nz],colour,0,
           ([a,b,c])=>[a-origin[0],b-origin[1],-1-shrink,c-origin[2]]);
       }
     }
   }
-  for(const [j,root] of [.32,2.4,4.9,6.97].entries()){
-    let prev=[root,-.16,.19];
-    const n=j===3?10:15;
+  for(const [j,root] of [.235,(1.29+L/2)/2,(L/2+x(p.paths[0].foot))/2,L-.31].entries()){
+    let prev=[root,-.16,.046];
+    const n=j===3?10:19;
     for(let i=1;i<=n;i++){
-      const u=root+.49*(chance(seed,i,j)-.5)+.21*Math.sin(i*.83+j);
-      const y=(i+.53*(chance(i,seed,j)-.5))*(h-.36)/15;
-      const next=[u,y,.21+.08*chance(i,j,seed)];
+      const u=root+.18*(chance(seed,i,j)-.5)+.058*Math.sin(i*.83+j);
+      const y=(i+.53*(chance(i,seed,j)-.5))*(h-.36)/19;
+      const next=[u,y,.05+.026*chance(i,j,seed)];
       cane(prev,next,.047-i*.002);
       for(const sign of [-1,1]){
         if((i<3 && sign<0) || chance(i,sign*seed,j)<.12)continue;
-        const a=Math.max(.1,Math.min(L-.13,u+sign*(.27+.51*chance(i,seed,j+sign))));
+        const a=Math.max(.1,Math.min(L-.13,u+sign*(.09+.19*chance(i,seed,j+sign))));
         if(a>5 && y<3.37)continue;
         const end=[a,y+.45*chance(i,j+sign,seed),next[2]+.045];
-        cane(prev,end,.016);
-        leaves(...end,i,j);
+        if(cane(prev,end,.016))leaves(...end,i,j);
+      }
+      // Drag a few shoots across the brick spandrels between storeys.
+      if(j<3 && (i===6 || i===12 || i===17)){
+        const level=i===6?3.16:i===12?6.14:9.26;
+        const dir=j===0?1:j===2?-1:mirror?1:-1;
+        let node=next;
+        const endCount=chance(i,j,seed)>.5?5:3;
+        for(let k=1;k<=endCount;k++){
+          const end=[u+dir*.27*k,level+.18*chance(i,k,seed),.082];
+          if(!cane(node,end,.014))break;
+          leaves(...end,i+k,j);
+          node=end;
+        }
       }
       leaves(...next,i,j);
       prev=next;
@@ -454,13 +478,19 @@ function decorate(t,p,h,s,ground){
     return;
   }
   if(id==='1e7iis8'||id==='1qb1ouk'){
-    ivy(s,t,p,h);
+    const openings=[];
+    function opening(x,y,w,height,frame,door=false){
+      pane(x,y,w,height,frame,door);
+      // Include protruding sill (w + .29), surround and a safety margin.
+      openings.push([x-w/2-.2,x+w/2+.2,door?0:y-.2,y+height+.15]);
+    }
     const u=p.paths[0].foot;
     for(const y of [.68,3.37,6.49]){
-      pane(u,y,1.23,2.26,C.wood,true);
+      opening(u,y,1.23,2.26,C.wood,true);
       if(y>.7)balcony(u,y,2.75,1.16,C.stone,y<4?1.8:0);
-      for(const x of [L/2,u>L/2?1.29:L-1.29])pane(x,y+.21,1.24,1.91,C.white);
+      for(const x of [L/2,u>L/2?1.29:L-1.29])opening(x,y+.21,1.24,1.91,C.white);
     }
+    ivy(s,t,p,h,openings);
     for(let i=0;i<9;i++)slab(u+(i-4)*.33,h-.04,.34,.17+.47*Math.sin(Math.PI*i/8),.22,brick);
     return;
   }
