@@ -13,30 +13,22 @@ export function sirenTone(name, seconds, distance, volume) {
   return { hz: low + wave * (high - low), gain: 0.045 * level * Math.max(0, 1 - distance / 145) ** 2 };
 }
 
-export function createSirens(params) {
-  let context, gain, voice;
-  function unlock() {
-    if (!window.AudioContext || !params.sirenVolume) return;
-    try {
-      context ??= new AudioContext();
-      if (context.state === 'suspended') context.resume().catch(() => {});
-    } catch { /* Audio may be disabled by the browser. */ }
-  }
+export function createSirens(params, audio) {
+  let gain, voice;
   function silence() {
     if (!voice) return;
-    const now = context.currentTime;
+    const now = audio.context.currentTime;
     gain.gain.cancelScheduledValues(now);
     gain.gain.setTargetAtTime(0, now, 0.015);
     voice.stop(now + 0.1);
     voice = null;
   }
-  window.addEventListener('pointerdown', unlock);
-  window.addEventListener('keydown', unlock);
   window.addEventListener('blur', silence);
   window.addEventListener('pagehide', silence);
   document.addEventListener('visibilitychange', silence);
 
   return (unit, name, listener, running) => {
+    const { context } = audio;
     if (!running || !unit?.responding || !params.sirenVolume || document.hidden || !document.hasFocus() ||
         context?.state !== 'running') return silence();
     const now = context.currentTime;
