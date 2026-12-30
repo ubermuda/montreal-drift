@@ -1,11 +1,12 @@
 const sources = [
   'https://donnees.montreal.ca/dataset/panneaux-de-signalisation',
   'https://www.openstreetmap.org/copyright',
+  'Ville de Montréal · Panels and supports (CC BY 4.0) · 2026-12-30',
+  '© OpenStreetMap contributors · Street geometry (ODbL)',
+  'docs/pilot-signs.md',
 ];
-const contributors = [
-  { name:'Ville de Montréal', role:'Panels and supports (CC BY 4.0)' },
-  { name:'OpenStreetMap contributors', role:'Street geometry (ODbL)' },
-];
+// Compendium contributors are GitHub handles. Attribute datasets in sources.
+const contributors = [];
 
 export async function readSigns() {
   return (await import('./pilot-sign-data.js')).default;
@@ -20,7 +21,7 @@ export async function loadPilotRows() {
     const evidence = [sources[0], 'Réel · ' + s.code + ' · panel ' + s.id + ' on pole ' + s.pole +
       ' v' + s.version + ' · ' + s.support + ' · snapshot 2026-12-30'];
     return {
-      id, name, pilot:'MTL-51', category:'Signs', status:placed ? 'In game' : 'Site',
+      id, name, kind:'object', category:'Signs', status:placed ? 'In game' : 'Site',
       presence:placed ? 'In game' : 'Absent', fidelity, area:s.area, address:s.street || s.text || '',
       query:'', slug:'', owner:'', x:s.x, z:s.z, sources, contributors,
       components:[

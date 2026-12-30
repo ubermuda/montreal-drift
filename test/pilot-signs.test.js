@@ -21,8 +21,10 @@ test('MTL-51 panel identity, provenance and coverage', async () => {
   assert.ok(rows.some(r=>r.name==='Rue Hélène-Baillargeon' && r.presence==='In game'));
   for (const r of rows) {
     assert.equal(r.id,'sign:'+r.provenance.id);
+    assert.equal(r.kind,'object');
+    assert.ok(r.sources.some(s=>s.includes('Ville de Montréal')));
     assert.equal(r.presence,r.provenance.reason ? 'Absent' : 'In game');
-    assert.ok(r.components.every(c=>c.evidence.length && c.contributors.length));
+    assert.ok(r.components.every(c=>c.evidence.length && Array.isArray(c.contributors)));
     assert.equal(r.components[1].confidence,'Estimated');
     assert.ok(r.x>=-3460 && r.x<=390 && Math.abs(r.z+1933-.65*r.x)<190);
   }
