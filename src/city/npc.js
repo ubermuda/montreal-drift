@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint, box, propMaterial, PAINTS } from './models.js';
 import { haloMaterial, SEE } from './glow.js';
 import { taxiTrim, streetPlow, garbageTruck, sidewalkTractor } from './fleet-models.js';
+import { createBeacons, fleetModels } from './emergency-models.js';
 import { bus } from './bus.js';
 import { KINDS } from './traffic.js';
 
@@ -39,6 +40,7 @@ const van = () => [
 const taxi = () => [...sedan(0xffbc2d), ...taxiTrim()];
 // Lamps are [height, distance from centre]. Fixed liveries use white instance tint.
 const MODELS = {
+  ...fleetModels,
   car: { make: sedan, lamps: [0.78, 0.62], paints: PAINTS },
   taxi: { make: taxi, lamps: [0.78, 0.62] },
   suv: { make: suv, lamps: [0.95, 0.7], paints: PAINTS },
@@ -70,10 +72,11 @@ export function tumble(o, c, alpha, unit = 1) {
   o.rotation.set(roll, turn, 0, 'YXZ'); o.position.x -= mid * Math.sin(roll) * Math.sin(turn); o.position.z -= mid * Math.sin(roll) * Math.cos(turn); o.position.y += y * unit + mid * (1 - Math.cos(roll));
 }
 
-export function drawTraffic(scene, traffic, city, scale = 1) {
+export function drawTraffic(scene, traffic, city, scale = 1, params = {}) {
   const material = propMaterial(); const bodies = KINDS.map(({ name }) => { const m = copies(scene, mergeGeometries(MODELS[name].make()), material, MOST); m.castShadow = true; return m; });
-  const lamp = new THREE.BoxGeometry(0.06, 0.16, 0.36); const lamps = copies(scene, lamp, new THREE.MeshBasicMaterial(), MOST * 4);
-  const halos = copies(scene, new THREE.PlaneGeometry(2, 2), haloMaterial(), MOST * 5); halos.renderOrder = 2;
+  const lamp = new THREE.BoxGeometry(0.06, 0.16, 0.36); const lamps = copies(scene, lamp, new THREE.MeshBasicMaterial(), MOST * 4 + 4);
+  const halos = copies(scene, new THREE.PlaneGeometry(2, 2), haloMaterial(), MOST * 5 + 4); halos.renderOrder = 2;
+  const beacons = createBeacons(lamps, halos);
   const ground = copies(scene, new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), beams(), MOST * 2); ground.renderOrder = 1;
   const glass = copies(scene, new THREE.PlaneGeometry(1, 1).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial(), LENSES);
   const shine = copies(scene, new THREE.PlaneGeometry(2, 2), haloMaterial(), LENSES); shine.renderOrder = 2;
@@ -118,6 +121,7 @@ export function drawTraffic(scene, traffic, city, scale = 1) {
         const e = spot.elements;
         glow(halos, e[12], e[13], e[14], 2.5, raw(0xff8d14, 1.2));
       }
+      if (c.responding && !flying && c.state === 'drive') beacons(o.matrix, KINDS[c.kind], time, params.emergencyFlashes ?? 1);
       if (flying) continue; o.rotation.set(0, turn, 0, 'YXZ'); // its lamps go dark while it is in the air
       const out = c.state !== 'drive'; const blink = out && (time * 1.4 + c.id * 0.37) % 1 < 0.5; const dead = c.state === 'wreck';
       for (const end of [-1, 1]) for (const s of [-side, side]) {
