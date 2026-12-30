@@ -5,24 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Model gallery · Montréal Drift</title>
-<link rel="stylesheet" href="/src/city/gallery.css">
 <link rel="stylesheet" href="/src/city/choose.css">
+<link rel="stylesheet" href="/src/city/gallery.css">
 </head>
-<body>
-<header><strong>MONTRÉAL DRIFT</strong> · <a href="./compendium">Compendium →</a><h1>City models</h1>
-<p>Explore landmarks, buildings and station entrances. Switch views here or open a model in 3D to look around.</p></header>
-<nav aria-label="Filter models">
-  <input type="search" aria-label="Search models" placeholder="Find a name or address">
+<body class="models gallery">
+<nav aria-label="Main" class="links">
+  <a class="brand game" href="./"><svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path fill="currentColor" d="M0 22 8 4h7l-8 18zm11 0 8-18h7l-8 18zm11 0 5-11h7l-5 11z"/></svg>Montréal Drift</a>
+  <a aria-current="page" href="./gallery.html">Gallery</a><a href="./compendium">Compendium</a>
+  <a class="game play" href="./">Play ↗</a>
+</nav>
+<header><h1>Model gallery</h1><output>Loading…</output></header>
+<nav class="filters" aria-label="Filter models">
+  <input type="search" aria-label="Search models" placeholder="Search by name or address">
   <div id="kind"></div>
   <div id="area"></div>
-  <output>Loading…</output>
 </nav>
 <main></main>
 <p id="empty" hidden>No matching models. <button>Clear filters</button></p>
 <template>
   <article>
-    <div class="picture"><img alt=""><span>Rendering…</span></div>
-    <div class="info"><small></small><h2></h2><div class="views"></div><div class="actions"><a target="_blank" rel="noopener">Open in 3D ↗</a><a class="drive" target="_blank" rel="noopener">Drive there</a></div></div>
+    <a class="picture" target="_blank" rel="noopener" tabindex="-1"><img alt=""><span>Rendering…</span></a>
+    <div class="info"><small></small><h2></h2><div class="actions"><div class="views"></div><a class="open" target="_blank" rel="noopener">Open in 3D ↗</a><a class="drive" target="_blank" rel="noopener">Drive there</a></div></div>
   </article>
 </template>
 <footer>Studio views use flat ground and a sample wall for integrated entrances. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>

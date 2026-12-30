@@ -1,3 +1,4 @@
+import { previewControls } from './preview-controls.js';
 import { choose } from './choose.js';
 import { driveURL } from './drive.js';
 // One building of buildings/ in its real street: /preview.html?building=its-folder. Saving model.js shows the change at once.
@@ -8,6 +9,7 @@ import { toWorld } from './plain.js';
 import { PREVIEWS } from './registry.js';
 import { catalog, readLandmarks } from './catalog.js';
 
+for (const link of document.querySelectorAll('.game')) link.href = import.meta.env.DEV ? './city.html' : './';
 const BUILDINGS = catalog(await readLandmarks().catch(() => []), PREVIEWS);
 
 const $ = (id) => document.getElementById(id); const query = new URLSearchParams(location.search);
@@ -20,12 +22,43 @@ $('plain').setAttribute('aria-pressed', String(plain)); $('plain').onclick = () 
 if (!chosen) $('facts').textContent = 'There are no buildings yet. Make one with npm run new.'; else show(chosen);
 
 async function show({ slug, info, landmark, steps }) {
+  $('gallery').hash = slug;
+  document.title = info.name + ' · Montréal Drift';
+  $('view').setAttribute('aria-label', '3D model · ' + info.name);
   if (landmark || steps) $('plain').hidden = true;
   const isolated = info.mode === 'isolated';
   if (isolated) {
     $('drive').style.display = 'none';
     $('plain').hidden = true;
   }
+  // Navigation stays usable while the city streams, including on a missing outer tile.
+  let street = false;
+  $('street').onclick = () => { street = !street; $('street').setAttribute('aria-pressed', String(street)); };
+
+  let entrance;
+  function chooseEntrance(index) {
+    const front = Math.max(...info.outlines[0].map((p) => p[0]));
+    const [a,b,nx,nz] = info.doors?.[index] ?? [front,0,1,0];
+    entrance = { a,b,nx,nz };
+    if (isolated) return;
+    $('drive').href = driveURL(chosen.info, index);
+  }
+  const initial = Number(query.get('entrance')) - 1;
+  if (info.doors?.[initial] || (initial === 0 && !info.mode)) {
+    street = true;
+    $('street').setAttribute('aria-pressed','true');
+  }
+  if (!landmark) chooseEntrance(street ? initial : 0);
+  if (info.doors?.length > 1) {
+    const picker = $('entrance');
+    picker.hidden = false;
+    choose(picker, 'Entrance', info.doors.map((_,i) => [i,'Entrance ' + (i+1)]), street ? initial : 0, index => {
+      chooseEntrance(index);
+      street = true;
+      $('street').setAttribute('aria-pressed','true');
+    });
+  }
+
   const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(); const { update: sky, setView } = createSky(scene); const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 1200);
   const resize = () => { renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
@@ -37,43 +70,17 @@ async function show({ slug, info, landmark, steps }) {
     const { min, max } = monument.geometry.boundingBox;
     info = { ...info, height: Math.round(max.y*10)/10, outlines: [[[min.x,min.z],[max.x,max.z]]] };
   }
-  const size = Math.max(info.height, ...info.outlines.flat(2).map(Math.abs)); const front = Math.max(...info.outlines[0].map((p) => p[0]));
+  if (landmark) chooseEntrance(street ? initial : 0);
+  const size = Math.max(info.height, ...info.outlines.flat(2).map(Math.abs));
 
   // Where the camera is, kept while the page reloads after a change.
   const start = landmark?.model === 'ring' ? { turn: 0, tilt: 0.1, far: 39 }
     : info.mode === 'inset' ? { turn: 0.26, tilt: 0.17, far: 9 } : { turn: 0.6, tilt: 0.35, far: monument ? 12 + Math.max(info.height*1.32, size*1.8, size/camera.aspect*2.2) : 12 + size * 2.4 }; const key = `preview-${slug}`; let at = start; try { at = { ...start, ...JSON.parse(sessionStorage.getItem(key)) }; } catch { /* a fresh start */ }
-  let street = false; let held = null; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const keep = () => { try { sessionStorage.setItem(key, JSON.stringify(at)); } catch { /* storage blocked */ } };
-  $('view').onpointerdown = (e) => { held = [e.clientX, e.clientY]; $('view').setPointerCapture(e.pointerId); }; $('view').onpointerup = $('view').onpointercancel = () => { held = null; keep(); };
-  $('view').onpointermove = (e) => { if (!held) return; at.turn += (e.clientX - held[0]) * 0.006; at.tilt = Math.min(1.45, Math.max(0.02, at.tilt + (e.clientY - held[1]) * 0.005)); held = [e.clientX, e.clientY]; };
-  $('view').addEventListener('wheel', (e) => { e.preventDefault(); at.far = Math.min(Math.max(260,start.far*1.4), Math.max(6, at.far * Math.exp(e.deltaY * 0.001))); keep(); }, { passive: false });
-  $('street').onclick = () => { street = !street; $('street').setAttribute('aria-pressed', String(street)); };
-
-  let entrance;
-  function chooseEntrance(index) {
-    const [a,b,nx,nz] = info.doors?.[index] ?? [front,0,1,0];
-    entrance = { a,b,nx,nz };
-    if (isolated) return;
-    $('drive').href = driveURL(chosen.info, index);
-  }
-  const initial = Number(query.get('entrance')) - 1;
-  if (info.doors?.[initial] || (initial === 0 && !info.mode)) {
-    street = true;
-    $('street').setAttribute('aria-pressed','true');
-  }
-  chooseEntrance(street ? initial : 0);
+  previewControls($('view'), at, start.far, keep, () => street);
   const stairMesh = steps && scene.getObjectByName('stairs-' + steps.way);
   const facts = () => { const mesh = monument || stairMesh || city.buildings.mesh(slug); $('facts').textContent = plain ? `${info.name} as the plain block the map has now` : mesh ? `${mesh.geometry.attributes.position.count / 3} triangles, ${info.height} m ${monument || steps ? "model height" : info.mode ? "model reference height" : "measured height"}` : 'Loading the model…'; return plain || mesh; };
-  if (info.doors?.length > 1) {
-    const picker = document.createElement('div');
-    picker.style.marginTop = '10px';
-    $('row').after(picker);
-    choose(picker, 'Entrance', info.doors.map((_,i) => [i,'Entrance ' + (i+1)]), street ? initial : 0, index => {
-      chooseEntrance(index);
-      street = true;
-      $('street').setAttribute('aria-pressed','true');
-    });
-  }
   const known = setInterval(() => { if (facts()) clearInterval(known); }, 200);
 
   renderer.setAnimationLoop((t) => {

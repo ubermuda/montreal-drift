@@ -1,12 +1,15 @@
 // Stores you can recognise: signs and shop fronts laid over the ground floor of the real buildings.
 //
 // brands.js identifies each shop, storestyles.js draws it, public/city/stores.json (from tools/map/make_stores.py) which walls it is on.
-// The eight custom stores together are three draw calls: solid shapes, light on the snow and the glow around bulbs. Nothing here can be hit:
-// whatever hangs below 3 m stays within 40 cm of the wall.
+// The eight custom stores together are three draw calls. Sign relief has no collision. Raised bank access is separate.
+// Whatever hangs below 3 m stays within 40 cm of the wall.
 import * as THREE from 'three';
 import { liftGeometry } from './elevation.js';
 import { propMaterial } from './models.js';
 import { PROCEDURAL_STOREFRONTS } from './procedural-storefronts.js';
+import { BANK_FRONTAGES } from './bank-frontages.js';
+import { addBankAccess } from './bank-access.js';
+import { drawBank } from './bank-display.js';
 import { CAFE_FRONTAGES, drawCafeFrontage } from './cafe-frontages.js';
 import { drawStorefront } from './storefront-display.js';
 import { UNIT } from './format.js';
@@ -38,7 +41,9 @@ function solidGeometry(b) {
 }
 
 const byTile = new Map();
-for (const shop of [...PROCEDURAL_STOREFRONTS, ...CAFE_FRONTAGES]) {
+// The reviewed bank treatment replaces the older generic Monk door in place.
+const fronts = new Map([...PROCEDURAL_STOREFRONTS, ...CAFE_FRONTAGES, ...BANK_FRONTAGES].map(f => [f.id,f]));
+for (const shop of fronts.values()) {
   if (!byTile.has(shop.file)) byTile.set(shop.file, []);
   byTile.get(shop.file).push(shop);
 }
@@ -47,34 +52,57 @@ for (const shop of [...PROCEDURAL_STOREFRONTS, ...CAFE_FRONTAGES]) {
 // Require a ground-level triangle with both endpoints on the reviewed plane,
 // facing the same direction and spanning the entire shop. Never seek a substitute.
 export function fitsStorefront(verts, index, f) {
+  // At Marché Central the entrance is a shared vertex on two collinear
+  // segments. Require each complete half down to that measured seam.
+  let left = false, right = false;
   const c = Math.cos(f.turn), s = Math.sin(f.turn);
   const along = i => -(verts[i]/UNIT-f.x)*s - (verts[i+2]/UNIT-f.z)*c;
   const depth = i => (verts[i]/UNIT-f.x)*c - (verts[i+2]/UNIT-f.z)*s;
   for (let i = 0; i < index.length; i += 3) {
     const a = index[i+2]*4, b = index[i+1]*4;
     if (verts[a+3] < 16*256 || verts[a+1] || verts[index[i]*4+1] || verts[b+1] < (f.lintel ?? 4.02)*UNIT) continue;
-    if (Math.abs(depth(a)) < 0.005 && Math.abs(depth(b)) < 0.005 &&
-        along(a) <= -f.width/2 && along(b) >= f.width/2) return true;
+    if (Math.abs(depth(a)) >= .005 || Math.abs(depth(b)) >= .005) continue;
+    if (along(a) <= -f.width/2 && along(b) >= f.width/2) return true;
+    if (f.seam) {
+      if (along(a) <= -f.width/2 && Math.abs(along(b)) < .001) left = true;
+      if (along(b) >= f.width/2 && Math.abs(along(a)) < .001) right = true;
+    }
   }
-  return false;
+  return left && right;
+}
+
+// Only the two stair tiles need to cut back the decorative snow ridge.
+export function reserveBankAccess(info, tile) {
+  const stair = byTile.get(info.file)?.find(f => f.steps);
+  if (!stair) return;
+  const f = { ...stair, x:stair.x-info.x, z:stair.z-info.z };
+  if (!fitsStorefront(tile.verts,tile.index,f)) return;
+  const radius = f.finish==='mount' ? 5 : 3;
+  return (x,z) => Math.hypot(x-f.x,z-f.z)<radius;
 }
 
 export function drawTileStore(blocks, face) {
+  const bank = face.style==='bank' && fronts.get(face.id);
+  if (bank) return drawBank(shopfront(blocks, wallView(face), face.width), bank);
   const draw = face.style === 'grill' || face.style === 'roast' ? drawCafeFrontage : drawStorefront;
   draw(shopfront(blocks, wallView(face), face.width), face);
 }
 
-export function buildTileStores(info, verts, index, ground) {
+export function buildTileStores(info, verts, index, ground, scene) {
   const shops = byTile.get(info.file);
   if (!shops) return null;
   const b = new Blocks();
+  const raised = [];
   for (const shop of shops) {
     const f = { ...shop, x: shop.x-info.x, z: shop.z-info.z };
-    if (fitsStorefront(verts, index, f)) drawTileStore(b, f);
+    if (!fitsStorefront(verts, index, f)) continue;
+    drawTileStore(b, f);
+    if (scene && f.steps) raised.push(f);
   }
   if (!b.p.length) return null;
   const geometry = solidGeometry(b);
   liftGeometry(geometry, ground, info.x, info.z);
+  for (const f of raised) addBankAccess(scene, info, f, ground, geometry);
   return geometry;
 }
 
