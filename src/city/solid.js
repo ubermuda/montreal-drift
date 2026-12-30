@@ -17,7 +17,6 @@ const key = (i, j) => i * 65536 + j;
 const ROUND = 0.25; // corner radius of every car, metres
 const DEEP = 0.6; // a corner further than this behind a wall belongs to some other wall
 const REACH = 2.4; // no part of an ordinary car is further from its middle
-const LONGEST = 3; // nor any part of the longest one
 const HOP = 0.2; // longest move between two checks, metres
 const MAX_SPIN = 5;
 const FALL = 13; // m/s2, a little more than real: snappier
@@ -69,6 +68,7 @@ function distance(x, z, ax, az, bx, bz) {
 }
 
 export function createSolids(scale = 1, bridge) {
+  let longest = 3; // search neighbouring cells out to the longest vehicle seen
   const grid = new Map(); const streets = new Map(); /* by tile */ let cars = []; const awake = new Set(); const carGrid = new Map();
   const shoved = new Set(); let cones = []; const flying = new Set(); const coneGrid = new Map();
   const me = createBody(2.1, 0.88, 1);
@@ -244,7 +244,7 @@ export function createSolids(scale = 1, bridge) {
   }
 
   function againstCars(a) {
-    const far = a.reach + LONGEST;
+    const far = a.reach + longest;
     for (let i = cell(a.x - far); i <= cell(a.x + far); i++) for (let j = cell(a.z - far); j <= cell(a.z + far); j++) {
       // A copy of the list: a car pushed over the edge of its square and back would come up again and again, for ever.
       for (const b of [...(carGrid.get(key(i, j)) ?? [])]) {
@@ -264,7 +264,7 @@ export function createSolids(scale = 1, bridge) {
       for (const p of c.posts) if (!p.broken && Math.hypot(p.x - x, p.z - z) < r + p.radius) return true;
       for (const w of c.walls) if (distance(x, z, w.x, w.z, w.bx, w.bz) < r) return true;
     }
-    const far = r + LONGEST + HOP;
+    const far = r + longest + HOP;
     for (let i = cell(x - far); i <= cell(x + far); i++) for (let j = cell(z - far); j <= cell(z + far); j++) {
       for (const c of carGrid.get(key(i, j)) ?? []) if (Math.hypot(c.x - x, c.z - z) < r + c.reach + HOP) return true;
     }
@@ -451,7 +451,7 @@ export function createSolids(scale = 1, bridge) {
     },
     indoors,
     /** Moving traffic (traffic.js) steers its own cars. join() adds one, or tells where it is now; from the first touch until it lies still, moving() is true and it slides like a parked car. */
-    join(c) { put(carGrid, c); knockCones(c); },
+    join(c) { longest = Math.max(longest, c.reach); put(carGrid, c); knockCones(c); },
     leave(c) { carGrid.get(c.cell)?.delete(c); c.cell = undefined; awake.delete(c); },
     shoved, // parked cars that are no longer where they were parked
     moving: (c) => awake.has(c) || flying.has(c) || swaying.has(c),
