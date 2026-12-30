@@ -1,21 +1,22 @@
-// No renderer, browser API or live data dependency. A station's public number
+// The offline path needs no renderer or network. A station's public number
 // (short_name) and its photographed or estimated location are not its ID.
-import snapshot from './bixi.json' with { type: 'json' };
+import { offline, readBixi } from './bixi-feed.js';
 
 const sources = [
   'https://bixi.com/en/open-data/',
-  snapshot.source + 'station_information.json',
-  snapshot.source + 'station_status.json',
+  offline.source + 'station_information.json',
+  offline.source + 'station_status.json',
   'https://cdn.bixi.com/wp-content/uploads/2026/11/Communique_BIXI-a-l-annee_FR.pdf',
 ];
 const contributors = [{ name: 'BIXI Montréal', role: 'Station coordinates and winter service data' }];
 
-export async function loadBixi() {
+export async function loadBixi({ live = false } = {}) {
+  const snapshot = live ? await readBixi() : offline;
   return snapshot.stations.map(s => {
     const placed = !!s.dock && s.active;
     const id = 'bixi:' + s.id;
     const components = [{
-      id: id + ':station', name: 'Winter station', fidelity: 'Verified', confidence: 'Confirmed',
+      id: id + ':station', name: 'BIXI station', fidelity: 'Verified', confidence: 'Confirmed',
       evidence: [sources[1], sources[2], 'GBFS station ' + s.id + ' observed ' + snapshot.observed], contributors,
     }];
     if (placed) components.push({
@@ -31,7 +32,8 @@ export async function loadBixi() {
       provenance: {
         station_id: s.id, external_id: s.external_id, short_name: s.code, lat: s.lat, lon: s.lon,
         observed: snapshot.observed, reported: new Date(s.reported * 1000).toISOString(),
-        season: snapshot.season, active: s.active, capacity: s.capacity, bikes: s.bikes,
+        season: snapshot.season?.join(' to ') ?? 'Current GBFS network', active: s.active, capacity: s.capacity,
+        mode: snapshot.mode, bikes: s.bikes, docks: s.docks, renting: s.renting, returning: s.returning,
         estimatedDock: s.dock ?? null, areaMethod: 'Nearest map label',
       },
     };

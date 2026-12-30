@@ -52,7 +52,8 @@ for s in info['data']['stations']:
     label = min(city['labels'], key=lambda p: math.hypot(x-p[1], z-p[2]))[0]
     rows.append(dict(id=key, external_id=s['external_id'], code=s['short_name'], name=s['name'], lat=s['lat'], lon=s['lon'],
                      x=x, z=z, area=label, capacity=s['capacity'], bikes=state['num_bikes_available'],
-                     active=active, reported=state['last_reported'], file=tile['file']))
+                     active=active, docks=state['num_docks_available'], renting=bool(state['is_renting']),
+                     returning=bool(state['is_returning']), reported=state['last_reported'], file=tile['file']))
 if not rows or len({r['id'] for r in rows}) != len(rows) or len(rows) != len(status['data']['stations']):
     raise ValueError('Inconsistent station IDs')
 
@@ -107,8 +108,8 @@ def fit(row, data, previous):
             segments.append((geo.LineString([a,b]).distance(point), math.atan2(b[1]-a[1], b[0]-a[0])))
     angle = min(segments, default=(0,0))[1]
     best, chosen = 13, None
-    offsets = sorted((math.hypot(a,b), a,b) for a in range(-12,13) for b in range(-12,13))
-    for turn in (angle, angle+math.pi/2):
+    offsets = sorted((math.hypot(a,b), a,b) for a in np.arange(-12,12.1,0.5) for b in np.arange(-12,12.1,0.5))
+    for turn in (angle, angle+math.pi/2, angle+math.pi/4, angle-math.pi/4):
         u, v = math.cos(turn), math.sin(turn)
         for distance, a,b in offsets:
             if distance > min(best, 12):
