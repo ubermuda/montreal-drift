@@ -154,6 +154,10 @@ class Publisher(unittest.TestCase):
     def test_signed_images_require_exact_issue_and_recover_an_uncertain_number(self):
         for number in (0, 42):
             item = dict(with_image(jpeg()), githubLogin='Player', issue=number, imageOnly=True)
+            if number:
+                item['body'] = item['body'].replace(
+                    f'https://raw.githubusercontent.com/{worker.REPO}/{worker.BRANCH}/',
+                    'https://montreal-drift.pages.dev/api/feedback/image/' + item['id'] + '/')
             saved = dict(number=42, user={'login': 'Player'}, body=item['body'])
             outbox = Mock(side_effect=[item, None, None])
             github = Mock(side_effect=[saved] if number else [[saved], saved])

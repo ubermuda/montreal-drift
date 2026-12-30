@@ -65,7 +65,7 @@ async function validate(body) {
     throw Error();
   }
   if (city) gameTrace(trace);
-  const jpeg = city ? screenshotBlob(screenshot) : null;
+  const jpeg = city ? screenshotBlob(screenshot, !!body.githubLogin) : null;
   const digest = jpeg ? await imageDigest(jpeg) : null;
   const expected = await issuePreview(body);
   if (preview.title !== expected.title || preview.body !== expected.body ||

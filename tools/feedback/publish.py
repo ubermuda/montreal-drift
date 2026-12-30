@@ -121,8 +121,11 @@ def attach(report, github):
     digest, screenshot = report['imageDigest'], report['screenshot']
     body = report['body']
     if screenshot is not None or digest is not None:
+        urls = [f'https://raw.githubusercontent.com/{REPO}/{BRANCH}/{digest}.jpg']
+        if report.get('imageOnly') is True:
+            urls.append(f"https://montreal-drift.pages.dev/api/feedback/image/{report['id']}/{digest}.jpg")
         if (not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest)
-                or f'https://raw.githubusercontent.com/{REPO}/{BRANCH}/{digest}.jpg' not in body):
+                or not any(f'![Game screenshot]({url})' in body for url in urls)):
             raise ValueError('Unexpected screenshot reference')
         image = decode(screenshot, digest)
         if image is None:
