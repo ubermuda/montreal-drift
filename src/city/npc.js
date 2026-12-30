@@ -21,9 +21,9 @@ function wedge(w, h, d, x, y, color, { front = 0, back = 0, side = 0 } = {}) {
 }
 const wheels = (x, z, r) => [-x, x].flatMap((a) => [-z, z].map((b) => paint(new THREE.CylinderGeometry(r, r, 0.24, 8).rotateX(Math.PI / 2).translate(a, r, b), DARK)));
 
-const sedan = () => [
-  box(4.24, 0.22, 1.7, 0, 0.38, 0, TRIM), wedge(4.3, 0.44, 1.76, 0, 0.7, WHITE, { front: 0.12, back: 0.05, side: 0.05 }),
-  wedge(2.5, 0.46, 1.56, -0.22, 1.14, GLASS, { front: 0.72, back: 0.5, side: 0.15 }), wedge(1.35, 0.1, 1.28, -0.32, 1.41, WHITE, { front: 0.08, back: 0.08, side: 0.05 }),
+const sedan = (body = WHITE) => [
+  box(4.24, 0.22, 1.7, 0, 0.38, 0, TRIM), wedge(4.3, 0.44, 1.76, 0, 0.7, body, { front: 0.12, back: 0.05, side: 0.05 }),
+  wedge(2.5, 0.46, 1.56, -0.22, 1.14, GLASS, { front: 0.72, back: 0.5, side: 0.15 }), wedge(1.35, 0.1, 1.28, -0.32, 1.41, body, { front: 0.08, back: 0.08, side: 0.05 }),
   wedge(1, 0.07, 1, -0.4, 1.48, SNOW, { front: 0.1, back: 0.1, side: 0.1 }), ...wheels(1.35, 0.78, 0.32),
 ];
 const suv = () => [
@@ -36,11 +36,11 @@ const van = () => [
   wedge(1.85, 0.62, 1.96, 1.82, 0.87, WHITE, { front: 0.16, side: 0.06 }), wedge(1.5, 0.74, 1.84, 1.62, 1.54, GLASS, { front: 0.8, side: 0.14 }),
   box(2.3, 0.22, 2.02, -0.95, 1.2, 0, 0xd8743c), wedge(3.3, 0.12, 1.6, -0.9, 2.34, SNOW, { front: 0.2, back: 0.2, side: 0.2 }), ...wheels(1.75, 0.9, 0.38),
 ];
-const taxi = () => [...sedan(), ...taxiTrim()];
+const taxi = () => [...sedan(0xffbc2d), ...taxiTrim()];
 // Lamps are [height, distance from centre]. Fixed liveries use white instance tint.
 const MODELS = {
   car: { make: sedan, lamps: [0.78, 0.62], paints: PAINTS },
-  taxi: { make: taxi, lamps: [0.78, 0.62], paints: [0xffbd31, 0xffc74c, 0xffb42e] },
+  taxi: { make: taxi, lamps: [0.78, 0.62] },
   suv: { make: suv, lamps: [0.95, 0.7], paints: PAINTS },
   van: { make: van, lamps: [0.95, 0.82], paints: PAINTS },
   bus: { make: bus, lamps: [0.8, 0.96] },
