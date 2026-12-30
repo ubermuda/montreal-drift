@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { liftGeometry } from './elevation.js';
 import { propMaterial } from './models.js';
 import { PROCEDURAL_STOREFRONTS } from './procedural-storefronts.js';
+import { CAFE_FRONTAGES, drawCafeFrontage } from './cafe-frontages.js';
 import { drawStorefront } from './storefront-display.js';
 import { UNIT } from './format.js';
 import { BRANDS } from './brands.js';
@@ -37,7 +38,7 @@ function solidGeometry(b) {
 }
 
 const byTile = new Map();
-for (const shop of PROCEDURAL_STOREFRONTS) {
+for (const shop of [...PROCEDURAL_STOREFRONTS, ...CAFE_FRONTAGES]) {
   if (!byTile.has(shop.file)) byTile.set(shop.file, []);
   byTile.get(shop.file).push(shop);
 }
@@ -59,7 +60,8 @@ export function fitsStorefront(verts, index, f) {
 }
 
 export function drawTileStore(blocks, face) {
-  drawStorefront(shopfront(blocks, wallView(face), face.width), face);
+  const draw = face.style === 'grill' || face.style === 'roast' ? drawCafeFrontage : drawStorefront;
+  draw(shopfront(blocks, wallView(face), face.width), face);
 }
 
 export function buildTileStores(info, verts, index, ground) {
