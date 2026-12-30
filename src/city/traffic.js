@@ -193,7 +193,30 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
     if (bridge) c.deck = bridge.trafficDeck(c.path, x, z);
     c.x = x; c.z = z; c.yaw = dt ? c.pyaw + wrap(yaw - c.pyaw) : yaw; solids.join(c);
   }
+  // Only change an uncommitted turn. A fresh report can be several
+  // intersections ahead after a local collision or a red light.
+  function towardFix(c) {
+    if (!c.fix || c.path === c.fix.lane || c.path.turn || c.asking || c.granted) return false;
+    const queue = [...c.path.turns], visited = new Set([c.path]);
+    const first = new Map();
+    for (let i = 0; i < queue.length && i < 96; i++) {
+      const turn = queue[i], lane = turn.exit;
+      if (visited.has(lane)) continue;
+      visited.add(lane);
+      const start = first.get(turn) ?? turn;
+      if (lane === c.fix.lane) {
+        c.route = [start, start.exit];
+        return true;
+      }
+      for (const next of lane.turns) {
+        if (!first.has(next)) first.set(next, start);
+        queue.push(next);
+      }
+    }
+    return false;
+  }
   function plan(c) { // on entering a lane: which way at its end?
+    if (c.stm && towardFix(c)) return;
     const open = c.path.turns.filter((t) => !deadEnd(t.exit)); let turns = open.length ? open : c.path.turns;
     const roads = KINDS[c.kind].roads;
     if (roads) {
@@ -307,7 +330,10 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
     if (yielding > 0) limit = Math.min(limit, yielding);
     else c.ready = false;
     if (!p.turn && next) limit = Math.min(limit, Math.sqrt(next.entry ** 2 + 4 * Math.max(0, left)));
-    if (c.stm?.speed != null) limit = Math.min(limit, c.stm.speed);
+    if (c.stm?.speed != null) {
+      const behind = c.fix && (c.path !== c.fix.lane || c.fix.s - c.s > 4);
+      limit = Math.min(limit, c.stm.speed + (behind ? 4 : 0));
+    }
     let push = limit === 0 ? -BRAKE : c.speed > limit ? Math.max(-BRAKE, (limit - c.speed) * 3) : PULL * (1 - (c.speed / limit) ** 4);
     const [front, gap] = leader(c); if (front) push = Math.min(push, follow(c, gap - c.long - front.long, front.speed, tuning.trafficGap ?? 2.2));
     if (!p.turn && next && !c.granted) {
@@ -327,6 +353,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
       if (!c.route.length) { remove(c); return; } // drove off the map, out in the fog
       c.asking?.waiting.delete(c); c.asking = null; // slid over the line without being let in: no longer in the queue
       c.path.cars.splice(c.path.cars.indexOf(c), 1); c.s -= c.path.length; c.last = c.path; c.path = c.route.shift(); c.path.cars.push(c);
+      if (c.fix?.lane === c.last) c.fix = null;
       if (!c.path.turn) { c.granted = false; c.ready = false; c.asked = 0; plan(c); }
     }
     pose(c, dt);
@@ -344,7 +371,9 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
     const clear = !p.cars.some((o) => Math.abs(o.s - s) < o.long + c.long + 2.5) && (!p.turn || [...p.junction.held.values()].every((t) => !cross(t, p)));
     if (Math.abs(yaw) > 1 || !clear) { Object.assign(c, old); return Math.abs(yaw) <= 1; }
     if (!p.turn) { if (!route.length) plan(c); } else hold(c, p);
-    Object.assign(c, { state: 'drive', still: 0, jam: 0, speed: 0, push: 0, stuck: 0, asked: 0, offX: c.x - (a.x + b.x) / 2, offZ: c.z - (a.z + b.z) / 2, offYaw: yaw }); p.cars.push(c); return true;
+    Object.assign(c, { state: 'drive', still: 0, jam: 0, speed: 0, push: 0, stuck: 0, asked: 0, offX: c.x - (a.x + b.x) / 2, offZ: c.z - (a.z + b.z) / 2, offYaw: yaw }); p.cars.push(c);
+    if (c.stm) towardFix(c);
+    return true;
   }
   function recover(c, dt) {
     if (solids.moving(c)) { c.rest = 0; return; }
@@ -362,9 +391,16 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
       for (const c of [...cars]) {
         if (c.kind !== busKind) continue;
         const fix = byId.get(c.stm?.id);
-        if (!fix || (c.state === 'drive' && c.stm.timestamp !== fix.row.timestamp &&
-            (c.path !== fix.lane || Math.abs(c.s - fix.s) > 12))) remove(c);
+        if (!fix) remove(c);
         else {
+          const changed = c.stm.timestamp !== fix.row.timestamp;
+          const displaced = c.path !== fix.lane || Math.abs(c.s - fix.s) > 12;
+          if (changed && displaced && c.state === 'drive' && !seen(c.x, c.z) && !seen(fix.x, fix.z)) {
+            remove(c);
+            continue;
+          }
+          if (changed) c.fix = fix;
+          if (changed && c.state === 'drive') towardFix(c);
           c.stm = fix.row;
           placed.set(c.stm.id, c.stm.timestamp);
         }
@@ -381,7 +417,7 @@ export function createTraffic(map, solids, { scale = 1, seed = 1, bridge, sidewa
       Object.assign(player, { deck: car.deck, x: car.x, z: car.z, yaw: car.heading + car.slide, vx: car.pushX - Math.sin(car.travel) * v, vz: car.pushZ - Math.cos(car.travel) * v });
       for (const c of cars) if (c.state === 'drive' && solids.moving(c)) { // someone hit it since the last step
         const hard = Math.hypot(c.vx - c.hadX, c.vz - c.hadZ); offRoad(c);
-        Object.assign(c, { state: hard > WRECKED ? 'wreck' : 'hit', rest: 0, braking: true, offX: 0, offZ: 0, offYaw: 0 });
+        Object.assign(c, { state: !c.stm && hard > WRECKED ? 'wreck' : 'hit', rest: 0, braking: true, offX: 0, offZ: 0, offYaw: 0 });
       }
       // A zero fleet setting also stands down an active unit. Keep legacy
       // callers that supply only emergencyRate on their original cadence.

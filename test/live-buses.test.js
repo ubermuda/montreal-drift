@@ -78,3 +78,51 @@ test('missing configuration, offline and stale feeds explicitly report simulatio
     assert.ok(live.status().reason);
   }
 });
+
+test('a local hit deflects a live bus and fresh fixes let the same body steer back smoothly', () => {
+  const solids = createSolids();
+  const traffic = createTraffic({ junctions: [], roads: [{ kind: 'primary', from: -1, to: -1,
+    line: [-300, 0, 300, 0], lanes: [[1, 2]] }] }, solids);
+  const fix = (x, time) => traffic.setLiveBuses([{ lane: traffic.lanes[0], s: x + 300, x, z: 2,
+    row: { ...row, x, z: 2, speed: 5, timestamp: time } }]);
+  fix(50, timestamp);
+  traffic.reset(car, 1);
+  const bus = traffic.cars[0];
+  const player = { ...createCar(), x: 50, z: -0.98, heading: Math.PI, travel: Math.PI, speed: 36 };
+  solids.move(player, { ...player, z: -1.1 }, STEP);
+  assert.equal(solids.takeHit()?.kind, 'car');
+  player.z = -30;
+  player.speed = 0;
+  let offset = 0;
+  for (let i = 0; i < 1200; i++) {
+    const { x, z } = bus;
+    traffic.step(player, STEP, 1);
+    solids.move(player, { ...player }, STEP);
+    if (i === 1) {
+      assert.equal(bus.state, 'hit');
+      fix(90, timestamp + 1);
+    }
+    if (i === 800) fix(135, timestamp + 7);
+    offset = Math.max(offset, Math.abs(bus.z - 2));
+    assert.equal(traffic.cars[0], bus);
+    assert.ok(Math.hypot(bus.x - x, bus.z - z) < 0.2);
+  }
+  assert.ok(offset > 0.05, String(offset));
+  assert.equal(bus.state, 'drive');
+  assert.ok(bus.x > 65 && Math.abs(bus.z - 2) < 0.05);
+});
+
+test('a fix around the corner selects a legal turn without moving the body', () => {
+  const road = (line, from, to, kind) => ({ line, from, to, kind, lanes: [[1, 0]] });
+  const traffic = createTraffic({ junctions: { 1: [0, 0, 0, 0] }, roads: [
+    road([-300, 0, -8, 0], -1, 1, 'primary'), road([8, 0, 300, 0], 1, -1, 'primary'),
+    road([0, 8, 0, 300], 1, -1, 'residential'),
+  ] }, createSolids());
+  traffic.setLiveBuses([{ lane: traffic.lanes[0], s: 260, x: -40, z: 0, row }]);
+  traffic.reset(car, 1);
+  const [bus] = traffic.cars;
+  assert.equal(bus.route[1], traffic.lanes[1]);
+  traffic.setLiveBuses([{ lane: traffic.lanes[2], s: 24, x: 0, z: 32, row: { ...row, timestamp: timestamp + 1 } }]);
+  assert.equal(bus.route[1], traffic.lanes[2]);
+  assert.equal(bus.x, -40);
+});

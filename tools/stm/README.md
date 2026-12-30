@@ -49,3 +49,9 @@ prefix. Local x and z are unscaled metres, time is Unix seconds, bearing is
 clockwise from north and speed is m/s. A fix must be within 18 m of a loaded
 lane and within 60 degrees when bearing is known. Unsafe spawns are skipped.
 Vehicles obey game physics between fixes and can reposition on a new fix.
+
+Collisions stay local. Visible buses steer back onto their lane after a bump,
+choose legal turns toward newer reports and catch up within traffic limits.
+If a severe crash leaves a bus too far from a safe lane or pointing the wrong
+way, normal wreck handling applies. An out-of-sight correction can reposition
+a vehicle when both locations are hidden.
