@@ -22,5 +22,42 @@
         "contributors": [{ "name": "claude-force-one", "role": "Modelling" }]
       }
     ]
+  },
+  {
+    "id": "model:triplex-berri",
+    "components": [
+      {
+        "id": "front-stairs",
+        "name": "Berri stair, stoop and balconies",
+        "fidelity": "Hand-modelled",
+        "confidence": "Estimated",
+        "evidence": [
+          "GD Immobilier, listing 23141679 viewed 2026-12-30, photographs 1–2 and 52–55. Stone front, dormers, paired doors, iron stair, garden fence, rear galleries and spiral. https://gdimmobilier.com/fr/inscriptions/triplex-a-vendre-le-plateau-mont-royal-montreal--5858282",
+          "Photos 1–2. Estimated straight flight, three low entry steps, railing spacing and doorway levels."
+        ],
+        "contributors": [
+          {
+            "name": "claude-force-one",
+            "role": "Modelling"
+          }
+        ]
+      },
+      {
+        "id": "court-stairs",
+        "name": "Rear spiral and galleries",
+        "fidelity": "Hand-modelled",
+        "confidence": "Estimated",
+        "evidence": [
+          "GD Immobilier, listing 23141679 viewed 2026-12-30, photographs 1–2 and 52–55. Stone front, dormers, paired doors, iron stair, garden fence, rear galleries and spiral. https://gdimmobilier.com/fr/inscriptions/triplex-a-vendre-le-plateau-mont-royal-montreal--5858282",
+          "Photos 52–55. The L-shaped wing frames a raised gallery reached by short steps. Both curved flights and the rear slope are approximations."
+        ],
+        "contributors": [
+          {
+            "name": "claude-force-one",
+            "role": "Modelling"
+          }
+        ]
+      }
+    ]
   }
 ]

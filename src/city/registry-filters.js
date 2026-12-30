@@ -62,24 +62,30 @@ export function prepare(rows) {
     const query = row.query === row.id ? '' : row.query;
     const corridor = row.pilot && ['Saint-Denis pilot',row.pilot,row.kind,row.id,row.provenance?.placement].join(' ');
     return fold([corridor,label,row.address,row.area,row.owner,query,row.category,credits(row.contributors),
-      row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name].join(' '));
+      row.tenant,row.brand,row.storeType,row.businessType,row.provenance?.short_name,row.cycleTerms].join(' '));
   });
   const summary = { pilot, counts, categories, models, businesses:[...businesses].sort(), areas:[...areas].sort(new Intl.Collator('fr').compare) };
   return { entries, index, parts, byId, summary };
 }
 
-export function results({entries,index,parts}, {q='',area,category,status,presence,fidelity,confidence,business,pilot}) {
+export function results({entries,index,parts,byId}, {q='',area,category,status,presence,fidelity,confidence,business,pilot}) {
   // Treat a pasted registry ID as an identifier, preserving signs and punctuation.
   // Opaque footprint hashes must never match unrelated place names.
   const id = /^[a-z]+:/i.test(q.trim()) ? q.trim() : '';
+  // Numeric municipal IDs can be prefixes of other valid IDs.
+  const segment = id.startsWith('cycle:') && byId.get(id.split(':',2).join(':'));
+  const exact = segment && (id === segment.id || segment.provenance.partIds.includes(id));
   const words = id ? [] : fold(q).split(' ').filter(Boolean);
+  const rev = category === 'Cycling segments' && words.includes('rev');
   if (!pilot && !id && !words.length && !area && !category && !status && !presence && !fidelity && !confidence && !business) return entries;
   return entries.filter((row,i) =>
-    (!pilot || (pilot === 'all' ? row.pilot : row.pilot && row.kind === pilot)) &&
+    (!pilot || (row.pilot && (pilot === 'all' || row.kind === pilot))) &&
     (!status || row.status === status) && (!category || row.category === category)
-    && (!id || row.id.startsWith(id)) && (!area || row.area === area) && (!presence || row.presence === presence)
+    && (!id || (exact ? row === segment : row.id.startsWith(id)))
+    && (!area || row.area === area) && (!presence || row.presence === presence)
     && (!fidelity || row.fidelity === fidelity) && (!business || row.businessType === business)
     && (!confidence || row.components?.some(c => c.confidence === confidence))
+    && (!rev || row.provenance.rev)
     && words.every(word => index[i].includes(word) || parts.get(row.components)?.includes(word)));
 }
 

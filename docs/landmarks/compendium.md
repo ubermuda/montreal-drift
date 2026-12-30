@@ -34,3 +34,16 @@ The [footprint workflow](registry.md#check-and-refresh) is unchanged. Supplement
 The worker reads `PROCEDURAL_STOREFRONT_IDS` from `src/city/procedural-storefronts.js` when available. To override it, pass a set or array of exact rendered store IDs as `loadRegistry({ frontageIds })` for procedural frontages. Only matched inventory rows change presence. Their contribution status stays available for future hand modelling. The eight custom shops take precedence. Never infer a frontage from name, distance or a shared address.
 
 For opt-in BIXI availability, call `loadRegistry({ liveBixi: true })` or use `loadBixiRows({ live: true })` to obtain only the station array. Match on `id` and refresh availability fields only, keeping claims and component edits from the full registry. Missing live data falls back to the local snapshot. Check the provider's observation time before describing a count as current.
+
+## Cycling segments
+
+Choose **Cycling segments** and search a street, borough, facility type or ID. Try `Rue Saint-Denis REV`, `bande cyclable`, `winter`, `Route verte` or `cycle:37961`. Search accepts French accents or plain letters. The details show the municipal classification, the four-season designation and the estimated length inside the playable area. Four-season service does not establish current snow clearance.
+
+Count each municipal feature once. Several features may share a street or form one route. REV and Route verte are attributes and can overlap. The [source snapshot](../cycle-network.md) has 9,248 line parts representing 9,247 features, including 434 REV segments. The Compendium groups both pieces of Chemin Sainte-Marie under `cycle:37961`. It sums their lengths without adding a connector. Coordinates identify the approximate halfway point along the mapped pieces. A road centreline can be several metres from the cycling facility. Do not use the midpoint as a spawn point or the Géobase separation as a curb offset.
+
+- Montréal uses `cycle:<ID_CYCL>`. Official boroughs and facility names come from the municipal data. The street name comes from Géobase when matched.
+- Longueuil lacks permanent IDs. The loader supplies a geometry key beginning with `cycle:lg-`. Recheck these IDs after source edits. Directional paths classified as protected are estimates. Winter service is unknown.
+- **In game** means the renderer produced at least one strip for the feature. The marking can have gaps and can be hidden by snow. **Absent** requires a negative coverage result for every mapped part. **Unknown** includes unmeasured areas and missing coverage data. A source line alone never establishes rendering. Width and exact placement are estimated independently of the facility type.
+- For a proposal, use the Compendium ID and specify the part and street limits. Keep changes to the same feature together. Recheck crossings, parking, winter visibility, BIXI and terrain in the game. Record evidence under `classification` or `placement` using the component workflow above.
+
+After a network refresh, run `node --test test/cycle-compendium.test.js test/contribution-data.test.js test/registry-ui.test.js`. Check the source and part totals, then verify representative present and unmeasured segments with the renderer's coverage data. The worker reads packaged files and needs no municipal API key.

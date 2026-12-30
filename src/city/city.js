@@ -19,6 +19,7 @@ import { createSolids } from './solid.js';
 import { createStream } from './stream.js';
 import { createWreckage } from './wrecks.js';
 import { tumble } from './npc.js';
+import { addPlexApproach } from './plex-approaches.js';
 import { createStairs } from './stairs.js';
 import { createLandmarks } from './landmarks.js';
 import { createBixi } from './bixi.js';
@@ -136,6 +137,7 @@ export async function loadCity(scene, { url = '/city/', scale = 1, from = {}, on
     for (const p of heads) p.y += road(info.x + p.x, info.z + p.z);
     const shining = [...heads, ...beacons(tile.verts).map((p) => ({ ...p, y: p.y + ground(info.x + p.x, info.z + p.z) }))];
     const halo = shining.length ? createHalos(shining, halos) : null; if (halo) group.add(halo); // lamps come first, in order
+    if (!plain) addPlexApproach(group, info, ground, solids, props);
     const solid = solids.addTile(tile, info.x, info.z); const { parked, loose, posts } = solid;
     const runs = sidewalkRuns(tile, info.x, info.z, scale, solids.indoors);
     for (const r of runs) sidewalks.add(r);

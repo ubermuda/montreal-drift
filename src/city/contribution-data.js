@@ -21,7 +21,24 @@ async function footprints() {
 }
 
 const pilots = import.meta.glob(['./pilot-signs.js', './pilot-furniture.js', './pilot-plexes.js']);
-const modules = import.meta.glob(['./*-inventory.js', './procedural-storefronts.js']);
+const modules = import.meta.glob(['./*-inventory.js', './procedural-storefronts.js', './cycle-presence.js']);
+
+async function cycling() {
+  try {
+    const { loadCycleNetwork } = await import('./cycle-network.js');
+    const cycles = await loadCycleNetwork();
+    const loadCoverage = modules['./cycle-presence.js'];
+    if (!loadCoverage) return { cycles };
+    try {
+      const { cyclePresence } = await loadCoverage();
+      return { cycles, cyclePresence };
+    } catch {
+      return { cycles, note:'Cycling renderer coverage unavailable. Showing the mapped segments.' };
+    }
+  } catch {
+    return { cycles:[], note:'Could not load cycling segments. Other categories are still available.' };
+  }
+}
 
 // Refresh availability by station ID without rebuilding the footprint index.
 export async function loadBixiRows({ live = false } = {}) {
@@ -34,13 +51,18 @@ export async function loadBixiRows({ live = false } = {}) {
 
 export async function loadRegistry({ liveBixi = false, frontageIds } = {}) {
   const city = import.meta.env.BASE_URL+'city/';
-  const [map,bridges,index,extra,pilot] = await Promise.all([
+  const [map,bridges,index,extra,bikes,pilot] = await Promise.all([
     get(city+'map.json').then(r=>r.json()),
     get(new URL('./bridges.json',import.meta.url)).then(r=>r.json()),
     footprints(),
-    optionalInventory(modules, { liveBixi }), loadPilots(pilots)
+    optionalInventory(modules, { liveBixi }),
+    cycling(),
+    loadPilots(pilots)
   ]);
+  if (!bikes.cycles.length) extra.unavailable.push('cycle:');
+  if (bikes.note) extra.notes.push(bikes.note);
   const data = assembleRegistry({
+    cycles:bikes.cycles, cyclePresence:bikes.cyclePresence,
     entries:catalog(map.landmarks,PREVIEWS), map, stores:STOREFRONTS, bridges, buildings, outdoors, claims, index,
     inventory:extra.inventory, pilot:pilot.rows, unavailable:[...extra.unavailable,...pilot.unavailable], frontageIds:frontageIds ?? extra.frontageIds,
   });
