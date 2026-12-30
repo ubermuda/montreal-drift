@@ -1,4 +1,4 @@
-// Every number that shapes the handling. Speeds are km/h as shown on the HUD,
+// Every number that shapes the handling. Speeds are km/h at default scale,
 // angles are degrees, times are seconds.
 //
 // The defaults come from playing Toronto Drift's starting coupe and timing
@@ -42,7 +42,7 @@ export const PARAMS = {
   handbrake: ['Speed', 'Space, going straight', 120, 0, 300, 5, 'km/h lost per second with no steering.'],
   coast: ['Speed', 'Coasting', 36, 0, 100, 1, 'km/h lost per second with no throttle.'],
   reverseSpeed: ['Speed', 'Reverse top speed', 58, 10, 120, 1, ''],
-  worldScale: ['Speed', 'Ground covered', 1, 0.5, 2, 0.05, 'Distance travelled for the speed shown.'],
+  worldScale: ['Speed', 'Ground covered', 1, 0.5, 2, 0.05, 'Multiplies travel at a given engine speed. The speedometer shows actual road km/h.'],
 
   view: ['View', 'Rendering distance', 480, 200, 2000, 20, 'Metres you can see before the haze closes. Farther is more work for the computer.'],
 
@@ -97,6 +97,7 @@ export const PARAMS = {
   camSlide: ['Camera', 'Look into slide', 0, 0, 1, 0.05, '0 follows the travel direction, 1 follows the nose.'],
   camDist: ['Camera', 'Distance', 8.2, 4, 20, 0.1, 'Metres.'],
   camHeight: ['Camera', 'Height', 3.15, 1, 10, 0.05, 'Metres.'],
+  camApproach: ['Camera', 'Closer at speed', 100, 0, 100, 5, 'Ease closer and lower from 20 to 110 km/h. Zero restores the original chase view.'],
   camPull: ['Camera', 'Pull back at speed', -0.45, -3, 6, 0.05, 'Extra metres at 100 km/h. Below 0 moves closer.'],
   camFov: ['Camera', 'Field of view', 92, 35, 110, 1, 'Wider makes the road rush by faster. Move the camera closer to match.'],
 };
