@@ -117,8 +117,10 @@ export function bindRecovery(renderer, resize, query) {
     get paused() { return state !== 'ready' || document.hidden; },
     start(callbacks) {
       loop = callbacks;
-      if (state === 'ready' && !document.hidden) renderer.setAnimationLoop(loop.frame);
-      else { pause(); resume(); }
+      // A background tab can become visible while the city loads, before
+      // it has a loop. Recheck the drawing buffer and clock on first start.
+      if (state !== 'ready' || document.hidden) pause();
+      resume();
     },
   };
 }

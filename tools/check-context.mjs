@@ -25,8 +25,26 @@ try {
     await modal.waitFor();
   };
   const position = () => page.evaluate(()=>[__city.car.x,__city.car.z,__city.car.speed]);
+  // Start hidden, then foreground the tab after initial resize but before
+  // the map is available. No window resize event will correct the camera.
+  await page.addInitScript(()=>{
+    if (!location.search.includes('midLoad')) return;
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    const fetch = window.fetch;
+    window.fetch = function (resource,...args) {
+      if (String(resource).endsWith('/city/map.json')) {
+        window.initialWidth = document.querySelector('#view').width;
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+      return fetch.call(this,resource,...args);
+    };
+  });
+  url.searchParams.set('midLoad','1');
   await page.goto(url.href);
   await ready();
+  assert.deepEqual(await page.evaluate(()=>[initialWidth,__city.renderer.domElement.width,__city.camera.aspect]),
+    [300,Math.floor(540*.45),540/340]);
   await page.keyboard.down('ArrowUp');
   await page.waitForFunction(()=>__city.car.speed>2);
   await lose();
