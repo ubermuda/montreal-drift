@@ -1,0 +1,18 @@
+.city :is(#graphics-paused, #welcome, #guide) .graphics-review:not([hidden]) {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  width: 100%; min-height: 44px; margin: 8px 0 0; padding: 6px 10px;
+  border-radius: var(--ui-radius); border: 1px solid var(--ui-line);
+  font: 600 14px system-ui,sans-serif; color: var(--ui-text); background: #ffffff0a; cursor: pointer;
+}
+.city #graphics-report { width: 490px; }
+#graphics-report :is(header, div) { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#graphics-report h2 { margin: 0 auto 0 0; font-size: 19px; }
+#graphics-report button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+#graphics-report #graphics-close { min-width: 44px; }
+#graphics-report textarea {
+  display: block; width: 100%; min-height: 96px; height: min(30dvh, 300px); margin: 14px 0;
+  border: 1px solid var(--ui-line); border-radius: var(--ui-radius);
+  background: #0003; color: var(--ui-text); padding: 10px;
+  font: 13px/1.5 ui-monospace, monospace; resize: vertical; user-select: text;
+}
+#graphics-report #graphics-temporary { color: var(--ui-accent); }
