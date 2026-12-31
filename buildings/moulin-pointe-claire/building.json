@@ -1,0 +1,21 @@
+{
+  "name": "Moulin de la Pointe-Claire",
+  "address": "Pointe-Claire, derrière le couvent, avenue Saint-Joachim",
+  "author": "ubermuda",
+  "foundation": true,
+  "tall": 14,
+  "sources": [
+    "City conservation plan, 2019, p.28 https://www.pointe-claire.ca/assets/images/Documents/1765376666654-Plan-de-conservation-de-la-pointe-Claire-2019.pdf#page=28 and https://www.pointe-claire.ca/histoire-et-patrimoine/patrimoine/moulin-banal for the historic four-sail configuration. Current restoration state uncertain.",
+    "Oblique lawn view towards the sails https://www.airial.travel/attractions/canada/pointe-claire/pointe-claire-windmill-vK6QsZqX and 7.5 m tower with two doors https://patrimoineduquebec.com/vent/moulin-de-pointe-claire-pointe-claire/",
+    "Overhead enclosure, adjacent convent, trees and shore https://www.google.com/maps/@45.425085,-73.825594,85m/data=!3m1!1e3",
+    "Estimated exterior diameter 6.3 m including thick walls, fixed sails reaching 13.6 m, tail, door and window placement, grade and rail details. Rear unverified. Approximate the fence using the measured collision perimeter, not the narrower stone tower.",
+    "Views reviewed 2026-12-31. Image dates unknown unless noted."
+  ],
+  "x": -19910.51,
+  "z": 8413.87,
+  "turn": -3.0654,
+  "height": 4.9,
+  "outlines": [
+    [[-6.23,1.9],[-5.19,3.92],[-3.53,5.47],[-1.43,6.35],[0.83,6.48],[3.01,5.83],[4.67,4.63],[5.88,2.96],[6.51,1.01],[6.51,-1.05],[5.88,-2.99],[4.67,-4.65],[3.01,-5.84],[1.05,-6.48],[-1,-6.48],[-2.96,-5.85],[-4.77,-4.46],[-6.02,-2.57],[-6.51,-0.35]]
+  ]
+}
