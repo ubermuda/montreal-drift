@@ -2,13 +2,14 @@ import { t, onLanguageChange, setLanguage } from '../i18n.js';
 import { Bookmark, Copy, ExternalLink, Gamepad2, Keyboard, Mail, MapPinPlus, Share2, X } from 'lucide';
 import { icon } from '../icons.js';
 import './welcome.css';
+import { reducedGraphicsButton } from './recovery.js';
 
 const fr = {
   intro:'À toi les rues de Montréal.',
   keyboard:'Flèches pour conduire · Espace pour déraper',
   pad:'Manette · RT / R2 pour accélérer',
   mobile:'Tourne avec les flèches. Glisse de Gaz à Drift pour déraper sans relâcher l’accélérateur. Active l’inclinaison dans Commandes. Menus cachés? Touche la route.',
-  unavailable:'Ce navigateur ne peut pas afficher le jeu. Essaie un appareil compatible avec WebGL 2.',
+  unavailable:'WebGL 2 est indisponible. Ferme les autres onglets, quitte complètement ton navigateur puis rouvre-le. Vérifie que l’accélération matérielle est activée ou essaie un autre navigateur.',
   share:'Partager', email:'Courriel', copy:'Copier le lien', copied:'Lien copié.', manual:'Sélectionne et copie le lien ci-dessous.',
   save:'Enregistrer', bookmark:'Ajoute cette page aux favoris dans le menu de ton navigateur ou avec Ctrl+D (⌘D sur Mac).',
   cta:'Contribuer', contribute:'Aide à recréer ton quartier', request:'Propose un lieu à modéliser',
@@ -19,7 +20,7 @@ const en = {
   keyboard:'Arrows to drive · Space to drift',
   pad:'Gamepad · RT / R2 to accelerate',
   mobile:'Steer with the arrows. Slide from Gas to Drift to keep accelerating in a drift. Enable tilt steering in Controls. Menus hidden? Tap the road.',
-  unavailable:'This browser can’t display the game. Try a device with WebGL 2.',
+  unavailable:'WebGL 2 is unavailable. Close other tabs, quit the browser completely, then reopen it. Check that hardware acceleration is enabled or try another browser.',
   share:'Share', email:'Email', copy:'Copy link', copied:'Link copied.', manual:'Select and copy the link below.',
   save:'Save', bookmark:'Bookmark this page in your browser menu, or press Ctrl+D (⌘D on Mac).',
   cta:'Contribute', contribute:'Help build your neighbourhood', request:'Suggest a place to model',
@@ -115,6 +116,7 @@ export function setupWelcome(query) {
   function showFallback() {
     unavailable = true;
     card.classList.add('unavailable');
+    get('intro').after(reducedGraphicsButton(query));
     document.body.classList.add('no-webgl');
     card.hidden = false;
     render();
