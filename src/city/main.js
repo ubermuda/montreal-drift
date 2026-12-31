@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { contact, driveCar, seatCar } from './contact.js';
 import { createCar, copyCar, roadKmh, STEP } from '../physics.js';
 import { chaseView } from '../chase.js';
+import { sizeCityView } from './view-size.js';
 import { createLoop } from '../loop.js';
 import { defaults } from '../params.js';
 import { createInput } from '../input.js';
@@ -68,11 +69,8 @@ try {
 const scene = new THREE.Scene(); const { update: updateSky, setView, setConditions } = createSky(scene);
 const camera = new THREE.PerspectiveCamera(params.camFov, 1, 0.3, 1200);
 const resize = () => {
-  renderer.setPixelRatio(num('dots', 1)); renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
-  // In a narrow window, centre the car in the space the sliders leave free.
-  const shift = !$('panel').hidden && innerWidth > 760 && innerWidth < 1100 ? 160 : 0;
-  camera.setViewOffset(innerWidth, innerHeight, shift, 0, innerWidth, innerHeight);
+  if (!document.hidden) sizeCityView(renderer, camera, innerWidth, innerHeight,
+    num('dots', 1), query.get('graphics') === 'low', !$('panel').hidden);
 };
 
 const render = () => { renderer.info.reset(); renderer.render(scene, camera); };
