@@ -65,7 +65,7 @@ function pauseDialog(query) {
 
 // Register after Three.js, which rebuilds its WebGL resources first. The
 // browser owns restoration. No polling, replacement canvases or retry loop.
-export function bindRecovery(renderer, resize, query) {
+export function bindRecovery(renderer, resize, query, onRestore) {
   const canvas = renderer.domElement;
   const notice = pauseDialog(query);
   let loop;
@@ -88,6 +88,7 @@ export function bindRecovery(renderer, resize, query) {
         loop.resetClock?.();
         state = 'ready';
         notice.recovered();
+        onRestore?.(true);
       }
       renderer.setAnimationLoop(loop.frame);
     } catch (error) {
@@ -95,6 +96,7 @@ export function bindRecovery(renderer, resize, query) {
       console.warn('Could not restore graphics', error);
       notice.loss();
       notice.fallback();
+      onRestore?.(false);
     }
   }
   canvas.addEventListener('webglcontextlost', event => {

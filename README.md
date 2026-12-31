@@ -15,6 +15,12 @@ island to feel like the actual Montreal, in our own art style, and that takes pe
 
 [Find a way to contribute](docs/contribute-city.md), from reporting a missing ramp to improving traffic, transit or sound.
 
+## If the graphics stop working
+
+Open **Graphics report** on the pause or startup error screen. After restarting, use **Controls → Graphics report** (**Commandes → Rapport graphique**). The button appears when a report is available. Review the text, then choose **Copy report** to share it yourself or **Clear** to delete it. If copying is blocked, copy the selected text manually.
+
+The browser keeps the latest graphics loss, its recovery status and the latest blocked startup for up to seven days. The report includes browser family, major version, operating system, rendering settings and frame statistics. It excludes addresses, driving inputs and screenshots. Nothing is submitted automatically. If browser storage is unavailable, copy the report before leaving the page.
+
 ## Radio
 
 Press **J** or tap **Radio**, then **Play**. **K** starts or stops the selected station, even while driving.

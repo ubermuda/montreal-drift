@@ -1,7 +1,7 @@
 /* Gestures and focus change immediately. Only the presentation eases.
    A closing surface must release taps before its last frame. */
 @media (prefers-reduced-motion:no-preference) {
-  .city :is(#guide, #attribution, #panel, #welcome, #gps-find, #radio, #feedback, #graphics-paused, #touch-drive, #touch-status) {
+  .city :is(#guide, #attribution, #panel, #welcome, #gps-find, #radio, #feedback, #graphics-paused, #graphics-report, #touch-drive, #touch-status) {
     transition: opacity 140ms ease-out, translate 140ms ease-out;
     transition-behavior: allow-discrete;
     transition-property: opacity, translate, display, overlay;
@@ -12,7 +12,7 @@
   }
   .city :is(#guide, #attribution):not(:popover-open),
   .city :is(#panel, #welcome)[hidden],
-  .city :is(#gps-find, #radio, #feedback, #graphics-paused):not([open]),
+  .city :is(#gps-find, #radio, #feedback, #graphics-paused, #graphics-report):not([open]),
   .city.touch:has(#panel:not([hidden]), #map.big, [popover]:popover-open) #touch-drive,
   .city #touch-status:is(:empty, [hidden]) {
     opacity: 0;

@@ -1,3 +1,4 @@
+import { createGraphicsDiagnostics } from './graphics-diagnostics.js';
 import { bindRecovery } from './recovery.js';
 import { createTouchControls } from './touch.js';
 import './touch.css';
@@ -59,14 +60,16 @@ if (query.has('drive') || query.has('find')) {
 const num = (k, fallback) => { const v = Number(query.get(k)); return query.has(k) && Number.isFinite(v) ? v : fallback; };
 const params = defaults(); const settings = { cap: 0 };
 const welcome = setupWelcome(query);
+const reduced = query.get('graphics') === 'low';
+const diagnostics = createGraphicsDiagnostics($('view'), reduced);
 let renderer, recovery;
 try {
-  const reduced = query.get('graphics') === 'low';
   renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !reduced, powerPreference: reduced ? 'default' : 'high-performance' });
   renderer.shadowMap.enabled = !reduced; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
 } catch (error) {
   console.warn('Could not start WebGL', error);
   welcome.unavailable();
+  diagnostics.blocked();
 }
 const scene = new THREE.Scene(); const { update: updateSky, setView, setConditions } = createSky(scene);
 const camera = new THREE.PerspectiveCamera(params.camFov, 1, 0.3, 1200);
@@ -78,7 +81,8 @@ const resize = () => {
 const render = () => { renderer.info.reset(); renderer.render(scene, camera); };
 
 if (renderer) {
-  recovery = bindRecovery(renderer, resize, query);
+  recovery = bindRecovery(renderer, resize, query, diagnostics.restored);
+  diagnostics.ready(renderer);
   resize();
   if (query.has('models')) showModels(); else drive();
 }
@@ -172,7 +176,7 @@ async function drive() {
   const tools = bindDriveTools($, minimap, resize);
   let feedback;
   const input = createInput({ onDevice() {}, onPress(code) {
-    if (recovery.paused || radio.open || feedback?.open) return;
+    if (recovery.paused || diagnostics.open || radio.open || feedback?.open) return;
     if (code === 'KeyR') restart();
     tools(code);
   } });
@@ -194,7 +198,7 @@ async function drive() {
   city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
   const gps = createGps({ resolveTeleport, teleport, cancelTeleport: jump.cancel, scene, scale, height: city.street, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
 
-  const overlayOpen = () => recovery.paused || feedback?.open || radio.open || gps.typing || jump.moving || minimap.open ||
+  const overlayOpen = () => recovery.paused || diagnostics.open || feedback?.open || radio.open || gps.typing || jump.moving || minimap.open ||
     !$('panel').hidden || $('guide').matches(':popover-open') || $('attribution').matches(':popover-open') ||
     $('fullscreen-help').matches(':popover-open');
   const touch = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches
@@ -301,12 +305,13 @@ async function drive() {
     const dt = Math.max(0, (t - last) / 1000); last = t; if (dt > 0) times.push(dt * 1000);
     roads.update(car.x, car.z); const here = city.ready(car.x, car.z); if (arriving && here && roads.ready(car.x, car.z, 400)) { arriving = false; traffic.reset(car, params.traffic); }
     radio.syncVolume();
-    const run = feedback?.open || radio.open || gps.typing || jump.moving || !here ? 0 : dt; // Pause for modal controls, teleport and map loading.
+    const run = diagnostics.open || feedback?.open || radio.open || gps.typing || jump.moving || !here ? 0 : dt; // Pause for modal controls, teleport and map loading.
     updateLive(car, Math.min(run, 0.1));
     controls = input.read();
     touch?.apply(controls, dt);
     if (controls.throttle || controls.brake || controls.steer || controls.drift) welcome.dismiss();
     draw(loop.advance(run, tick), Math.min(run, 0.1), t / 1000);
+    diagnostics.sample(dt, city.stats.loaded, params.view, gps.typing, radio.open);
     if (run > 0 && dt < .5 && !document.hidden && document.hasFocus()) {
       capture.sample(car, controls, scale, heat.burning);
       horns.update(controls.horn, car, traffic, Math.min(run, .1));

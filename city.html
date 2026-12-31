@@ -125,6 +125,21 @@
   <div id="credit"><span data-fr="Inspiré en grande partie de">Heavily inspired by</span> <a href="https://torontodrift.gg" target="_blank" rel="noopener">Toronto Drift</a></div>
   <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-fr="Droits d’auteur OpenStreetMap">OpenStreetMap copyright</a>
 </aside>
+<dialog id="graphics-report" aria-labelledby="graphics-heading" aria-describedby="graphics-privacy">
+  <header>
+    <h2 id="graphics-heading" data-fr="Rapport graphique">Graphics report</h2>
+    <button id="graphics-close" type="button" aria-label="Close" data-fr-aria-label="Fermer" autofocus></button>
+  </header>
+  <p id="graphics-privacy" data-fr="Rien n’est envoyé. Vérifie ces données techniques avant de les partager.">Nothing is sent. Review these technical details before sharing.</p>
+  <p id="graphics-expiry" data-fr="Conservé dans ce navigateur pendant 7 jours.">Kept in this browser for 7 days.</p>
+  <p id="graphics-temporary" hidden data-fr="Stockage indisponible. Copie le rapport avant de recharger la page.">Storage unavailable. Copy the report before reloading.</p>
+  <textarea id="graphics-data" readonly spellcheck="false" aria-label="Graphics details" data-fr-aria-label="Détails graphiques"></textarea>
+  <div>
+    <button id="graphics-copy" type="button" class="primary" data-fr="Copier le rapport">Copy report</button>
+    <button id="graphics-clear" type="button" data-fr="Effacer">Clear</button>
+  </div>
+  <p id="graphics-status" role="status"></p>
+</dialog>
 <script type="module" src="/src/city/main.js"></script>
 </body>
 </html>
