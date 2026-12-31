@@ -173,5 +173,5 @@ export function createRadio(params, panel) {
     if (event.persisted) player.pause();
     else player.dispose();
   });
-  return { syncVolume, get open() { return dialog.open; } };
+  return { syncVolume, pause: player.pause, get open() { return dialog.open; } };
 }

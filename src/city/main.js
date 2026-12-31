@@ -1,3 +1,4 @@
+import { bindRecovery } from './recovery.js';
 import { createTouchControls } from './touch.js';
 import './touch.css';
 import { createMobileHud } from './mobile-hud.js';
@@ -57,10 +58,11 @@ if (query.has('drive') || query.has('find')) {
 const num = (k, fallback) => { const v = Number(query.get(k)); return query.has(k) && Number.isFinite(v) ? v : fallback; };
 const params = defaults(); const settings = { cap: 0 };
 const welcome = setupWelcome(query);
-let renderer;
+let renderer, recovery;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
+  const reduced = query.get('graphics') === 'low';
+  renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !reduced, powerPreference: reduced ? 'default' : 'high-performance' });
+  renderer.shadowMap.enabled = !reduced; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
 } catch (error) {
   console.warn('Could not start WebGL', error);
   welcome.unavailable();
@@ -78,7 +80,8 @@ const resize = () => {
 const render = () => { renderer.info.reset(); renderer.render(scene, camera); };
 
 if (renderer) {
-  addEventListener('resize', resize); resize();
+  recovery = bindRecovery(renderer, resize, query);
+  resize();
   if (query.has('models')) showModels(); else drive();
 }
 
@@ -89,7 +92,8 @@ function showModels() {
   const material = propMaterial(); let x = -15;
   createModels().forEach((g, i) => { const m = new THREE.Mesh(g, material); m.position.x = x; m.rotation.y = -0.9; scene.add(m); x += 3.9; console.info(NAMES[i], g.attributes.position.count / 3, 'triangles'); });
   camera.position.set(0, 4, 19); camera.lookAt(0, 2.6, 0);
-  renderer.setAnimationLoop((t) => { updateSky(t / 1000, camera, { x: 0, z: 0 }, renderer.getPixelRatio()); render(); });
+  const frame = t => { updateSky(t / 1000, camera, { x: 0, z: 0 }, renderer.getPixelRatio()); render(); };
+  recovery.start({ frame, redraw: () => frame(performance.now()), pause() {} });
 }
 
 async function drive() {
@@ -170,7 +174,7 @@ async function drive() {
   const tools = bindDriveTools($, minimap, resize);
   let feedback;
   const input = createInput({ onDevice() {}, onPress(code) {
-    if (radio.open || feedback?.open) return;
+    if (recovery.paused || radio.open || feedback?.open) return;
     if (code === 'KeyR') restart();
     tools(code);
   } });
@@ -192,7 +196,7 @@ async function drive() {
   city.rest.then(async () => { const r = await fetch(`${import.meta.env.BASE_URL}city/overview.json`); if (r.ok) minimap.setOverview(await r.json()); }).catch((e) => console.warn('No map of the whole island', e)); // M still shows the streets nearby
   const gps = createGps({ resolveTeleport, teleport, cancelTeleport: jump.cancel, scene, scale, height: city.street, minimap, after: city.rest, credit: $('credit'), more: BUILDINGS.map(({ info }) => [info.name, 'landmark', info.x, info.z]) });
 
-  const overlayOpen = () => feedback?.open || radio.open || gps.typing || jump.moving || minimap.open ||
+  const overlayOpen = () => recovery.paused || feedback?.open || radio.open || gps.typing || jump.moving || minimap.open ||
     !$('panel').hidden || $('guide').matches(':popover-open') || $('attribution').matches(':popover-open') ||
     $('fullscreen-help').matches(':popover-open');
   const touch = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches
@@ -317,6 +321,24 @@ async function drive() {
       times = []; shown = t;
     }
   };
-  renderer.setAnimationLoop(frame);
+  recovery.start({
+    frame,
+    pause(lost) {
+      input.clear();
+      touch?.clear();
+      horns.reset();
+      sirens(null, null, car, false);
+      if (lost) radio.pause();
+    },
+    resetClock() {
+      input.clear();
+      touch?.clear();
+      loop.reset();
+      copyCar(prev, car);
+      last = due = shown = performance.now();
+      times = [];
+    },
+    redraw() { draw(1, 0, performance.now() / 1000); },
+  });
   if (query.has('measure')) window.__city = { touch, resolveTeleport, teleport, season, fire, heat, traffic, params, car, prev, city, renderer, scene, camera, render, frame, ready, draw: (time) => draw(1, 0, time), stop: () => renderer.setAnimationLoop(null) };
 }

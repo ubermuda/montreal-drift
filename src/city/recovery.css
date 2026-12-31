@@ -1,0 +1,13 @@
+.city #graphics-paused {
+  width:min(360px, 100vw - 32px); max-height:calc(100dvh - 32px); overflow:auto;
+  color:var(--ui-text); background:var(--ui-bg); padding:20px;
+  border:1px solid var(--ui-line); border-radius:14px; font:15px/1.45 system-ui,sans-serif;
+}
+#graphics-paused::backdrop { background:#191725ed; }
+#graphics-paused h2 { font-size:19px; margin:0 0 8px; outline:none; }
+#graphics-paused p { margin:0; color:var(--ui-muted); }
+.city :is(#graphics-paused, #welcome) button.graphics-retry:not([hidden]) {
+  width:100%; margin-top:14px; border:none; border-radius:var(--ui-radius); padding:10px;
+  color:var(--ui-bg); background:var(--ui-accent); font:600 14px system-ui,sans-serif;
+  min-height:44px; cursor:pointer;
+}
