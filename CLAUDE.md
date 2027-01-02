@@ -35,6 +35,7 @@ Follow [the topography checklist](CONTRIBUTING.md#include-the-topography-of-ever
 6. Look at it. Run `npm run dev` and take pictures of `/preview.html?building=the-folder`, from above and with **Street**. Use **Before** and **Drive there** to check the replacement and collisions. The check can't see
    faces that flicker because they share a plane, windows floating off the wall, or a roof inside out. Compare each frontage from the same viewpoint as its real reference. Include the comparison in the pull request.
 7. Show the person a picture before opening a pull request.
+8. Display at least one [photo of the real building](CONTRIBUTING.md#show-the-real-building-in-the-pull-request) in the pull request, with its credit. Use the person's own, an openly licensed one or one shared with permission, never a Street View screenshot. If you have none, ask the person and keep the pull request a draft.
 
 ## Rules
 

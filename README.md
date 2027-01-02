@@ -66,7 +66,7 @@ npm run dev
 ```
 
 The dry run checks the footprint without creating a model. Open `/preview.html?building=cathedrale-christ-church` at the printed server URL to try an existing model.
-Before drawing, [review every requested frontage](CONTRIBUTING.md#review-every-requested-frontage) in real street-level photos. Include the [full site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, ramps and changes in street level.
+Before drawing, [review every requested frontage](CONTRIBUTING.md#review-every-requested-frontage) in real street-level photos. Your pull request must [show at least one photo of the real building](CONTRIBUTING.md#show-the-real-building-in-the-pull-request). Include the [full site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, ramps and changes in street level.
 
 If you use a coding assistant, give it [AGENTS.md](AGENTS.md), the claimed address or footprint ID and your references.
 

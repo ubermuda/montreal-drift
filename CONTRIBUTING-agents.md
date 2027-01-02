@@ -43,6 +43,7 @@ For an authorized [site claim](CONTRIBUTING.md#find-and-claim-a-place), link the
 - Inspect [real street-level photos](CONTRIBUTING.md#review-every-requested-frontage) of every requested frontage, both sides of a street and corner returns. Check satellite or aerial imagery for roofs, yards, lanes and parking.
 - Record links, viewpoints, review dates and available image dates in `building.json` sources or the street survey. Separate observations from estimates. Try alternate views for gaps, then request photos and mark unseen details unverified.
 - [Protect privacy](CONTRIBUTING.md#what-we-cant-take). Omit faces, plates and residents’ names. Obtain permission before sharing supplied photos. Never use reference photos as textures.
+- For a building, find at least one [photo you can show in the PR](CONTRIBUTING.md#show-the-real-building-in-the-pull-request): the contributor’s own, openly licensed or shared with permission. Street View screenshots don't count. If you find none, ask the user for one.
 - Model [all site topography](CONTRIBUTING.md#include-the-topography-of-every-site), including stairs, landings, ramps and retaining walls. Check every approach.
 
 ## 4. Test and compare
@@ -77,7 +78,7 @@ git diff --cached --check
 git diff --cached
 ```
 
-Read and complete the [PR template](.github/pull_request_template.md) for every PR, including when using `gh pr create --body-file`. Edit a copy outside the checkout, omit irrelevant sections and report skipped checks. For visible changes, attach original before/after screenshots, link real references and provide a tested PR preview link or reproducible local steps. Production cannot show unshipped work.
+Read and complete the [PR template](.github/pull_request_template.md) for every PR, including when using `gh pr create --body-file`. Edit a copy outside the checkout, omit irrelevant sections and report skipped checks. A PR that adds or remodels a building must display at least one [photo of the real building](CONTRIBUTING.md#show-the-real-building-in-the-pull-request) with its credit. Keep it a draft until it does. For visible changes, attach original before/after screenshots, link real references and provide a tested PR preview link or reproducible local steps. Production cannot show unshipped work.
 
 When authorized, commit, push your branch and target `main`. Integrate concurrent changes in your worktree and retest. Never force-push. Merge only with authorization and green checks. Deployment requires separate authorization.
 

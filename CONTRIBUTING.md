@@ -21,6 +21,18 @@ Finish with [checks and a pull request](#checks-and-a-pull-request).
 - If a view is blocked or missing, try another angle, date or photo source. List any remaining gaps and ask for photos of those façades. Leave generic façades unverified. Maps, descriptions and neighbouring buildings alone cannot establish their appearance.
 - Use reference images only for observation. Never turn them into textures. Compare each game screenshot with the real view from the same position and direction. Screenshots are for quality checks only.
 
+## Show the real building in the pull request
+
+**Every pull request that adds or remodels a building must include at least one photo of the real building**, displayed in the description under **Reference photos**. A link alone is not enough. Claim-only pull requests don't need one.
+
+- Show the main frontage clearly enough to compare it with the game view. Add photos of other frontages when you have them.
+- Use a photo you took, one shared under an open licence such as those on [Wikimedia Commons](https://commons.wikimedia.org/), or one you have permission to publish. Give the photographer, the source or licence, the viewpoint, and the date if known.
+- Link Google Street View as usual, but don't upload screenshots of it. They don't count as the photo.
+- Crop or blur faces, number plates and residents’ names before uploading.
+- Drag the photo into the description on GitHub. Don't commit it to the repository or turn it into a texture.
+
+No photo you can share? Ask for one in the claim issue and keep the pull request as a draft until you have it.
+
 ## Try a model locally
 
 Install Git and Node.js with npm (Node 24 like CI, minimum 22.12). Use a browser with WebGL 2.
@@ -150,11 +162,12 @@ git commit -m "Model Bain Schubert"
 git push -u origin HEAD
 ```
 
-On GitHub open a pull request from your branch to `ubermuda/montreal-drift` → `main`. Use the [PR template](.github/pull_request_template.md) to link your issue, summarize the change and report test results. For a site, include a tested preview link or local starting point and compare game views from the same camera before and after. Production shows the change only after merge and deployment. For other changes, remove the site section and attach screenshots if the change is visible.
+On GitHub open a pull request from your branch to `ubermuda/montreal-drift` → `main`. Use the [PR template](.github/pull_request_template.md) to link your issue, summarize the change and report test results. For a building, [show at least one photo of the real one](#show-the-real-building-in-the-pull-request). For a site, include a tested preview link or local starting point and compare game views from the same camera before and after. Production shows the change only after merge and deployment. For other changes, remove the site section and attach screenshots if the change is visible.
 
 ## Submission checklist for buildings and streets
 
 - [ ] I recorded [street-level sources](#review-every-requested-frontage), dates and viewpoints for each frontage. I flagged any gaps and requested photos.
+- [ ] For a building, I displayed at least one [photo of the real one](#show-the-real-building-in-the-pull-request) in the PR, with its credit and source or licence.
 - [ ] I included matching game views in the PR and identified verified details, estimates and unverified façades.
 - [ ] I checked **Before**, overhead and **Street** for flicker, floating details and missing faces. I used **Drive there** to verify the replacement and collisions.
 - [ ] I included the site terrain and drove the accessible approaches and alleys both ways. I showed changes in level or explained how I checked a flat site.
@@ -173,7 +186,7 @@ On GitHub open a pull request from your branch to `ubermuda/montreal-drift` → 
 - **Anything about the people who live there:** names on doors, faces, number plates.
 - **Models from elsewhere,** unless you made them.
 
-Ask the photographer for permission before sharing supplied photos. Prefer links and your own game screenshots. Keep personal details out of uploads and cite any data providers.
+Ask the photographer for permission before sharing supplied photos. Beyond the [required building photo](#show-the-real-building-in-the-pull-request), prefer links and your own game screenshots. Keep personal details out of uploads and cite any data providers.
 
 ## The limits
 
