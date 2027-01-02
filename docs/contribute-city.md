@@ -12,7 +12,7 @@
 
 Follow [setup](../CONTRIBUTING.md#try-a-model-locally) and [check for overlapping work](../CONTRIBUTING.md#find-and-claim-a-place). Pick one row below. Use the examples as starting points for investigation. Run each command from the repository root. The focused checks cover the examples. Adapt them and add a test for your change. Use `npm run dev` and open `/city.html` at the printed URL for driving checks.
 
-- For specific buildings or streets, [inspect every real frontage](../CONTRIBUTING.md#review-every-requested-frontage). Use overhead views for roofs, courtyards and lanes. Link dated viewpoints, label estimates and request missing photos. Use references only for observation. Compare matching game views.
+- For specific buildings or streets, [inspect every real frontage](../CONTRIBUTING.md#review-every-requested-frontage). Use overhead views for roofs, courtyards and lanes. Link dated viewpoints, label estimates and request missing photos. Use references only for observation. Compare matching game views. A building pull request must [show at least one photo of the real building](../CONTRIBUTING.md#show-the-real-building-in-the-pull-request).
 - Include [all changes of level](../CONTRIBUTING.md#include-the-topography-of-every-site), stairs, landings, rails and ramps. Drive accessible approaches both ways. Leave `public/city/` untouched. Never rebuild the map for these tasks.
 - Keep stable IDs, source dates, licences and attribution. Preserve offline play. For repeated objects, leave the area and return to check for duplicates and invisible obstacles.
 

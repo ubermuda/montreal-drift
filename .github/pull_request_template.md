@@ -21,7 +21,12 @@ Production shows changes only after merge and deployment. -->
 | Overhead | | |
 | Detail | | |
 
-**Real views** <!-- Link photos or a survey, never copy them. Match each frontage to a game view.
+**Reference photos** <!-- Required when adding or remodelling a building. Delete for other sites.
+Drag in at least one photo of the real building. A link alone is not enough.
+Use your own, an openly licensed one or one you have permission to publish. No Street View screenshots.
+Hide faces, plates and residents' names. Credit the photographer and give the source or licence, viewpoint and date. -->
+
+**Real views** <!-- Link the other photos or a survey. Match each frontage to a game view.
 Include both sides and corners, camera position and direction, review date and image date if known.
 Use aerial views for roofs, courts and lanes. -->
 
